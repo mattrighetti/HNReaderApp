@@ -139,7 +139,7 @@ extension ItemTests {
     }
 
     @MainActor
-    func testArticleSyncMergesLegacyLibrariesAndKeepsOfflineRemovals() throws {
+    func testArticleSyncMergesLegacyLibrariesAndKeepsOfflineRemovals() async throws {
         let firstSuite = "HNReaderTests.\(UUID())"
         let secondSuite = "HNReaderTests.\(UUID())"
         let first = try XCTUnwrap(UserDefaults(suiteName: firstSuite))
@@ -156,20 +156,49 @@ extension ItemTests {
         second.set(try JSONEncoder().encode([story, other]), forKey: "savedStories")
 
         let store = try SavedArticleStore(inMemory: true)
-        let phone = AppState(defaults: first, articleStore: store, syncEnabled: true)
+        let loader: @Sendable ([Int], Bool) async throws -> [Item] = { ids, _ in
+            [story, other].filter { ids.contains($0.id) }
+        }
+        let phone = AppState(defaults: first, articleStore: store, syncEnabled: true,
+                             articleLoader: loader)
         XCTAssertEqual(phone.savedItems, [comment, story])
         // Queue an unsave with the store unavailable, then reconnect after a relaunch.
         AppState(defaults: first).toggleSaved(story)
-        let reconnected = AppState(defaults: first, articleStore: store, syncEnabled: true)
+        let reconnected = AppState(defaults: first, articleStore: store, syncEnabled: true,
+                                   articleLoader: loader)
         XCTAssertEqual(reconnected.savedItems, [comment])
 
-        let mac = AppState(defaults: second, articleStore: store, syncEnabled: true)
+        let mac = AppState(defaults: second, articleStore: store, syncEnabled: true,
+                           articleLoader: loader)
         XCTAssertEqual(mac.savedItems, [other])
         mac.toggleSaved(story)
-        reconnected.refreshSavedArticles()
+        await reconnected.refreshSavedArticleMetadata()
         XCTAssertEqual(reconnected.savedItems, [story, comment, other])
-        XCTAssertEqual(AppState(defaults: second, articleStore: store, syncEnabled: true).savedItems,
+        XCTAssertEqual(AppState(defaults: second, articleStore: store, syncEnabled: true,
+                                articleLoader: loader).savedItems,
                        [story, other])
+    }
+
+    @MainActor
+    func testOpeningSavedArticlesReplacesCachedMetadataWithCurrentHNData() async throws {
+        let suite = "HNReaderTests.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let cached = try decode(#"{"id":1,"type":"story","title":"Old title","score":1}"#)
+        let current = try decode(#"{"id":1,"type":"story","title":"Current title","score":99}"#)
+        defaults.set(try JSONEncoder().encode([cached]), forKey: "savedStories")
+        let store = try SavedArticleStore(inMemory: true)
+        let state = AppState(
+            defaults: defaults, articleStore: store, syncEnabled: true,
+            articleLoader: { ids, _ in ids.contains(current.id) ? [current] : [] }
+        )
+
+        XCTAssertEqual(state.savedItems, [cached])
+
+        await state.refreshSavedArticleMetadata()
+
+        XCTAssertEqual(state.savedItems, [current])
     }
 
     @MainActor
@@ -187,14 +216,14 @@ extension ItemTests {
         XCTAssertTrue(try store.reconcile([:]).isEmpty)
 
         state.isICloudSyncEnabled = true
-        XCTAssertEqual(try store.reconcile([:])[story.id]?.item, story)
+        XCTAssertEqual(try store.reconcile([:])[story.id]?.isSaved, true)
 
         state.isICloudSyncEnabled = false
         state.toggleSaved(story)
-        XCTAssertEqual(try store.reconcile([:])[story.id]?.item, story)
+        XCTAssertEqual(try store.reconcile([:])[story.id]?.isSaved, true)
 
         state.isICloudSyncEnabled = true
-        XCTAssertNil(try store.reconcile([:])[story.id]?.item)
+        XCTAssertEqual(try store.reconcile([:])[story.id]?.isSaved, false)
         XCTAssertTrue(AppState(defaults: defaults).isICloudSyncEnabled)
     }
 
@@ -203,18 +232,18 @@ extension ItemTests {
         let story = try decode(#"{"id":1,"type":"story","title":"Restored"}"#)
         let store = try SavedArticleStore(inMemory: true)
         let futureRemoval = ArticleChange(
-            id: story.id, item: nil, date: .distantFuture, version: 1,
+            id: story.id, isSaved: false, date: .distantFuture, version: 1,
             revision: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
         )
         let laterSave = ArticleChange(
-            id: story.id, item: story, date: .distantPast, version: 2,
+            id: story.id, isSaved: true, date: .distantPast, version: 2,
             revision: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
         )
 
         _ = try store.reconcile([story.id: futureRemoval])
         let result = try store.reconcile([story.id: laterSave])
 
-        XCTAssertEqual(result[story.id]?.item, story)
+        XCTAssertEqual(result[story.id]?.isSaved, true)
     }
 
     @MainActor
@@ -223,12 +252,42 @@ extension ItemTests {
         let store = try SavedArticleStore(inMemory: true)
         try store.insertRawPayloadForTesting(Data("not json".utf8))
         let change = ArticleChange(
-            id: story.id, item: story, date: Date(), version: 1, revision: UUID()
+            id: story.id, isSaved: true, date: Date(), version: 1, revision: UUID()
         )
 
         let result = try store.reconcile([story.id: change])
 
-        XCTAssertEqual(result[story.id]?.item, story)
+        XCTAssertEqual(result[story.id]?.isSaved, true)
+    }
+
+    @MainActor
+    func testNewSyncRecordsStoreOnlyIDAndMetadataAndLegacyDataStillDecodes() throws {
+        let story = try decode(#"{"id":1,"type":"story","title":"Readable"}"#)
+        let legacyChange = ArticleChange(
+            id: story.id, isSaved: true, date: Date(), version: 1, revision: UUID()
+        )
+        let record = SavedArticleRecord(legacyChange)
+
+        XCTAssertNil(record.payload)
+        XCTAssertEqual(record.articleID, story.id)
+        XCTAssertEqual(record.isSaved, true)
+
+        let legacyStore = try SavedArticleStore(inMemory: true)
+        let oldPayload = try JSONEncoder().encode(LegacyArticleChange(
+            id: story.id, item: story, date: legacyChange.date,
+            version: legacyChange.version, revision: legacyChange.revision
+        ))
+        try legacyStore.insertRawPayloadForTesting(oldPayload)
+
+        XCTAssertEqual(try legacyStore.reconcile([:])[story.id]?.isSaved, true)
+    }
+
+    private struct LegacyArticleChange: Codable {
+        let id: Int
+        let item: Item?
+        let date: Date
+        let version: Int
+        let revision: UUID
     }
 
     @MainActor

@@ -100,7 +100,10 @@ final class AppState {
     @ObservationIgnored private var library: Library
     @ObservationIgnored private var articleStore: SavedArticleStore?
     @ObservationIgnored private var importObserver: AnyCancellable?
+    @ObservationIgnored private var syncedArticleIDs = Set<Int>()
+    @ObservationIgnored private var articleFetchTask: Task<Void, Never>?
     private let cloudAvailable: Bool
+    private let articleLoader: @Sendable ([Int], Bool) async throws -> [Item]
 
     convenience init() {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
@@ -112,10 +115,14 @@ final class AppState {
     }
 
     init(defaults: UserDefaults, articleStore: SavedArticleStore? = nil,
-         cloudAvailable: Bool = false, syncEnabled: Bool? = nil) {
+         cloudAvailable: Bool = false, syncEnabled: Bool? = nil,
+         articleLoader: @escaping @Sendable ([Int], Bool) async throws -> [Item] = {
+             try await NewsService.shared.items(ids: $0, forceRefresh: $1)
+         }) {
         self.defaults = defaults
         self.articleStore = articleStore
         self.cloudAvailable = cloudAvailable
+        self.articleLoader = articleLoader
         isICloudSyncEnabled = syncEnabled ?? defaults.bool(forKey: Self.iCloudSyncEnabledKey)
         var syncClock = defaults.integer(forKey: Self.syncClockKey)
         if let data = defaults.data(forKey: Self.libraryKey),
@@ -132,7 +139,7 @@ final class AppState {
                 if Self.syncsArticle(item) {
                     syncClock += 1
                     migrated.pending[item.id] = ArticleChange(
-                        id: item.id, item: item, date: date, version: syncClock, revision: UUID()
+                        id: item.id, isSaved: true, date: date, version: syncClock, revision: UUID()
                     )
                 }
             }
@@ -172,7 +179,7 @@ final class AppState {
             library.dates[item.id] = date
         }
         if Self.syncsArticle(previous ?? item) {
-            library.pending[item.id] = ArticleChange(id: item.id, item: previous == nil ? item : nil,
+            library.pending[item.id] = ArticleChange(id: item.id, isSaved: previous == nil,
                                                      date: date, version: nextSyncVersion(), revision: UUID())
         }
         savedItems = library.items
@@ -192,12 +199,13 @@ final class AppState {
             let localItems = library.items.filter { !Self.syncsArticle($0) }
             let localIDs = Set(localItems.map(\.id))
             var dates = library.dates.filter { localIDs.contains($0.key) }
-            let articles = changes.values.compactMap { change -> Item? in
-                guard let item = change.item else { return nil }
-                dates[item.id] = change.date
-                return item
-            }
-            library.items = (localItems + articles).sorted {
+            let savedChanges = changes.values.filter(\.isSaved)
+            syncedArticleIDs = Set(savedChanges.map(\.id))
+            let cachedArticles = library.items.filter { syncedArticleIDs.contains($0.id) }
+            for change in savedChanges { dates[change.id] = change.date }
+            let cachedIDs = Set(cachedArticles.map(\.id))
+            let missingIDs = syncedArticleIDs.subtracting(cachedIDs)
+            library.items = (localItems + cachedArticles).sorted {
                 let lhs = dates[$0.id] ?? .distantPast
                 let rhs = dates[$1.id] ?? .distantPast
                 return lhs == rhs ? $0.id > $1.id : lhs > rhs
@@ -206,8 +214,53 @@ final class AppState {
             library.pending.removeAll()
             if savedItems != library.items { savedItems = library.items }
             persistLibrary()
+            fetchArticles(missingIDs, forceRefresh: false)
         } catch {
             Logger().error("Could not refresh saved articles: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Keep CloudKit authoritative for membership and Hacker News authoritative for metadata.
+    func refreshSavedArticleMetadata() async {
+        refreshSavedArticles()
+        articleFetchTask?.cancel()
+        let ids = isICloudSyncEnabled
+            ? syncedArticleIDs
+            : Set(library.items.filter(Self.syncsArticle).map(\.id))
+        await loadArticles(ids, forceRefresh: true)
+    }
+
+    private func fetchArticles(_ ids: Set<Int>, forceRefresh: Bool) {
+        guard !ids.isEmpty else { return }
+        articleFetchTask?.cancel()
+        articleFetchTask = Task { [weak self] in
+            await self?.loadArticles(ids, forceRefresh: forceRefresh)
+        }
+    }
+
+    private func loadArticles(_ ids: Set<Int>, forceRefresh: Bool) async {
+        guard !ids.isEmpty else { return }
+        do {
+            let items = try await articleLoader(Array(ids), forceRefresh)
+            guard !Task.isCancelled else { return }
+            let currentIDs = isICloudSyncEnabled
+                ? syncedArticleIDs
+                : Set(library.items.filter(Self.syncsArticle).map(\.id))
+            let receivedIDs = Set(items.map(\.id)).intersection(currentIDs)
+            library.items.removeAll { receivedIDs.contains($0.id) }
+            library.items.append(contentsOf: items.filter { currentIDs.contains($0.id) })
+            let dates = library.dates
+            library.items.sort {
+                let lhs = dates[$0.id] ?? .distantPast
+                let rhs = dates[$1.id] ?? .distantPast
+                return lhs == rhs ? $0.id > $1.id : lhs > rhs
+            }
+            savedItems = library.items
+            persistLibrary()
+        } catch is CancellationError {
+            return
+        } catch {
+            Logger().error("Could not refresh saved articles from Hacker News: \(error.localizedDescription, privacy: .public)")
         }
     }
 

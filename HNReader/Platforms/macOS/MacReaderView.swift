@@ -93,7 +93,10 @@ import SwiftUI
                 }
 
                 selectedID = nil
-                if selection.category != nil {
+                if selection == .saved {
+                    await appState.refreshSavedArticleMetadata()
+                    revision = UUID()
+                } else if selection.category != nil {
                     await loadFeed()
                 } else {
                     revision = UUID()
@@ -127,7 +130,13 @@ import SwiftUI
                             errorMessage: selection == .saved ? nil : errorMessage,
                             isSaved: selection == .saved,
                             unreadOnly: $unreadOnly,
-                            refresh: refresh,
+                            refresh: {
+                                if selection == .saved {
+                                    await appState.refreshSavedArticleMetadata()
+                                } else {
+                                    await refresh()
+                                }
+                            },
                             loadMore: {
                                 if loadsAutomatically {
                                     await loadMore()

@@ -1,10 +1,9 @@
 import Foundation
 import SwiftData
 
-/// A nil snapshot records an explicit removal, including while offline.
 struct ArticleChange: Codable {
     let id: Int
-    let item: Item?
+    let isSaved: Bool
     let date: Date
     let version: Int
     let revision: UUID
@@ -14,12 +13,12 @@ struct ArticleChange: Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, item, date, version, revision
+        case id, isSaved, item, date, version, revision
     }
 
-    init(id: Int, item: Item?, date: Date, version: Int, revision: UUID) {
+    init(id: Int, isSaved: Bool, date: Date, version: Int, revision: UUID) {
         self.id = id
-        self.item = item
+        self.isSaved = isSaved
         self.date = date
         self.version = version
         self.revision = revision
@@ -28,24 +27,58 @@ struct ArticleChange: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(Int.self, forKey: .id)
-        item = try container.decodeIfPresent(Item.self, forKey: .item)
+        // Older records stored the full Item and represented removals with nil.
+        isSaved = try container.decodeIfPresent(Bool.self, forKey: .isSaved)
+            ?? (try container.decodeIfPresent(Item.self, forKey: .item) != nil)
         date = try container.decode(Date.self, forKey: .date)
         version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 0
         revision = try container.decode(UUID.self, forKey: .revision)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(isSaved, forKey: .isSaved)
+        try container.encode(date, forKey: .date)
+        try container.encode(version, forKey: .version)
+        try container.encode(revision, forKey: .revision)
     }
 }
 
 @Model
 final class SavedArticleRecord {
-    var payload: Data = Data()
+    var articleID: Int?
+    var isSaved: Bool?
+    var savedAt: Date?
+    var version: Int?
+    var revision: String?
 
-    init(_ change: ArticleChange) throws {
-        payload = try JSONEncoder().encode(change)
+    /// Retained only to decode and migrate records made by earlier app versions.
+    var payload: Data?
+
+    init(_ change: ArticleChange) {
+        articleID = change.id
+        isSaved = change.isSaved
+        savedAt = change.date
+        version = change.version
+        revision = change.revision.uuidString
     }
 
     init(payload: Data) {
         self.payload = payload
     }
+
+    fileprivate var decodedChange: ArticleChange? {
+        if let articleID, let isSaved, let savedAt, let version, let revision,
+           let revision = UUID(uuidString: revision) {
+            return ArticleChange(id: articleID, isSaved: isSaved, date: savedAt,
+                                 version: version, revision: revision)
+        }
+        guard let payload else { return nil }
+        return try? JSONDecoder().decode(ArticleChange.self, from: payload)
+    }
+
+    fileprivate var usesLegacyPayload: Bool { articleID == nil && payload != nil }
 }
 
 @MainActor
@@ -64,9 +97,7 @@ final class SavedArticleStore {
         var latest = [Int: ArticleChange]()
         var records = [Int: [SavedArticleRecord]]()
         for record in try context.fetch(FetchDescriptor<SavedArticleRecord>()) {
-            guard let change = try? JSONDecoder().decode(ArticleChange.self, from: record.payload) else {
-                continue
-            }
+            guard let change = record.decodedChange else { continue }
             records[change.id, default: []].append(record)
             if latest[change.id].map({ change.isNewer(than: $0) }) ?? true {
                 latest[change.id] = change
@@ -75,9 +106,18 @@ final class SavedArticleStore {
         // Replace only observed revisions. Concurrent offline changes may arrive later.
         for change in pending.values {
             if let previous = latest[change.id], !change.isNewer(than: previous) { continue }
-            context.insert(try SavedArticleRecord(change))
+            context.insert(SavedArticleRecord(change))
             for record in records[change.id] ?? [] { context.delete(record) }
             latest[change.id] = change
+        }
+        // Replace legacy blobs with compact, readable fields after decoding them.
+        for (id, legacyRecords) in records {
+            guard pending[id] == nil,
+                  let change = latest[id],
+                  legacyRecords.contains(where: \.usesLegacyPayload)
+            else { continue }
+            context.insert(SavedArticleRecord(change))
+            for record in legacyRecords { context.delete(record) }
         }
         if context.hasChanges { try context.save() }
         return latest
