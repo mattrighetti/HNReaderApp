@@ -33,6 +33,17 @@ struct IOSSettingsView: View {
                 }
 
                 Section {
+                    Toggle("Sync saved stories", isOn: Binding(
+                        get: { appState.isICloudSyncEnabled },
+                        set: { appState.isICloudSyncEnabled = $0 }
+                    ))
+                } header: {
+                    Text("iCloud")
+                } footer: {
+                    Text("Off by default. When enabled, saved stories sync across devices using the same iCloud account. Saved comments stay on this device.")
+                }
+
+                Section {
                     NavigationLink {
                         AppIconSettingsView()
                     } label: {

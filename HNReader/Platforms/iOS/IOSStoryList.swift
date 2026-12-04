@@ -122,7 +122,11 @@ struct IOSStoryList: View {
             selectedItem = nil
         }
         .task(id: selection) {
-            guard loadsAutomatically, !showsSavedStories else { return }
+            guard loadsAutomatically else { return }
+            if showsSavedStories {
+                await appState.refreshSavedArticleMetadata()
+                return
+            }
             unreadOnly = false
 
             if selection.category != nil {
@@ -197,6 +201,9 @@ struct IOSStoryList: View {
     private var storyList: some View {
         if showsSavedStories {
             storyListContent
+                .refreshable {
+                    await appState.refreshSavedArticleMetadata()
+                }
         } else {
             storyListContent
                 .refreshable {

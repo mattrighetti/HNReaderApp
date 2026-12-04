@@ -67,6 +67,7 @@
 		B20000000000000000000014 /* ItemCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B5267554F00046F870 /* ItemCell.swift */; };
 		B20000000000000000000015 /* ItemList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B7267557FC0046F870 /* ItemList.swift */; };
 		B20000000000000000000016 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BCFC2674C80E001B4E19 /* AppState.swift */; };
+		AB1234500000000000000003 /* SavedArticleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1234500000000000000001 /* SavedArticleStore.swift */; };
 		B20000000000000000000017 /* FeedRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000004 /* FeedRepository.swift */; };
 		B20000000000000000000018 /* ReaderPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3307147A30B9051D95FFFB20 /* ReaderPages.swift */; };
 		B20000000000000000000019 /* ReaderPageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9000000000000000000002 /* ReaderPageService.swift */; };
@@ -98,6 +99,7 @@
 		C9D0937E26741BBF002CC786 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C9D0937D26741BBF002CC786 /* Preview Assets.xcassets */; };
 		C9D093AC26741C25002CC786 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D093AB26741C25002CC786 /* Item.swift */; };
 		C9E9BCFD2674C80E001B4E19 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BCFC2674C80E001B4E19 /* AppState.swift */; };
+		AB1234500000000000000002 /* SavedArticleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1234500000000000000001 /* SavedArticleStore.swift */; };
 		C9E9BD012674D007001B4E19 /* HackerNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD002674D007001B4E19 /* HackerNews.swift */; };
 		C9E9BD032674D095001B4E19 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD022674D095001B4E19 /* User.swift */; };
 		CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */; };
@@ -199,6 +201,7 @@
 		C9D0939026741BC0002CC786 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C9D093AB26741C25002CC786 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		C9E9BCFC2674C80E001B4E19 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		AB1234500000000000000001 /* SavedArticleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedArticleStore.swift; sourceTree = "<group>"; };
 		C9E9BD002674D007001B4E19 /* HackerNews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HackerNews.swift; sourceTree = "<group>"; };
 		C9E9BD022674D095001B4E19 /* User.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = User.swift; sourceTree = "<group>"; };
 		CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/RendererTests/CommentImageRendererTests.swift; sourceTree = SOURCE_ROOT; };
@@ -448,6 +451,7 @@
 			children = (
 				3307147A30B9051D95FFFB20 /* ReaderPages.swift */,
 				C9E9BCFC2674C80E001B4E19 /* AppState.swift */,
+				AB1234500000000000000001 /* SavedArticleStore.swift */,
 				AB6000000000000000000002 /* AppInfo.swift */,
 				C9D093AB26741C25002CC786 /* Item.swift */,
 				C9E9BD022674D095001B4E19 /* User.swift */,
@@ -706,6 +710,7 @@
 				B20000000000000000000015 /* ItemList.swift in Sources */,
 				BAA300000000000000000002 /* StorySearchView.swift in Sources */,
 				B20000000000000000000016 /* AppState.swift in Sources */,
+				AB1234500000000000000003 /* SavedArticleStore.swift in Sources */,
 				B20000000000000000000017 /* FeedRepository.swift in Sources */,
 				B20000000000000000000018 /* ReaderPages.swift in Sources */,
 				B20000000000000000000019 /* ReaderPageService.swift in Sources */,
@@ -744,6 +749,7 @@
 				C93F99B8267557FC0046F870 /* ItemList.swift in Sources */,
 				BAA300000000000000000001 /* StorySearchView.swift in Sources */,
 				C9E9BCFD2674C80E001B4E19 /* AppState.swift in Sources */,
+				AB1234500000000000000002 /* SavedArticleStore.swift in Sources */,
 				C9E9BD032674D095001B4E19 /* User.swift in Sources */,
 				AF1000000000000000000002 /* StoryDetail.swift in Sources */,
 				E10000000000000000000001 /* ArticleFontSettingsView.swift in Sources */,
@@ -820,6 +826,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H89RFW5UZ6;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = HNReader/Platforms/iOS/HNReader.entitlements;
 				INFOPLIST_FILE = HNReader/Platforms/iOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
@@ -847,6 +854,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H89RFW5UZ6;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = HNReader/Platforms/iOS/HNReader.entitlements;
 				INFOPLIST_FILE = HNReader/Platforms/iOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
