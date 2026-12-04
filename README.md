@@ -26,7 +26,7 @@ The iOS app targets iOS 18 or later and supports iPhone and iPad. Run the
 
 - Browse feeds with search, unread filtering, pull-to-refresh, and automatic pagination.
 - Read discussions, expand replies, and open author profiles and their comments.
-- Save stories and comments for later, including an offline snapshot of saved comments.
+- Save stories for later and optionally sync them across devices using the same iCloud account. iCloud sync is off by default, and saved comments stay on the device where you saved them.
 - Long-press a comment and choose **Share as Image…** to preview a PNG with
   background presets, optional username and article title, and an
   optional HNReader watermark. Share it through the system share sheet. Comments too long

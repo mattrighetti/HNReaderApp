@@ -139,6 +139,99 @@ extension ItemTests {
     }
 
     @MainActor
+    func testArticleSyncMergesLegacyLibrariesAndKeepsOfflineRemovals() throws {
+        let firstSuite = "HNReaderTests.\(UUID())"
+        let secondSuite = "HNReaderTests.\(UUID())"
+        let first = try XCTUnwrap(UserDefaults(suiteName: firstSuite))
+        let second = try XCTUnwrap(UserDefaults(suiteName: secondSuite))
+        defer {
+            first.removePersistentDomain(forName: firstSuite)
+            second.removePersistentDomain(forName: secondSuite)
+        }
+
+        let story = try decode(#"{"id":1,"type":"story","title":"First story"}"#)
+        let other = try decode(#"{"id":2,"type":"story","title":"Other story"}"#)
+        let comment = try decode(#"{"id":3,"type":"comment","parent":1,"text":"Device only"}"#)
+        first.set(try JSONEncoder().encode([comment, story]), forKey: "savedStories")
+        second.set(try JSONEncoder().encode([story, other]), forKey: "savedStories")
+
+        let store = try SavedArticleStore(inMemory: true)
+        let phone = AppState(defaults: first, articleStore: store, syncEnabled: true)
+        XCTAssertEqual(phone.savedItems, [comment, story])
+        // Queue an unsave with the store unavailable, then reconnect after a relaunch.
+        AppState(defaults: first).toggleSaved(story)
+        let reconnected = AppState(defaults: first, articleStore: store, syncEnabled: true)
+        XCTAssertEqual(reconnected.savedItems, [comment])
+
+        let mac = AppState(defaults: second, articleStore: store, syncEnabled: true)
+        XCTAssertEqual(mac.savedItems, [other])
+        mac.toggleSaved(story)
+        reconnected.refreshSavedArticles()
+        XCTAssertEqual(reconnected.savedItems, [story, comment, other])
+        XCTAssertEqual(AppState(defaults: second, articleStore: store, syncEnabled: true).savedItems,
+                       [story, other])
+    }
+
+    @MainActor
+    func testICloudSyncIsOptInAndRemembersChangesMadeWhileDisabled() throws {
+        let suite = "HNReaderTests.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let story = try decode(#"{"id":1,"type":"story","title":"Local story"}"#)
+        defaults.set(try JSONEncoder().encode([story]), forKey: "savedStories")
+        let store = try SavedArticleStore(inMemory: true)
+        let state = AppState(defaults: defaults, articleStore: store, syncEnabled: false)
+
+        XCTAssertFalse(state.isICloudSyncEnabled)
+        XCTAssertTrue(try store.reconcile([:]).isEmpty)
+
+        state.isICloudSyncEnabled = true
+        XCTAssertEqual(try store.reconcile([:])[story.id]?.item, story)
+
+        state.isICloudSyncEnabled = false
+        state.toggleSaved(story)
+        XCTAssertEqual(try store.reconcile([:])[story.id]?.item, story)
+
+        state.isICloudSyncEnabled = true
+        XCTAssertNil(try store.reconcile([:])[story.id]?.item)
+        XCTAssertTrue(AppState(defaults: defaults).isICloudSyncEnabled)
+    }
+
+    @MainActor
+    func testLogicalVersionsWinDespiteClockSkew() throws {
+        let story = try decode(#"{"id":1,"type":"story","title":"Restored"}"#)
+        let store = try SavedArticleStore(inMemory: true)
+        let futureRemoval = ArticleChange(
+            id: story.id, item: nil, date: .distantFuture, version: 1,
+            revision: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        )
+        let laterSave = ArticleChange(
+            id: story.id, item: story, date: .distantPast, version: 2,
+            revision: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        )
+
+        _ = try store.reconcile([story.id: futureRemoval])
+        let result = try store.reconcile([story.id: laterSave])
+
+        XCTAssertEqual(result[story.id]?.item, story)
+    }
+
+    @MainActor
+    func testMalformedSyncRecordDoesNotBlockValidChanges() throws {
+        let story = try decode(#"{"id":1,"type":"story","title":"Valid"}"#)
+        let store = try SavedArticleStore(inMemory: true)
+        try store.insertRawPayloadForTesting(Data("not json".utf8))
+        let change = ArticleChange(
+            id: story.id, item: story, date: Date(), version: 1, revision: UUID()
+        )
+
+        let result = try store.reconcile([story.id: change])
+
+        XCTAssertEqual(result[story.id]?.item, story)
+    }
+
+    @MainActor
     func testCorruptSavedDataDoesNotPreventStartup() throws {
         let suite = "HNReaderTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -10,6 +10,8 @@ struct SettingsView: View {
 
                 articleFontLink
 
+                iCloudSync
+
                 project
 
                 credits
@@ -24,6 +26,29 @@ struct SettingsView: View {
         }
         .frame(width: 440)
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var iCloudSync: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("iCloud")
+                .font(.system(size: 12, weight: .semibold))
+
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Sync saved stories", isOn: Binding(
+                    get: { appState.isICloudSyncEnabled },
+                    set: { appState.isICloudSyncEnabled = $0 }
+                ))
+
+                Text("Off by default. Saved comments stay on this Mac.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(14)
+            .background(
+                Color(nsColor: .controlBackgroundColor),
+                in: RoundedRectangle(cornerRadius: 10)
+            )
+        }
     }
 
     private var articleFontLink: some View {
