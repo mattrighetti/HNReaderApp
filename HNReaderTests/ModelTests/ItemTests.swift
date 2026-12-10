@@ -3,6 +3,8 @@
 //
 
 import XCTest
+import Observation
+import SQLiteData
 @testable import HNReader
 
 class ItemTests: XCTestCase {
@@ -95,19 +97,25 @@ extension ItemTests {
             defaults.removePersistentDomain(forName: suite)
         }
         let item = try decode(#"{"id":42,"title":"Keep this story","kids":[43,44]}"#)
-        let state = AppState(defaults: defaults)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("bookmarks.sqlite")
+        let state = AppState(defaults: defaults, databaseURL: url)
         state.toggleSaved(item)
         state.markRead(item)
         state.markRead(item)
 
-        let restored = AppState(defaults: defaults)
+        let restored = AppState(defaults: defaults, databaseURL: url)
 
+        XCTAssertNil(state.bookmarkError)
+        XCTAssertNil(restored.bookmarkError)
         XCTAssertEqual(restored.savedItems, [item])
         XCTAssertEqual(restored.readIDs, [42])
 
         restored.toggleSaved(item)
 
-        XCTAssertTrue(AppState(defaults: defaults).savedItems.isEmpty)
+        XCTAssertTrue(AppState(defaults: defaults, databaseURL: url).savedItems.isEmpty)
         XCTAssertEqual(AppState(defaults: defaults).readIDs, [42])
     }
 
@@ -122,10 +130,14 @@ extension ItemTests {
         defaults.set(try JSONEncoder().encode([story]), forKey: "savedStories")
         let comment = try decode(#"{"id":43,"type":"comment","by":"reader","parent":42,"text":"A useful <i>comment</i> &amp; its context.","kids":[44],"time":1700000000}"#)
 
-        let state = AppState(defaults: defaults)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("bookmarks.sqlite")
+        let state = AppState(defaults: defaults, databaseURL: url)
         state.toggleSaved(comment)
 
-        let restored = AppState(defaults: defaults)
+        let restored = AppState(defaults: defaults, databaseURL: url)
         XCTAssertEqual(restored.savedItems, [comment, story])
         XCTAssertTrue(restored.isSaved(comment))
         XCTAssertEqual(restored.savedItems.first?.text, comment.text)
@@ -135,7 +147,7 @@ extension ItemTests {
                        "https://news.ycombinator.com/item?id=43")
 
         restored.toggleSaved(comment)
-        XCTAssertEqual(AppState(defaults: defaults).savedItems, [story])
+        XCTAssertEqual(AppState(defaults: defaults, databaseURL: url).savedItems, [story])
     }
 
     @MainActor
@@ -147,6 +159,123 @@ extension ItemTests {
         }
         defaults.set(Data("invalid json".utf8), forKey: "savedStories")
 
-        XCTAssertTrue(AppState(defaults: defaults).savedItems.isEmpty)
+        let state = AppState(defaults: defaults)
+        XCTAssertNil(state.bookmarkError)
+        XCTAssertTrue(state.savedItems.isEmpty)
+        state.toggleSaved(try decode(#"{"id":42,"type":"story","title":"After recovery"}"#))
+        XCTAssertNil(state.bookmarkError)
+        XCTAssertEqual(defaults.data(forKey: "savedStories"), Data("invalid json".utf8))
+    }
+}
+
+extension ItemTests {
+    @MainActor
+    func testExplicitRemovalWinsAgainstLateImportsAndCanBeResaved() throws {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let store = try BookmarkStore(path: nil, defaults: defaults)
+        let story = try decode(#"{"id":42,"type":"story","title":"Offline"}"#)
+        try store.toggle(story)
+        try store.remove(id: 42)
+
+        // The old phone uploads its legacy list after the removal.
+        try store.database.write { db in
+            try db.execute(sql: "INSERT INTO importedStoryBookmarks VALUES ('42', 0)")
+            XCTAssertNil(try String.fetchOne(db, sql: "SELECT id FROM savedBookmarks"))
+        }
+        try store.toggle(story)
+        try store.database.read { db in
+            XCTAssertEqual(try String.fetchAll(db, sql: "SELECT id FROM savedBookmarks"), ["42"])
+            XCTAssertEqual(try Int.fetchOne(db, sql: "SELECT count(*) FROM storyBookmarks"), 1)
+        }
+    }
+
+    @MainActor
+    func testMetadataArrivalCannotUndoRemovalOrSyncComments() async throws {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let store = try BookmarkStore(path: nil, defaults: defaults)
+        let story = try decode(#"{"id":42,"type":"story","title":"Remote"}"#)
+        let comment = try decode(#"{"id":43,"type":"comment","text":"Local comment"}"#)
+        try store.toggle(comment)
+        try await store.database.write { db in
+            try db.execute(sql: "INSERT INTO storyBookmarks VALUES ('42', 100)")
+        }
+        try await store.refreshMetadata(forceRefresh: false) { ids, _ in
+            XCTAssertEqual(ids, [42])
+            try store.remove(id: 42)
+            return [story]
+        }
+        try await store.database.read { db in
+            XCTAssertEqual(try String.fetchAll(db, sql: "SELECT id FROM savedBookmarks"), ["43"])
+            XCTAssertEqual(try String.fetchAll(db, sql: "SELECT id FROM bookmarkItems"), ["43"])
+            XCTAssertEqual(try String.fetchAll(db, sql: "SELECT id FROM storyBookmarks"), ["42"])
+        }
+    }
+
+    @MainActor
+    func testImportedBookmarkAppearsInTheObservedLibrary() async throws {
+        let store = try BookmarkStore(path: nil, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let bookmarkChanged = expectation(description: "Saved library observed a new bookmark")
+        withObservationTracking {
+            _ = store.snapshot
+        } onChange: {
+            bookmarkChanged.fulfill()
+        }
+
+        try await store.database.write { db in
+            try db.execute(sql: "INSERT INTO storyBookmarks VALUES ('42', 100)")
+        }
+
+        await fulfillment(of: [bookmarkChanged], timeout: 2)
+        XCTAssertEqual(store.snapshot.ids, [42])
+        XCTAssertEqual(store.snapshot.missing, [42])
+    }
+
+    @MainActor
+    func testEarlierBranchMigratesPendingRemovalAndUnfetchedBookmark() throws {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        defaults.set(Data(#"{"items":[],"dates":{"42":120},"pending":{"43":{"version":3}},"confirmed":{"42":{"version":2}}}"#.utf8), forKey: "savedLibraryV1")
+        let store = try BookmarkStore(path: nil, defaults: defaults)
+        XCTAssertEqual(store.snapshot.missing, [42])
+        try store.database.read { db in
+            XCTAssertEqual(try String.fetchAll(db, sql: "SELECT id FROM storyBookmarks WHERE savedAt IS NULL"), ["43"])
+        }
+    }
+
+    @MainActor
+    func testSyncEngineCanResumeWithOfflineRemoval() async throws {
+        // SQLiteData uses its in-process CloudKit implementation in preview dependency context.
+        try await withDependencies {
+            $0.context = .preview
+        } operation: {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let store = try BookmarkStore(path: directory.appendingPathComponent("store.sqlite").path,
+                                          defaults: UserDefaults(suiteName: UUID().uuidString)!)
+            let engine = try BookmarkSync.makeEngine(for: store)
+            let story = try self.decode(#"{"id":42,"type":"story","title":"First save"}"#)
+            XCTAssertFalse(engine.isRunning)
+            try store.toggle(story)
+            try await engine.start()
+            try await engine.syncChanges()
+            let firstRecord = try await store.database.read { db in
+                try XCTUnwrap(SyncMetadata.all.fetchOne(db)?._lastKnownServerRecordAllFields)
+            }
+            XCTAssertEqual(firstRecord.recordID.recordName, "42:storyBookmarks")
+            XCTAssertNotNil(firstRecord.encryptedValues["savedAt"])
+            engine.stop()
+            try store.remove(id: 42)
+            XCTAssertFalse(engine.isRunning)
+            try await engine.start()
+            try await engine.syncChanges()
+            engine.stop()
+            try await store.database.read { db in
+                let removed = try XCTUnwrap(SyncMetadata.all.fetchOne(db)?._lastKnownServerRecordAllFields)
+                XCTAssertEqual(removed.recordID, firstRecord.recordID)
+                XCTAssertNil(removed.encryptedValues["savedAt"])
+                XCTAssertEqual(try String.fetchAll(db, sql: "SELECT id FROM storyBookmarks WHERE savedAt IS NULL"), ["42"])
+                XCTAssertTrue(try String.fetchAll(db, sql: "SELECT id FROM savedBookmarks").isEmpty)
+            }
+        }
     }
 }

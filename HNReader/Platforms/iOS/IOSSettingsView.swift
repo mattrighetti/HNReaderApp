@@ -33,6 +33,20 @@ struct IOSSettingsView: View {
                 }
 
                 Section {
+                    Toggle("Sync saved stories", isOn: Binding(
+                        get: { appState.bookmarkSync?.enabled ?? false },
+                        set: { appState.bookmarkSync?.enabled = $0 }
+                    ))
+                    .disabled(appState.bookmarkSync == nil)
+                    .task(id: appState.bookmarkSync?.enabled) { await appState.bookmarkSync?.checkAvailability() }
+                    if let message = appState.bookmarkSync?.message { Text(message).font(.caption) }
+                } header: {
+                    Text("iCloud")
+                } footer: {
+                    Text("Off by default. When enabled, saved stories sync across devices using the same iCloud account. Saved comments stay on this device.")
+                }
+
+                Section {
                     NavigationLink {
                         AppIconSettingsView()
                     } label: {
