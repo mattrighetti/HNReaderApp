@@ -69,6 +69,14 @@ Use **⌘R** to refresh a feed and **⌘D** to save or unsave the selected story
 Articles open in your default browser. Saved story metadata is available offline;
 discussions require a connection. Bookmarks and read status are stored on this Mac.
 
+### Building from source
+
+Use Xcode 27 or later (Swift 6.4). On the first build, Xcode may report that a
+package macro must be enabled. Select the build error and choose **Trust & Enable**
+for `PerceptionMacros`, `StructuredQueriesMacros`, and
+`StructuredQueriesSQLiteMacros` from SQLiteData’s pinned dependencies, then
+build again. The approval also applies to `xcodebuild` on that Mac.
+
 ### macOS marketing preview
 
 <p align="center">
