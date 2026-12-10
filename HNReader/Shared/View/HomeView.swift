@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeView: View {
+    @Environment(AppState.self) private var appState
     var initialRows: [StoryRow] = []
     var initialSelection: AppState.SidebarSelection = .top
     var initialUnreadOnly = false
@@ -11,6 +12,18 @@ struct HomeView: View {
     var previewThreads: [Int: [Item]]?
 
     var body: some View {
+        reader.alert("Saved bookmarks", isPresented: Binding(
+            get: { appState.bookmarkError != nil },
+            set: { if !$0 { appState.bookmarkError = nil } }
+        )) {
+            Button("OK") { appState.bookmarkError = nil }
+        } message: {
+            Text(appState.bookmarkError ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private var reader: some View {
         #if os(iOS)
             IOSHomeView(
                 initialRows: initialRows, repository: repository,

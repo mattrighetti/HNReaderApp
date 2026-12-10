@@ -101,16 +101,24 @@ struct NewsService: Sendable {
     /// Callers receive one result only after every item has finished.
     func items(
         ids: [Int],
-        forceRefresh: Bool = false
+        forceRefresh: Bool = false,
+        skippingFailedItems: Bool = false
     ) async throws -> [Item] {
-        try await withThrowingTaskGroup(of: (Int, Item?).self) { group in
+        @Sendable func load(_ index: Int) async throws -> (Int, Item?) {
+            do {
+                return (index, try await item(id: ids[index], forceRefresh: forceRefresh))
+            } catch where skippingFailedItems {
+                try Task.checkCancellation()
+                return (index, nil)
+            }
+        }
+
+        return try await withThrowingTaskGroup(of: (Int, Item?).self) { group in
             var nextIndex = 0
             var received: [Int: Item] = [:]
 
             for index in 0 ..< min(8, ids.count) {
-                group.addTask {
-                    (index, try await item(id: ids[index], forceRefresh: forceRefresh))
-                }
+                group.addTask { try await load(index) }
 
                 nextIndex += 1
             }
@@ -124,12 +132,7 @@ struct NewsService: Sendable {
                 // Refill before notifying the UI to keep networking moving.
                 if nextIndex < ids.count {
                     let next = nextIndex
-                    group.addTask {
-                        (
-                            next,
-                            try await self.item(id: ids[next], forceRefresh: forceRefresh)
-                        )
-                    }
+                    group.addTask { try await load(next) }
 
                     nextIndex += 1
                 }

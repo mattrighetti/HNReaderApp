@@ -26,7 +26,7 @@ The iOS app targets iOS 18 or later and supports iPhone and iPad. Run the
 
 - Browse feeds with search, unread filtering, pull-to-refresh, and automatic pagination.
 - Read discussions, expand replies, and open author profiles and their comments.
-- Save stories and comments for later, including an offline snapshot of saved comments.
+- Save stories and comments for later. Optionally sync saved stories through iCloud. Saved comments and offline snapshots stay on this device.
 - Long-press a comment and choose **Share as Image…** to preview a PNG with
   background presets, optional username and article title, and an
   optional HNReader watermark. Share it through the system share sheet. Comments too long
@@ -68,6 +68,14 @@ Open `HNReader.xcodeproj` in Xcode and run the `HNReader` scheme.
 Use **⌘R** to refresh a feed and **⌘D** to save or unsave the selected story.
 Articles open in your default browser. Saved story metadata is available offline;
 discussions require a connection. Bookmarks and read status are stored on this Mac.
+
+### Building from source
+
+Use Xcode 27 or later (Swift 6.4). On the first build, Xcode may report that a
+package macro must be enabled. Select the build error and choose **Trust & Enable**
+for `PerceptionMacros`, `StructuredQueriesMacros`, and
+`StructuredQueriesSQLiteMacros` from SQLiteData’s pinned dependencies, then
+build again. The approval also applies to `xcodebuild` on that Mac.
 
 ### macOS marketing preview
 

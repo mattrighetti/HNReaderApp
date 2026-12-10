@@ -7,7 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AC2345600000000000000002 /* BookmarkSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2345600000000000000001 /* BookmarkSyncTests.swift */; };
+		AC2345600000000000000003 /* BookmarkSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2345600000000000000001 /* BookmarkSyncTests.swift */; };
+		DA0000000000000000000005 /* SQLiteData in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000003 /* SQLiteData */; };
+		DA0000000000000000000004 /* SQLiteData in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000002 /* SQLiteData */; };
 		330710FDACC9DEEBEC56011F /* ItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33071EEBE46634E658582AE3 /* ItemTests.swift */; };
+		330710FDACC9DEEBEC560120 /* ItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33071EEBE46634E658582AE3 /* ItemTests.swift */; };
 		330711A9216E762026AF98A0 /* +Date.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3307159309D438EFAA1259C7 /* +Date.swift */; };
 		330713D3016ED410AFD53FDF /* ReaderPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3307147A30B9051D95FFFB20 /* ReaderPages.swift */; };
 		3307147AB95F03650FC40B97 /* ItemCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33071CD8B451FE700B64F387 /* ItemCache.swift */; };
@@ -67,6 +72,8 @@
 		B20000000000000000000014 /* ItemCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B5267554F00046F870 /* ItemCell.swift */; };
 		B20000000000000000000015 /* ItemList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B7267557FC0046F870 /* ItemList.swift */; };
 		B20000000000000000000016 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BCFC2674C80E001B4E19 /* AppState.swift */; };
+		AB1234500000000000000003 /* BookmarkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1234500000000000000001 /* BookmarkStore.swift */; };
+		AC1234500000000000000003 /* BookmarkSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1234500000000000000001 /* BookmarkSync.swift */; };
 		B20000000000000000000017 /* FeedRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000004 /* FeedRepository.swift */; };
 		B20000000000000000000018 /* ReaderPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3307147A30B9051D95FFFB20 /* ReaderPages.swift */; };
 		B20000000000000000000019 /* ReaderPageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9000000000000000000002 /* ReaderPageService.swift */; };
@@ -98,6 +105,8 @@
 		C9D0937E26741BBF002CC786 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C9D0937D26741BBF002CC786 /* Preview Assets.xcassets */; };
 		C9D093AC26741C25002CC786 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D093AB26741C25002CC786 /* Item.swift */; };
 		C9E9BCFD2674C80E001B4E19 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BCFC2674C80E001B4E19 /* AppState.swift */; };
+		AB1234500000000000000002 /* BookmarkStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1234500000000000000001 /* BookmarkStore.swift */; };
+		AC1234500000000000000002 /* BookmarkSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1234500000000000000001 /* BookmarkSync.swift */; };
 		C9E9BD012674D007001B4E19 /* HackerNews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD002674D007001B4E19 /* HackerNews.swift */; };
 		C9E9BD032674D095001B4E19 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD022674D095001B4E19 /* User.swift */; };
 		CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */; };
@@ -138,6 +147,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AC2345600000000000000001 /* BookmarkSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkSyncTests.swift; sourceTree = "<group>"; };
 		33071291447141A6D31E671B /* HackerNewsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HackerNewsTests.swift; sourceTree = "<group>"; };
 		3307147A30B9051D95FFFB20 /* ReaderPages.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReaderPages.swift; sourceTree = "<group>"; };
 		3307159309D438EFAA1259C7 /* +Date.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "+Date.swift"; sourceTree = "<group>"; };
@@ -199,6 +209,8 @@
 		C9D0939026741BC0002CC786 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C9D093AB26741C25002CC786 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		C9E9BCFC2674C80E001B4E19 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		AB1234500000000000000001 /* BookmarkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkStore.swift; sourceTree = "<group>"; };
+		AC1234500000000000000001 /* BookmarkSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkSync.swift; sourceTree = "<group>"; };
 		C9E9BD002674D007001B4E19 /* HackerNews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HackerNews.swift; sourceTree = "<group>"; };
 		C9E9BD022674D095001B4E19 /* User.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = User.swift; sourceTree = "<group>"; };
 		CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/RendererTests/CommentImageRendererTests.swift; sourceTree = SOURCE_ROOT; };
@@ -224,6 +236,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DA0000000000000000000004 /* SQLiteData in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -231,6 +244,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DA0000000000000000000005 /* SQLiteData in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -291,6 +305,7 @@
 			isa = PBXGroup;
 			children = (
 				33071EEBE46634E658582AE3 /* ItemTests.swift */,
+				AC2345600000000000000001 /* BookmarkSyncTests.swift */,
 			);
 			path = ModelTests;
 			sourceTree = "<group>";
@@ -448,6 +463,8 @@
 			children = (
 				3307147A30B9051D95FFFB20 /* ReaderPages.swift */,
 				C9E9BCFC2674C80E001B4E19 /* AppState.swift */,
+				AB1234500000000000000001 /* BookmarkStore.swift */,
+				AC1234500000000000000001 /* BookmarkSync.swift */,
 				AB6000000000000000000002 /* AppInfo.swift */,
 				C9D093AB26741C25002CC786 /* Item.swift */,
 				C9E9BD022674D095001B4E19 /* User.swift */,
@@ -488,6 +505,7 @@
 			);
 			name = "HNReader iOS";
 			packageProductDependencies = (
+				DA0000000000000000000002 /* SQLiteData */,
 			);
 			productName = HNReaderiOS;
 			productReference = B10000000000000000000005 /* HNReader.app */;
@@ -507,6 +525,7 @@
 			);
 			name = HNReader;
 			packageProductDependencies = (
+				DA0000000000000000000003 /* SQLiteData */,
 			);
 			productName = HNReader;
 			productReference = C9D0937326741BBE002CC786 /* HNReader.app */;
@@ -595,6 +614,7 @@
 			);
 			mainGroup = C9D0936A26741BBE002CC786;
 			packageReferences = (
+				DA0000000000000000000001 /* sqlite-data */,
 			);
 			productRefGroup = C9D0937426741BBE002CC786 /* Products */;
 			projectDirPath = "";
@@ -608,6 +628,11 @@
 			);
 		};
 /* End PBXProject section */
+
+		DA0000000000000000000001 /* sqlite-data */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/pointfreeco/sqlite-data"; requirement = {kind = exactVersion; version = 1.13.0; }; };
+		DA0000000000000000000002 /* SQLiteData */ = {isa = XCSwiftPackageProductDependency; package = DA0000000000000000000001; productName = SQLiteData; };
+		DA0000000000000000000003 /* SQLiteData */ = {isa = XCSwiftPackageProductDependency; package = DA0000000000000000000001; productName = SQLiteData; };
+
 
 /* Begin PBXResourcesBuildPhase section */
 		B30000000000000000000003 /* Resources */ = {
@@ -706,6 +731,8 @@
 				B20000000000000000000015 /* ItemList.swift in Sources */,
 				BAA300000000000000000002 /* StorySearchView.swift in Sources */,
 				B20000000000000000000016 /* AppState.swift in Sources */,
+				AB1234500000000000000003 /* BookmarkStore.swift in Sources */,
+				AC1234500000000000000003 /* BookmarkSync.swift in Sources */,
 				B20000000000000000000017 /* FeedRepository.swift in Sources */,
 				B20000000000000000000018 /* ReaderPages.swift in Sources */,
 				B20000000000000000000019 /* ReaderPageService.swift in Sources */,
@@ -744,6 +771,8 @@
 				C93F99B8267557FC0046F870 /* ItemList.swift in Sources */,
 				BAA300000000000000000001 /* StorySearchView.swift in Sources */,
 				C9E9BCFD2674C80E001B4E19 /* AppState.swift in Sources */,
+				AB1234500000000000000002 /* BookmarkStore.swift in Sources */,
+				AC1234500000000000000002 /* BookmarkSync.swift in Sources */,
 				C9E9BD032674D095001B4E19 /* User.swift in Sources */,
 				AF1000000000000000000002 /* StoryDetail.swift in Sources */,
 				E10000000000000000000001 /* ArticleFontSettingsView.swift in Sources */,
@@ -775,6 +804,7 @@
 				330718D415D21296AA14E7CA /* HackerNewsTests.swift in Sources */,
 				330719203034BDB177F28C41 /* +DateTests.swift in Sources */,
 				330710FDACC9DEEBEC56011F /* ItemTests.swift in Sources */,
+				AC2345600000000000000002 /* BookmarkSyncTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -782,6 +812,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				330710FDACC9DEEBEC560120 /* ItemTests.swift in Sources */,
+				AC2345600000000000000003 /* BookmarkSyncTests.swift in Sources */,
 				CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -820,6 +852,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H89RFW5UZ6;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = HNReader/Platforms/iOS/HNReader.entitlements;
 				INFOPLIST_FILE = HNReader/Platforms/iOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
@@ -847,6 +880,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H89RFW5UZ6;
 				GENERATE_INFOPLIST_FILE = NO;
+				CODE_SIGN_ENTITLEMENTS = HNReader/Platforms/iOS/HNReader.entitlements;
 				INFOPLIST_FILE = HNReader/Platforms/iOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;

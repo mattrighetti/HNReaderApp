@@ -39,7 +39,7 @@ struct Sidebar: View {
 
                         Spacer()
 
-                        Text("\(appState.savedItems.count)")
+                        Text("\(appState.savedIDs.count)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
