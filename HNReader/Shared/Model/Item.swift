@@ -39,7 +39,7 @@ public struct Item: Codable, Identifiable, Hashable, Sendable {
     public let url: String?
     public let score: Int?
     public let title: String?
-    public let parts: Int?
+    public let parts: [Int]?
     public let descendants: Int?
 
     private static let discussionHost = "news.ycombinator.com"
@@ -111,6 +111,32 @@ public struct Item: Codable, Identifiable, Hashable, Sendable {
 
     var isVisibleComment: Bool {
         deleted != true && dead != true
+    }
+}
+
+extension Item {
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(Int.self, forKey: .id)
+        deleted = try values.decodeIfPresent(Bool.self, forKey: .deleted)
+        type = try values.decodeIfPresent(ItemType.self, forKey: .type)
+        by = try values.decodeIfPresent(String.self, forKey: .by)
+        time = try values.decodeIfPresent(Int.self, forKey: .time)
+        text = try values.decodeIfPresent(String.self, forKey: .text)
+        dead = try values.decodeIfPresent(Bool.self, forKey: .dead)
+        parent = try values.decodeIfPresent(Int.self, forKey: .parent)
+        poll = try values.decodeIfPresent(Bool.self, forKey: .poll)
+        kids = try values.decodeIfPresent([Int].self, forKey: .kids)
+        url = try values.decodeIfPresent(String.self, forKey: .url)
+        score = try values.decodeIfPresent(Int.self, forKey: .score)
+        title = try values.decodeIfPresent(String.self, forKey: .title)
+        do {
+            parts = try values.decodeIfPresent([Int].self, forKey: .parts)
+        } catch DecodingError.typeMismatch {
+            // Older snapshots could encode a single option ID.
+            parts = [try values.decode(Int.self, forKey: .parts)]
+        }
+        descendants = try values.decodeIfPresent(Int.self, forKey: .descendants)
     }
 }
 
