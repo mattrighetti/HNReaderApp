@@ -38,7 +38,7 @@ struct IOSSettingsView: View {
                         set: { appState.bookmarkSync?.enabled = $0 }
                     ))
                     .disabled(appState.bookmarkSync == nil)
-                    .task(id: appState.bookmarkSync?.enabled) { await appState.bookmarkSync?.checkAvailability() }
+                    .task(id: appState.bookmarkSync?.enabled) { await appState.bookmarkSync?.ensureStarted() }
                     if let message = appState.bookmarkSync?.message { Text(message).font(.caption) }
                 } header: {
                     Text("iCloud")

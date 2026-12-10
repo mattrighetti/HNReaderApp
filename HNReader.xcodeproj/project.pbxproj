@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AC2345600000000000000002 /* BookmarkSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2345600000000000000001 /* BookmarkSyncTests.swift */; };
+		AC2345600000000000000003 /* BookmarkSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2345600000000000000001 /* BookmarkSyncTests.swift */; };
 		DA0000000000000000000005 /* SQLiteData in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000003 /* SQLiteData */; };
 		DA0000000000000000000004 /* SQLiteData in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000002 /* SQLiteData */; };
 		330710FDACC9DEEBEC56011F /* ItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33071EEBE46634E658582AE3 /* ItemTests.swift */; };
@@ -145,6 +147,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AC2345600000000000000001 /* BookmarkSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkSyncTests.swift; sourceTree = "<group>"; };
 		33071291447141A6D31E671B /* HackerNewsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HackerNewsTests.swift; sourceTree = "<group>"; };
 		3307147A30B9051D95FFFB20 /* ReaderPages.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReaderPages.swift; sourceTree = "<group>"; };
 		3307159309D438EFAA1259C7 /* +Date.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "+Date.swift"; sourceTree = "<group>"; };
@@ -302,6 +305,7 @@
 			isa = PBXGroup;
 			children = (
 				33071EEBE46634E658582AE3 /* ItemTests.swift */,
+				AC2345600000000000000001 /* BookmarkSyncTests.swift */,
 			);
 			path = ModelTests;
 			sourceTree = "<group>";
@@ -800,6 +804,7 @@
 				330718D415D21296AA14E7CA /* HackerNewsTests.swift in Sources */,
 				330719203034BDB177F28C41 /* +DateTests.swift in Sources */,
 				330710FDACC9DEEBEC56011F /* ItemTests.swift in Sources */,
+				AC2345600000000000000002 /* BookmarkSyncTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -808,6 +813,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				330710FDACC9DEEBEC560120 /* ItemTests.swift in Sources */,
+				AC2345600000000000000003 /* BookmarkSyncTests.swift in Sources */,
 				CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
