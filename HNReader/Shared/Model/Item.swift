@@ -39,7 +39,7 @@ public struct Item: Codable, Identifiable, Hashable, Sendable {
     public let url: String?
     public let score: Int?
     public let title: String?
-    public let parts: [Int]?
+    @PollOptions public var parts: [Int]?
     public let descendants: Int?
 
     private static let discussionHost = "news.ycombinator.com"
@@ -114,29 +114,30 @@ public struct Item: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-extension Item {
+// Hacker News returns an array. Older cached snapshots could contain a single option ID.
+@propertyWrapper
+public struct PollOptions: Codable, Hashable, Sendable {
+    public let wrappedValue: [Int]?
+
+    public init(wrappedValue: [Int]?) {
+        self.wrappedValue = wrappedValue
+    }
+
     public init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        id = try values.decode(Int.self, forKey: .id)
-        deleted = try values.decodeIfPresent(Bool.self, forKey: .deleted)
-        type = try values.decodeIfPresent(ItemType.self, forKey: .type)
-        by = try values.decodeIfPresent(String.self, forKey: .by)
-        time = try values.decodeIfPresent(Int.self, forKey: .time)
-        text = try values.decodeIfPresent(String.self, forKey: .text)
-        dead = try values.decodeIfPresent(Bool.self, forKey: .dead)
-        parent = try values.decodeIfPresent(Int.self, forKey: .parent)
-        poll = try values.decodeIfPresent(Bool.self, forKey: .poll)
-        kids = try values.decodeIfPresent([Int].self, forKey: .kids)
-        url = try values.decodeIfPresent(String.self, forKey: .url)
-        score = try values.decodeIfPresent(Int.self, forKey: .score)
-        title = try values.decodeIfPresent(String.self, forKey: .title)
-        do {
-            parts = try values.decodeIfPresent([Int].self, forKey: .parts)
-        } catch DecodingError.typeMismatch {
-            // Older snapshots could encode a single option ID.
-            parts = [try values.decode(Int.self, forKey: .parts)]
-        }
-        descendants = try values.decodeIfPresent(Int.self, forKey: .descendants)
+        let value = try decoder.singleValueContainer()
+        do { wrappedValue = try value.decode([Int]?.self) }
+        catch DecodingError.typeMismatch { wrappedValue = [try value.decode(Int.self)] }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(wrappedValue)
+    }
+}
+
+private extension KeyedDecodingContainer {
+    func decode(_ type: PollOptions.Type, forKey key: Key) throws -> PollOptions {
+        try decodeIfPresent(type, forKey: key) ?? PollOptions(wrappedValue: nil)
     }
 }
 
