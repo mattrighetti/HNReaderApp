@@ -17,11 +17,11 @@ struct HNReaderiOSApp: App {
                 if ProcessInfo.processInfo.arguments.contains("--comment-image-fixture") {
                     CommentImageExportTestScene()
                 } else {
-                    HomeView()
+                    UIKitHomeRoot(incomingStoryLink: appState.incomingStoryLink)
                         .environment(appState)
                 }
             #else
-                HomeView()
+                UIKitHomeRoot(incomingStoryLink: appState.incomingStoryLink)
                     .environment(appState)
             #endif
         }
@@ -30,7 +30,8 @@ struct HNReaderiOSApp: App {
 
 struct OpenHackerNewsLinkIntent: AppIntent {
     static let title: LocalizedStringResource = "Open in HNReader"
-    static let description = IntentDescription("Open a Hacker News story or comment link in HNReader.")
+    static let description = IntentDescription(
+        "Open a Hacker News story or comment link in HNReader.")
     static let supportedModes: IntentModes = .foreground(.immediate)
 
     @Parameter(title: "Hacker News URL", inputConnectionBehavior: .connectToPreviousIntentResult)

@@ -77,7 +77,7 @@
 		B20000000000000000000034 /* IBMPlexSerif-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5F109D5E2AF704F700AE6AF3 /* IBMPlexSerif-SemiBold.ttf */; };
 		B20000000000000000000035 /* IBMPlexSerif-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5F109D5B2AF704F700AE6AF3 /* IBMPlexSerif-Light.ttf */; };
 		B20000000000000000000036 /* PlatformColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* PlatformColors.swift */; };
-		B20000000000000000000037 /* IOSHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* IOSHomeView.swift */; };
+		B20000000000000000000038 /* UIKitHomeRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* UIKitHomeRoot.swift */; };
 		BAA100000000000000000001 /* HNAuthenticationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA100000000000000000004 /* HNAuthenticationClient.swift */; };
 		BAA100000000000000000002 /* HNAuthenticationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA100000000000000000004 /* HNAuthenticationClient.swift */; };
 		BAA100000000000000000003 /* HNAuthenticationClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA100000000000000000005 /* HNAuthenticationClientTests.swift */; };
@@ -86,6 +86,8 @@
 		BAA300000000000000000001 /* StorySearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA300000000000000000003 /* StorySearchView.swift */; };
 		BAA300000000000000000002 /* StorySearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA300000000000000000003 /* StorySearchView.swift */; };
 		BFA100000000000000000002 /* IOSStoryList.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA100000000000000000001 /* IOSStoryList.swift */; };
+		BFA900000000000000000002 /* StoryListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA900000000000000000001 /* StoryListViewController.swift */; };
+		BFA900000000000000000004 /* StoryListViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA900000000000000000003 /* StoryListViewControllerTests.swift */; };
 		BFA200000000000000000002 /* IOSStoryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA200000000000000000001 /* IOSStoryRow.swift */; };
 		BFA300000000000000000002 /* MacReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA300000000000000000001 /* MacReaderView.swift */; };
 		BFA400000000000000000002 /* Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA400000000000000000001 /* Sidebar.swift */; };
@@ -176,12 +178,14 @@
 		B10000000000000000000009 /* HNReaderiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderiOSApp.swift; sourceTree = "<group>"; };
 		B1000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000000000000000000000F /* PlatformColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformColors.swift; sourceTree = "<group>"; };
-		B10000000000000000000010 /* IOSHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSHomeView.swift; sourceTree = "<group>"; };
+		B10000000000000000000011 /* UIKitHomeRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIKitHomeRoot.swift; sourceTree = "<group>"; };
 		BAA100000000000000000004 /* HNAuthenticationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAuthenticationClient.swift; sourceTree = "<group>"; };
 		BAA100000000000000000005 /* HNAuthenticationClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAuthenticationClientTests.swift; sourceTree = "<group>"; };
 		BAA200000000000000000003 /* HNAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAccountView.swift; sourceTree = "<group>"; };
 		BAA300000000000000000003 /* StorySearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorySearchView.swift; sourceTree = "<group>"; };
 		BFA100000000000000000001 /* IOSStoryList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSStoryList.swift; sourceTree = "<group>"; };
+		BFA900000000000000000001 /* StoryListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryListViewController.swift; sourceTree = "<group>"; };
+		BFA900000000000000000003 /* StoryListViewControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/StoryListViewControllerTests.swift; sourceTree = SOURCE_ROOT; };
 		BFA200000000000000000001 /* IOSStoryRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSStoryRow.swift; sourceTree = "<group>"; };
 		BFA300000000000000000001 /* MacReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacReaderView.swift; sourceTree = "<group>"; };
 		BFA400000000000000000001 /* Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sidebar.swift; sourceTree = "<group>"; };
@@ -343,8 +347,9 @@
 				CF1000000000000000000006 /* CommentImageExport */,
 				B10000000000000000000009 /* HNReaderiOSApp.swift */,
 				BFA100000000000000000001 /* IOSStoryList.swift */,
+				BFA900000000000000000001 /* StoryListViewController.swift */,
 				BFA200000000000000000001 /* IOSStoryRow.swift */,
-				B10000000000000000000010 /* IOSHomeView.swift */,
+				B10000000000000000000011 /* UIKitHomeRoot.swift */,
 				AE1000000000000000000002 /* IOSSettingsView.swift */,
 				B1000000000000000000000A /* Info.plist */,
 			);
@@ -412,6 +417,7 @@
 			isa = PBXGroup;
 			children = (
 				CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */,
+				BFA900000000000000000003 /* StoryListViewControllerTests.swift */,
 				CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */,
 				C9D0939026741BC0002CC786 /* Info.plist */,
 				33071AE1286F3A139C23E0A9 /* HNClientTests */,
@@ -712,8 +718,9 @@
 				AD1000000000000000000002 /* UserDetailView.swift in Sources */,
 				B20000000000000000000030 /* HNReaderiOSApp.swift in Sources */,
 				BFA100000000000000000002 /* IOSStoryList.swift in Sources */,
+				BFA900000000000000000002 /* StoryListViewController.swift in Sources */,
 				BFA200000000000000000002 /* IOSStoryRow.swift in Sources */,
-				B20000000000000000000037 /* IOSHomeView.swift in Sources */,
+				B20000000000000000000038 /* UIKitHomeRoot.swift in Sources */,
 				AE1000000000000000000001 /* IOSSettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -783,6 +790,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */,
+				BFA900000000000000000004 /* StoryListViewControllerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

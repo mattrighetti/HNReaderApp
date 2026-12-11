@@ -186,15 +186,15 @@ struct HNAccountView: View {
                         text: $username,
                         prompt: Text("Your username").foregroundStyle(Color.secondary)
                     )
-                        .textContentType(.username)
-                        .autocorrectionDisabled()
-                        #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                        #endif
-                        .focused($focusedField, equals: .username)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .password }
-                        .accessibilityLabel("Username")
+                    .textContentType(.username)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                    #endif
+                    .focused($focusedField, equals: .username)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .password }
+                    .accessibilityLabel("Username")
                 }
 
                 accountField("Password", systemImage: "lock", field: .password) {
@@ -203,11 +203,11 @@ struct HNAccountView: View {
                         text: $password,
                         prompt: Text("Your password").foregroundStyle(Color.secondary)
                     )
-                        .textContentType(.password)
-                        .focused($focusedField, equals: .password)
-                        .submitLabel(.go)
-                        .onSubmit(submit)
-                        .accessibilityLabel("Password")
+                    .textContentType(.password)
+                    .focused($focusedField, equals: .password)
+                    .submitLabel(.go)
+                    .onSubmit(submit)
+                    .accessibilityLabel("Password")
                 }
             }
 
@@ -311,7 +311,8 @@ struct HNAccountView: View {
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(
-                        focusedField == field ? Color.orange : PlatformColors.separator.opacity(0.4),
+                        focusedField == field
+                            ? Color.orange : PlatformColors.separator.opacity(0.4),
                         lineWidth: focusedField == field ? 1.5 : 1
                     )
             }
@@ -448,7 +449,7 @@ struct HNUpvotedItemsView: View {
                     ProgressView("Loading upvotes…")
                         .frame(maxWidth: .infinity, minHeight: 240)
                 } else if selectedContent.items.isEmpty,
-                          selectedContent.errorMessage == nil
+                    selectedContent.errorMessage == nil
                 {
                     ContentUnavailableView(
                         selection == .submissions ? "No Upvoted Stories" : "No Upvoted Comments",
@@ -579,7 +580,9 @@ struct HNUpvotedItemsView: View {
 
             let previousItems = reset ? [] : current.items
             let knownIDs = Set(previousItems.map(\.id))
-            current.items = previousItems + displayableItems(items, for: kind)
+            current.items =
+                previousItems
+                + displayableItems(items, for: kind)
                 .filter { !knownIDs.contains($0.id) }
             current.nextPage += 1
             current.hasMore = page.hasMore
@@ -686,7 +689,7 @@ struct HNCommentContextView: View {
 
         var body: some View {
             #if os(iOS)
-                IOSHomeView(
+                UIKitHomeRoot(
                     initialRows: PreviewData.rows,
                     loadsAutomatically: false,
                     previewComments: PreviewData.rootComments,
