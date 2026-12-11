@@ -66,15 +66,15 @@ struct IOSStoryList: View {
         self.repository = repository
     }
 
-    private var rows: [StoryRow] {
+    private var rows: [StoryListRow] {
         if showsSavedStories {
-            return StoryRow.savedRows(for: appState.savedItems)
+            return StoryRow.savedRows(for: appState.savedItems).map(StoryListRow.init)
         }
 
-        return feed.rows
+        return feed.rows.map(StoryListRow.init)
     }
 
-    private var visibleRows: [StoryRow] {
+    private var visibleRows: [StoryListRow] {
         rows.filter {
             !unreadOnly || !appState.readIDs.contains($0.id) || $0.id == selectedItem?.id
         }

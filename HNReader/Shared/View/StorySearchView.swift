@@ -5,6 +5,8 @@ struct StorySearchView: View {
         @Binding var selectedItem: Item?
     #else
         @Environment(AppState.self) private var appState
+        @State private var selectedItem: Item?
+        @State private var listRevision = UUID()
     #endif
 
     @State private var query = ""
@@ -72,10 +74,19 @@ struct StorySearchView: View {
                 text: $query, placement: .navigationBarDrawer(displayMode: .always),
                 prompt: "Search Hacker News"
             )
+            .navigationDestination(item: $selectedItem) { item in
+                StoryDetail(item: item)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(.visible, for: .navigationBar)
+                    .task { appState.markRead(item) }
+            }
         #endif
         .onChange(of: criteria) { _, criteria in
             items = []
             nextPage = nil
+            #if os(iOS)
+                listRevision = UUID()
+            #endif
             #if os(macOS)
                 selectedItem = nil
             #endif
@@ -102,11 +113,10 @@ struct StorySearchView: View {
                 }
                 .listStyle(.inset)
             #else
-                List {
-                    resultRows
-                }
-                .listStyle(.plain)
-                .navigationLinkIndicatorVisibility(.hidden)
+                IOSStoryTable(
+                    presentation: searchPresentation,
+                    actions: searchActions
+                )
             #endif
         } else {
             switch phase {
@@ -128,58 +138,88 @@ struct StorySearchView: View {
         }
     }
 
-    @ViewBuilder
-    private var resultRows: some View {
-        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-            #if os(macOS)
-                ItemCell(item: item, rank: index + 1, isSelected: selectedItem?.id == item.id, isCompact: true)
-                    .frame(minHeight: StoryRowLayout.minimumHeight)
-                    .tag(item)
-            #else
-                NavigationLink {
-                    StoryDetail(item: item)
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar(.visible, for: .navigationBar)
-                        .task { appState.markRead(item) }
-                } label: {
-                    IOSStoryRow(row: StoryRow(rank: index + 1, item: item))
-                }
-                .accessibilityIdentifier("story.\(item.id)")
-            #endif
+    #if os(iOS)
+        private var searchPresentation: StoryListPresentation {
+            StoryListPresentation(
+                rows: searchRows,
+                appState: appState,
+                isLoading: phase == .loading && items.isEmpty,
+                errorMessage: phase == .failed && items.isEmpty ? "Search failed. Try again." : nil,
+                paginationError: phase == .failed && !items.isEmpty
+                    ? "Couldn’t load more search results." : nil,
+                hasMore: nextPage != nil,
+                isLoadingMore: phase == .loading && !items.isEmpty,
+                emptyTitle: "No results",
+                emptyMessage: "Try a different search term.",
+                emptySymbol: "magnifyingglass",
+                allowsRefresh: false,
+                paginationKey: StoryPaginationKey(revision: listRevision, nextOffset: nextPage ?? 0)
+            )
         }
 
-        if let nextPage {
-            paginationFooter(for: nextPage)
-        }
-    }
-
-    private func paginationFooter(for page: Int) -> some View {
-        VStack(spacing: 8) {
-            if phase == .loading {
-                ProgressView("Loading more stories…")
-            } else if phase == .failed {
-                Button("Retry Loading More") {
-                    requestPage(page, for: criteria)
+        private var searchActions: StoryListActions {
+            StoryListActions(
+                onSelect: { selectedItem = $0 },
+                onRefresh: { requestPage(0, for: criteria) },
+                onLoadMore: {
+                    guard let nextPage else { return }
+                    requestPage(nextPage, for: criteria)
                 }
-                .buttonStyle(.borderless)
-            } else {
-                Text("More stories")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            )
+        }
+
+        private var searchRows: [StoryListRow] {
+            items.enumerated().map { index, item in
+                StoryListRow(StoryRow(rank: index + 1, item: item))
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .listRowSeparator(.hidden)
-        .task { [criteria] in
-            guard !Task.isCancelled, phase == .loaded, nextPage == page,
-                request?.criteria == criteria, self.criteria == criteria
-            else {
-                return
+    #endif
+
+    #if os(macOS)
+        @ViewBuilder
+        private var resultRows: some View {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                ItemCell(
+                    item: item, rank: index + 1, isSelected: selectedItem?.id == item.id,
+                    isCompact: true
+                )
+                .frame(minHeight: StoryRowLayout.minimumHeight)
+                .tag(item)
             }
-            requestPage(page, for: criteria)
+
+            if let nextPage {
+                paginationFooter(for: nextPage)
+            }
         }
-        .id(page)
-    }
+
+        private func paginationFooter(for page: Int) -> some View {
+            VStack(spacing: 8) {
+                if phase == .loading {
+                    ProgressView("Loading more stories…")
+                } else if phase == .failed {
+                    Button("Retry Loading More") {
+                        requestPage(page, for: criteria)
+                    }
+                    .buttonStyle(.borderless)
+                } else {
+                    Text("More stories")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .listRowSeparator(.hidden)
+            .task { [criteria] in
+                guard !Task.isCancelled, phase == .loaded, nextPage == page,
+                    request?.criteria == criteria, self.criteria == criteria
+                else {
+                    return
+                }
+                requestPage(page, for: criteria)
+            }
+            .id(page)
+        }
+    #endif
 
     private func requestPage(_ page: Int, for criteria: Criteria) {
         request = Request(criteria: criteria, page: page)
@@ -194,7 +234,8 @@ struct StorySearchView: View {
             let response = try await NewsService.shared.searchStories(
                 query: request.criteria.query, sort: request.criteria.sort, page: request.page
             )
-            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria else {
+            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria
+            else {
                 return
             }
 
@@ -203,7 +244,8 @@ struct StorySearchView: View {
             nextPage = response.nextPage
             phase = .loaded
         } catch {
-            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria else {
+            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria
+            else {
                 return
             }
             phase = .failed
