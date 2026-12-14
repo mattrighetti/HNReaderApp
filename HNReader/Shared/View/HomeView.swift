@@ -12,7 +12,7 @@ struct HomeView: View {
 
     var body: some View {
         #if os(iOS)
-            UIKitHomeRoot(
+            IOSHomeView(
                 initialRows: initialRows, repository: repository,
                 loadsAutomatically: loadsAutomatically,
                 previewComments: previewComments, previewThreads: previewThreads)

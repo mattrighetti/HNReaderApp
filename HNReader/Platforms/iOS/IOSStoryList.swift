@@ -1,5 +1,12 @@
 import SwiftUI
-import UIKit
+
+private struct IOSPlainBackground: View {
+    var body: some View {
+        Color(.systemBackground)
+            .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
 
 struct IOSStoryList: View {
     @Environment(AppState.self) private var appState
@@ -23,8 +30,6 @@ struct IOSStoryList: View {
     @State private var selectedItem: Item?
     @State private var showsSettings = false
     @State private var showsLinkError = false
-    @State private var refreshTask: Task<Void, Never>?
-    @State private var paginationTask: Task<Void, Never>?
 
     @MainActor
     init(
@@ -33,7 +38,6 @@ struct IOSStoryList: View {
     ) {
         _selection = selection
         _storyLink = .constant(nil)
-
         self.showsSavedStories = showsSavedStories
         loadsAutomatically = true
         previewComments = nil
@@ -56,7 +60,6 @@ struct IOSStoryList: View {
     ) {
         _selection = selection
         _storyLink = storyLink
-
         self.showsSavedStories = showsSavedStories
         self.loadsAutomatically = loadsAutomatically
         self.previewComments = previewComments
@@ -116,10 +119,8 @@ struct IOSStoryList: View {
             Text("The story couldn’t be loaded. Check the link and try again.")
         }
         .onChange(of: selection) { _, _ in
-            cancelRequests()
             selectedItem = nil
         }
-        .onDisappear { cancelRequests() }
         .task(id: selection) {
             guard loadsAutomatically, !showsSavedStories else { return }
             unreadOnly = false
@@ -192,31 +193,98 @@ struct IOSStoryList: View {
         .tint(.primary)
     }
 
+    @ViewBuilder
     private var storyList: some View {
-        IOSStoryTable(
-            presentation: StoryListPresentation(
-                rows: visibleRows,
-                appState: appState,
-                isLoading: isLoading,
-                errorMessage: errorMessage,
-                paginationError: paginationError,
-                hasMore: !showsSavedStories && feed.hasMore,
-                isLoadingMore: isLoadingMore,
-                emptyTitle: emptyTitle,
-                emptyMessage: emptyMessage,
-                emptySymbol: showsSavedStories ? "bookmark" : "newspaper",
-                allowsRefresh: !showsSavedStories && loadsAutomatically,
-                paginationKey: StoryPaginationKey(revision: revision, nextOffset: feed.nextOffset)
-            ),
-            actions: StoryListActions(
-                onSelect: selectItem,
-                onRefresh: startRefresh,
-                onLoadMore: startPagination
-            )
-        )
+        if showsSavedStories {
+            storyListContent
+        } else {
+            storyListContent
+                .refreshable {
+                    await refresh()
+                }
+        }
+    }
+
+    private var storyListContent: some View {
+        // List supplies the native refresh control and keeps it available for empty feeds.
+        List {
+            Group {
+                if let errorMessage, !showsSavedStories {
+                    ContentUnavailableView {
+                        Label("Couldn’t load stories", systemImage: "wifi.exclamationmark")
+                    } description: {
+                        Text(errorMessage)
+                    } actions: {
+                        Button("Try Again") {
+                            Task { await refresh() }
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                }
+
+                if isLoading && visibleRows.isEmpty && !showsSavedStories {
+                    ProgressView("Loading stories…")
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 24)
+                } else {
+                    ForEach(visibleRows) { row in
+                        storyRow(row)
+                    }
+                }
+
+                if !showsSavedStories && feed.hasMore {
+                    paginationRow
+                }
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+        .listStyle(.plain)
+        .listRowSpacing(0)
+        .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .contentMargins(.bottom, 128, for: .scrollContent)
+        .scrollBounceBehavior(.always, axes: .vertical)
+        .scrollContentBackground(.hidden)
+        .background(IOSPlainBackground())
         .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
         .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground).ignoresSafeArea())
+        .background(IOSPlainBackground())
+        .overlay {
+            if visibleRows.isEmpty && errorMessage == nil && (showsSavedStories || !isLoading) {
+                ContentUnavailableView(
+                    emptyTitle,
+                    systemImage: showsSavedStories ? "bookmark" : "newspaper",
+                    description: Text(emptyMessage)
+                )
+                .padding(.horizontal, 24)
+                .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private func storyRow(_ row: StoryRow) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                selectItem(row.item)
+            } label: {
+                IOSStoryRow(row: row)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, horizontalSizeClass == .regular ? 12 : 8)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("story.\(row.id)")
+            .id(row.id)
+
+            if row.id != visibleRows.last?.id {
+                Divider()
+                    .padding(.horizontal, 24)
+                    .opacity(0.45)
+            }
+        }
     }
 
     private func selectItem(_ item: Item) {
@@ -226,7 +294,6 @@ struct IOSStoryList: View {
 
     private func openStory(from link: AppState.StoryLink) async {
         guard !Task.isCancelled, storyLink == link else { return }
-
         showsSettings = false
         showsLinkError = false
         let service = NewsService.shared
@@ -235,7 +302,6 @@ struct IOSStoryList: View {
             guard let item = try await service.item(id: link.itemID) else {
                 throw URLError(.resourceUnavailable)
             }
-
             let story = try await service.storyContext(for: item)
             guard story.type == .story || story.type == .poll || story.type == .job else {
                 throw URLError(.resourceUnavailable)
@@ -286,36 +352,40 @@ struct IOSStoryList: View {
         return "Pull down to refresh the feed."
     }
 
-    @MainActor
-    private func cancelRequests() {
-        refreshTask?.cancel()
-        paginationTask?.cancel()
-        refreshTask = nil
-        paginationTask = nil
-    }
-
-    @MainActor
-    private func startRefresh() {
-        cancelRequests()
-
-        refreshTask = Task { await refresh() }
-    }
-
-    @MainActor
-    private func startPagination() {
-        guard !isLoading, !isLoadingMore else { return }
-
-        paginationTask?.cancel()
-        paginationTask = Task { await loadMore() }
+    private var paginationRow: some View {
+        VStack(spacing: 8) {
+            if let error = paginationError {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Retry") {
+                    Task { await loadMore() }
+                }
+            } else if isLoadingMore {
+                ProgressView("Loading more stories…")
+            } else {
+                Text("More stories")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .listRowSeparator(.hidden)
+        .id(feed.rows.last?.id)
+        .task(
+            id: FeedPaginationTrigger(
+                revision: revision, isLoading: isLoading, nextOffset: feed.nextOffset)
+        ) {
+            guard loadsAutomatically, paginationError == nil else { return }
+            await loadMore()
+        }
     }
 
     @MainActor
     private func loadFeed(forceRefresh: Bool = false) async {
         guard let category = selection.category, !Task.isCancelled else { return }
-
         revision = UUID()
         let request = revision
-
         isLoading = true
         isLoadingMore = false
         errorMessage = nil
@@ -347,12 +417,10 @@ struct IOSStoryList: View {
         guard loadsAutomatically, !isLoading, !isLoadingMore, feed.hasMore,
             let category = selection.category, !Task.isCancelled
         else { return }
-
         let request = revision
         isLoadingMore = true
         paginationError = nil
         defer { if revision == request { isLoadingMore = false } }
-
         do {
             let result = try await repository.nextPage(after: feed, category: category)
             guard revision == request, selection.category == category, !Task.isCancelled else {
@@ -370,28 +438,3 @@ struct IOSStoryList: View {
         await loadFeed(forceRefresh: true)
     }
 }
-
-#if DEBUG
-    struct IOSStoryListCanvas: View {
-        var selectedItem: Item?
-        @State private var appState = PreviewData.appState()
-        @State private var selectedFeed: AppState.SidebarSelection = .top
-
-        init(selectedItem: Item? = nil) {
-            self.selectedItem = selectedItem
-        }
-
-        var body: some View {
-            IOSStoryList(
-                selection: $selectedFeed,
-                showsSavedStories: false,
-                initialRows: PreviewData.rows,
-                initialSelectedItem: selectedItem,
-                loadsAutomatically: false,
-                previewComments: PreviewData.rootComments,
-                previewThreads: PreviewData.threads
-            )
-            .environment(appState)
-        }
-    }
-#endif
