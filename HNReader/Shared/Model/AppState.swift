@@ -61,7 +61,17 @@ enum ArticleFont: String, CaseIterable, Hashable, Identifiable {
 @MainActor
 @Observable
 final class AppState {
-    private(set) var savedItems: [Item]
+    private let bookmarks: BookmarkStore?
+    let bookmarkSync: BookmarkSync?
+    private var operationError: String?
+    private let openError: String?
+    var bookmarkError: String? {
+        get { operationError ?? bookmarks?.errorMessage }
+        set { operationError = newValue; bookmarks?.errorMessage = nil }
+    }
+    var savedItems: [Item] { bookmarks?.snapshot.items ?? [] }
+    var savedIDs: Set<Int> { bookmarks?.snapshot.ids ?? [] }
+    var savedIDsWithoutMetadata: [Int] { bookmarks?.snapshot.missing ?? [] }
     private(set) var readIDs: Set<Int>
     var articleFont: ArticleFont {
         didSet { defaults.set(articleFont.rawValue, forKey: "articleFont") }
@@ -78,12 +88,37 @@ final class AppState {
 
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    convenience init() {
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+            ProcessInfo.processInfo.arguments.contains("--comment-image-fixture") {
+            self.init(defaults: UserDefaults(suiteName: "HNReader.TestHost")!)
+        } else {
+            self.init(defaults: .standard, cloud: true) {
+                let directory = try FileManager.default.url(for: .applicationSupportDirectory,
+                    in: .userDomainMask, appropriateFor: nil, create: true)
+                return directory.appendingPathComponent("HNReaderBookmarks.sqlite").path
+            }
+        }
+    }
+
+    // Tests and previews can supply an isolated database, or use an in-memory library.
+    convenience init(defaults: UserDefaults, databaseURL: URL? = nil) {
+        self.init(defaults: defaults, cloud: false) { databaseURL?.path }
+    }
+
+    private init(defaults: UserDefaults, cloud: Bool, path: () throws -> String?) {
         self.defaults = defaults
-        // Keep the existing key for compatibility; Item stores stories and comments.
-        savedItems =
-            defaults.data(forKey: "savedStories")
-            .flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
+        do {
+            let store = try BookmarkStore(path: path(), defaults: defaults)
+            openError = nil
+            bookmarks = store
+            bookmarkSync = cloud ? BookmarkSync(store: store, defaults: defaults) : nil
+        } catch {
+            bookmarks = nil
+            bookmarkSync = nil
+            openError = error.localizedDescription
+            operationError = error.localizedDescription
+        }
         readIDs = Set(defaults.array(forKey: "readStories") as? [Int] ?? [])
         articleFont = ArticleFont(
             rawValue: defaults.string(forKey: "articleFont") ?? "charis"
@@ -91,18 +126,27 @@ final class AppState {
     }
 
     func isSaved(_ item: Item) -> Bool {
-        savedItems.contains { $0.id == item.id }
+        savedIDs.contains(item.id)
     }
 
     func toggleSaved(_ item: Item) {
-        if isSaved(item) {
-            savedItems.removeAll { $0.id == item.id }
-        } else {
-            savedItems.insert(item, at: 0)
-        }
+        guard let bookmarks else { bookmarkError = openError; return }
+        do { try bookmarks.toggle(item) }
+        catch { bookmarkError = error.localizedDescription }
+    }
 
-        if let data = try? JSONEncoder().encode(savedItems) {
-            defaults.set(data, forKey: "savedStories")
+    func removeSaved(id: Int) {
+        do { try bookmarks?.remove(id: id) }
+        catch { bookmarkError = error.localizedDescription }
+    }
+
+    func refreshSavedArticleMetadata(forceRefresh: Bool) async {
+        do {
+            try await bookmarks?.refreshMetadata(forceRefresh: forceRefresh) { ids, force in
+                try await NewsService.shared.items(ids: ids, forceRefresh: force, skippingFailedItems: true)
+            }
+        } catch {
+            if !Task.isCancelled { bookmarkError = error.localizedDescription }
         }
     }
 

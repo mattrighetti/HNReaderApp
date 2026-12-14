@@ -39,7 +39,7 @@ public struct Item: Codable, Identifiable, Hashable, Sendable {
     public let url: String?
     public let score: Int?
     public let title: String?
-    public let parts: Int?
+    @PollOptions public var parts: [Int]?
     public let descendants: Int?
 
     private static let discussionHost = "news.ycombinator.com"
@@ -111,6 +111,33 @@ public struct Item: Codable, Identifiable, Hashable, Sendable {
 
     var isVisibleComment: Bool {
         deleted != true && dead != true
+    }
+}
+
+// Hacker News returns an array. Older cached snapshots could contain a single option ID.
+@propertyWrapper
+public struct PollOptions: Codable, Hashable, Sendable {
+    public let wrappedValue: [Int]?
+
+    public init(wrappedValue: [Int]?) {
+        self.wrappedValue = wrappedValue
+    }
+
+    public init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        do { wrappedValue = try value.decode([Int]?.self) }
+        catch DecodingError.typeMismatch { wrappedValue = [try value.decode(Int.self)] }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(wrappedValue)
+    }
+}
+
+private extension KeyedDecodingContainer {
+    func decode(_ type: PollOptions.Type, forKey key: Key) throws -> PollOptions {
+        try decodeIfPresent(type, forKey: key) ?? PollOptions(wrappedValue: nil)
     }
 }
 

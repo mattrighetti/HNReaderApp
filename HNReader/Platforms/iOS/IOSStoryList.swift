@@ -83,6 +83,11 @@ struct IOSStoryList: View {
         }
     }
 
+    private var visibleSavedIDsWithoutMetadata: [Int] {
+        guard showsSavedStories else { return [] }
+        return appState.savedIDsWithoutMetadata.filter { !unreadOnly || !appState.readIDs.contains($0) }
+    }
+
     var body: some View {
         NavigationStack {
             feedContent
@@ -128,6 +133,10 @@ struct IOSStoryList: View {
             if selection.category != nil {
                 await loadFeed()
             }
+        }
+        .task(id: showsSavedStories ? appState.savedIDsWithoutMetadata : []) {
+            guard loadsAutomatically, showsSavedStories, !appState.savedIDsWithoutMetadata.isEmpty else { return }
+            await appState.refreshSavedArticleMetadata(forceRefresh: false)
         }
         .task(id: storyLink) { [storyLink] in
             guard let storyLink else { return }
@@ -197,6 +206,9 @@ struct IOSStoryList: View {
     private var storyList: some View {
         if showsSavedStories {
             storyListContent
+                .refreshable {
+                    await appState.refreshSavedArticleMetadata(forceRefresh: true)
+                }
         } else {
             storyListContent
                 .refreshable {
@@ -230,6 +242,11 @@ struct IOSStoryList: View {
                     ForEach(visibleRows) { row in
                         storyRow(row)
                     }
+                    ForEach(visibleSavedIDsWithoutMetadata, id: \.self) { id in
+                        SavedStoryWithoutMetadataRow(id: id)
+                            .padding(.horizontal, 24)
+                            .frame(minHeight: 44)
+                    }
                 }
 
                 if !showsSavedStories && feed.hasMore {
@@ -252,7 +269,8 @@ struct IOSStoryList: View {
         .frame(maxWidth: .infinity)
         .background(IOSPlainBackground())
         .overlay {
-            if visibleRows.isEmpty && errorMessage == nil && (showsSavedStories || !isLoading) {
+            if visibleRows.isEmpty && visibleSavedIDsWithoutMetadata.isEmpty
+                && errorMessage == nil && (showsSavedStories || !isLoading) {
                 ContentUnavailableView(
                     emptyTitle,
                     systemImage: showsSavedStories ? "bookmark" : "newspaper",

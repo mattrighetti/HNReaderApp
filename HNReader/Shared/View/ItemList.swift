@@ -9,6 +9,7 @@ struct FeedPaginationTrigger: Equatable {
 
 struct ItemList: View {
     let rows: [StoryRow]
+    var savedIDsWithoutMetadata: [Int] = []
     let revision: UUID
     let nextOffset: Int
 
@@ -54,7 +55,7 @@ struct ItemList: View {
                 ProgressView("Gathering stories…")
 
                 Spacer()
-            } else if rows.isEmpty && errorMessage == nil {
+            } else if rows.isEmpty && savedIDsWithoutMetadata.isEmpty && errorMessage == nil {
                 emptyState
 
                 if canLoadMore {
@@ -74,6 +75,11 @@ struct ItemList: View {
                         .tag(row.id)
                         .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         .listRowSeparator(.hidden)
+                    }
+
+                    ForEach(savedIDsWithoutMetadata, id: \.self) { id in
+                        SavedStoryWithoutMetadataRow(id: id)
+                            .frame(minHeight: StoryRowLayout.minimumHeight)
                     }
 
                     if canLoadMore {
@@ -101,18 +107,16 @@ struct ItemList: View {
                     ? "Show only saved items you haven’t read"
                     : "Show only stories you haven’t read")
 
-            if !isSaved {
-                Button {
-                    Task {
-                        await refresh()
-                    }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+            Button {
+                Task {
+                    await refresh()
                 }
-                .clickableCursor()
-                .keyboardShortcut("r", modifiers: .command)
-                .disabled(isLoading)
+            } label: {
+                Label("Refresh", systemImage: "arrow.clockwise")
             }
+            .clickableCursor()
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(isLoading)
         }
     }
 
@@ -232,6 +236,29 @@ struct ItemList: View {
 
     private var paginationTrigger: FeedPaginationTrigger {
         FeedPaginationTrigger(revision: revision, isLoading: isLoading, nextOffset: nextOffset)
+    }
+}
+
+struct SavedStoryWithoutMetadataRow: View {
+    @Environment(AppState.self) private var appState
+    let id: Int
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Story details unavailable")
+                Text("Hacker News item \(id.formatted(.number.grouping(.never)))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Remove", systemImage: "bookmark.slash") {
+                appState.removeSaved(id: id)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Remove saved story \(id.formatted(.number.grouping(.never)))")
+        }
     }
 }
 

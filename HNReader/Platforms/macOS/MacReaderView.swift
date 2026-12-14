@@ -101,6 +101,10 @@ import SwiftUI
                     isLoadingMore = false
                 }
             }
+            .task(id: selection == .saved ? appState.savedIDsWithoutMetadata : []) {
+                guard loadsAutomatically, selection == .saved, !appState.savedIDsWithoutMetadata.isEmpty else { return }
+                await appState.refreshSavedArticleMetadata(forceRefresh: false)
+            }
             .onChange(of: selectedItem?.id) { _, _ in
                 if let item = selectedItem {
                     appState.markRead(item)
@@ -116,6 +120,9 @@ import SwiftUI
                     } else {
                         ItemList(
                             rows: visibleRows,
+                            savedIDsWithoutMetadata: selection == .saved
+                                ? appState.savedIDsWithoutMetadata.filter { !unreadOnly || !appState.readIDs.contains($0) }
+                                : [],
                             revision: revision,
                             nextOffset: feed.nextOffset,
                             selectedID: $selectedID,
@@ -127,7 +134,13 @@ import SwiftUI
                             errorMessage: selection == .saved ? nil : errorMessage,
                             isSaved: selection == .saved,
                             unreadOnly: $unreadOnly,
-                            refresh: refresh,
+                            refresh: {
+                                if selection == .saved {
+                                    await appState.refreshSavedArticleMetadata(forceRefresh: true)
+                                } else {
+                                    await refresh()
+                                }
+                            },
                             loadMore: {
                                 if loadsAutomatically {
                                     await loadMore()
