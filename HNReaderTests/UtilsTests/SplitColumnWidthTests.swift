@@ -27,18 +27,19 @@ final class SplitColumnWidthTests: XCTestCase {
         window.contentViewController = host
 
         defer { window.close() }
+        window.setContentSize(NSSize(width: 1600, height: 800))
         window.makeKeyAndOrderFront(nil)
         try await Task.sleep(for: .milliseconds(200))
 
-        let (controller, pane) = try XCTUnwrap(Self.storyPane(in: host.view))
+        // NavigationSplitView owns the sidebar. Its detail contains the HSplitView
+        // with the story list and the selected discussion.
+        let navigation = try XCTUnwrap(Self.splitController(in: host.view))
+        let sidebar = try XCTUnwrap(navigation.splitViewItems.first { $0.behavior == .sidebar })
+        let detail = try XCTUnwrap(navigation.splitViewItems.last)
+        let controller = try XCTUnwrap(Self.splitController(in: detail.viewController.view))
+        let pane = try XCTUnwrap(controller.splitViewItems.first)
         let split = controller.splitView
-        let index = try XCTUnwrap(controller.splitViewItems.firstIndex { $0 === pane })
 
-        XCTAssertEqual(
-            pane.minimumThickness - pane.viewController.view.safeAreaInsets.left,
-            312,
-            accuracy: 0.5
-        )
         XCTAssertFalse(pane.canCollapse)
         XCTAssertFalse(pane.canCollapseFromWindowResize)
         XCTAssertFalse(controller.splitView(split, canCollapseSubview: pane.viewController.view))
@@ -46,11 +47,11 @@ final class SplitColumnWidthTests: XCTestCase {
 
         // Move the right divider far enough left to reproduce the clipped rows.
         let left = pane.viewController.view.frame.minX
-        split.setPosition(left + 140, ofDividerAt: index)
+        split.setPosition(left + 140, ofDividerAt: 0)
         window.contentView?.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(50))
 
-        XCTAssertGreaterThanOrEqual(Self.usableWidth(of: pane), 311.5)
+        XCTAssertEqual(Self.usableWidth(of: pane), 312, accuracy: 0.5)
 
         window.setContentSize(NSSize(width: 864, height: 700))
         window.contentView?.layoutSubtreeIfNeeded()
@@ -59,7 +60,6 @@ final class SplitColumnWidthTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Self.usableWidth(of: pane), 311.5)
         XCTAssertFalse(pane.isCollapsed)
 
-        let sidebar = try XCTUnwrap(controller.splitViewItems.first { $0.behavior == .sidebar })
         sidebar.isCollapsed = true
         window.contentView?.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(100))
@@ -81,25 +81,13 @@ final class SplitColumnWidthTests: XCTestCase {
     }
 
     @MainActor
-    private static func storyPane(in view: NSView) -> (NSSplitViewController, NSSplitViewItem)? {
-        if let splitView = view as? NSSplitView,
-            let controller = splitView.delegate as? NSSplitViewController
-        {
-            for item in controller.splitViewItems where item.viewController.isViewLoaded {
-                if item.viewController.view.constraints.contains(where: {
-                    $0.identifier == "HNReader.storyColumn.minimumWidth"
-                }) {
-                    return (controller, item)
-                }
-            }
+    private static func splitController(in view: NSView) -> NSSplitViewController? {
+        if let split = view as? NSSplitView, let controller = split.delegate as? NSSplitViewController {
+            return controller
         }
-
         for child in view.subviews {
-            if let match = storyPane(in: child) {
-                return match
-            }
+            if let match = splitController(in: child) { return match }
         }
-
         return nil
     }
 }
