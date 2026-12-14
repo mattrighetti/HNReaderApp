@@ -202,7 +202,7 @@ struct UserDetailView: View {
         VStack(spacing: 0) {
             if showsUpvotes {
                 NavigationLink {
-                    HNUpvotedItemsView(
+                    UpvotesView(
                         username: user.id,
                         loadsAutomatically: loadsAutomatically
                     )

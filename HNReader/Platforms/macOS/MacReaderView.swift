@@ -60,7 +60,7 @@ import SwiftUI
         private var visibleRows: [StoryRow] {
             let rows =
                 selection == .saved
-                ? StoryRow.savedRows(for: appState.savedItems)
+                ? StoryRow.ranked(appState.savedItems)
                 : feed.rows
 
             return rows.filter {
@@ -114,7 +114,7 @@ import SwiftUI
                     if selection == .search {
                         StorySearchView(selectedItem: $selectedSearchItem)
                     } else {
-                        ItemList(
+                        StoryList(
                             rows: visibleRows,
                             revision: revision,
                             nextOffset: feed.nextOffset,

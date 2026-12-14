@@ -11,7 +11,6 @@ struct IOSHomeView: View {
     @Environment(AppState.self) private var appState
 
     @State private var selectedTab: AppTab
-    @State private var selectedFeed: AppState.SidebarSelection = .top
     @State private var storyLink: AppState.StoryLink?
     private let initialRows: [StoryRow]
     private let repository: FeedRepository
@@ -44,9 +43,7 @@ struct IOSHomeView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab("Stories", systemImage: "newspaper.fill", value: .stories) {
-                IOSStoryList(
-                    selection: $selectedFeed,
-                    showsSavedStories: false,
+                StoryFeedView(
                     initialRows: initialRows,
                     repository: repository,
                     loadsAutomatically: loadsAutomatically,
@@ -63,9 +60,8 @@ struct IOSHomeView: View {
             }
 
             Tab("Saved", systemImage: "bookmark.fill", value: .saved) {
-                IOSStoryList(
-                    selection: .constant(.saved),
-                    showsSavedStories: true,
+                StoryFeedView(
+                    initialSelection: .saved,
                     repository: repository,
                     loadsAutomatically: loadsAutomatically,
                     previewComments: previewComments,
@@ -117,12 +113,9 @@ struct IOSHomeView: View {
     struct IOSStoryListCanvas: View {
         var selectedItem: Item? = nil
         @State private var appState = PreviewData.appState()
-        @State private var selectedFeed: AppState.SidebarSelection = .top
 
         var body: some View {
-            IOSStoryList(
-                selection: $selectedFeed,
-                showsSavedStories: false,
+            StoryFeedView(
                 initialRows: PreviewData.rows,
                 initialSelectedItem: selectedItem,
                 loadsAutomatically: false,
@@ -144,9 +137,8 @@ struct IOSHomeView: View {
     }
 
     #Preview("iPad · Saved Empty", traits: .fixedLayout(width: 1000, height: 700)) {
-        IOSStoryList(
-            selection: .constant(.saved),
-            showsSavedStories: true,
+        StoryFeedView(
+            initialSelection: .saved,
             loadsAutomatically: false,
             previewComments: nil,
             previewThreads: nil
@@ -162,9 +154,8 @@ struct IOSHomeView: View {
         )
 
         var body: some View {
-            IOSStoryList(
-                selection: .constant(.saved),
-                showsSavedStories: true,
+            StoryFeedView(
+                initialSelection: .saved,
                 initialRows: PreviewData.rows,
                 loadsAutomatically: false,
                 previewComments: PreviewData.rootComments,

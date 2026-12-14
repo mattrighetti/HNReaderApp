@@ -4,7 +4,7 @@ struct StorySearchView: View {
     #if os(macOS)
         @Binding var selectedItem: Item?
     #else
-        @Environment(AppState.self) private var appState
+        @State private var selectedItem: Item?
     #endif
 
     @State private var query = ""
@@ -72,6 +72,9 @@ struct StorySearchView: View {
                 text: $query, placement: .navigationBarDrawer(displayMode: .always),
                 prompt: "Search Hacker News"
             )
+            .navigationDestination(item: $selectedItem) { item in
+                StoryListDestination(item: item)
+            }
         #endif
         .onChange(of: criteria) { _, criteria in
             items = []
@@ -102,11 +105,9 @@ struct StorySearchView: View {
                 }
                 .listStyle(.inset)
             #else
-                List {
-                    resultRows
+                StoryList(rows: StoryRow.ranked(items), pagination: pagination) {
+                    selectedItem = $0
                 }
-                .listStyle(.plain)
-                .navigationLinkIndicatorVisibility(.hidden)
             #endif
         } else {
             switch phase {
@@ -128,60 +129,61 @@ struct StorySearchView: View {
         }
     }
 
-    @ViewBuilder
-    private var resultRows: some View {
-        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-            #if os(macOS)
-                ItemCell(item: item, rank: index + 1, isSelected: selectedItem?.id == item.id, isCompact: true)
-                    .frame(minHeight: StoryRowLayout.minimumHeight)
-                    .tag(item)
-            #else
-                NavigationLink {
-                    StoryDetail(item: item)
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar(.visible, for: .navigationBar)
-                        .task { appState.markRead(item) }
-                } label: {
-                    IOSStoryRow(row: StoryRow(rank: index + 1, item: item))
-                }
-                .accessibilityIdentifier("story.\(item.id)")
-            #endif
+    #if os(iOS)
+        private var pagination: StoryList.Pagination? {
+            guard let nextPage, let request else { return nil }
+            return .init(
+                trigger: .automatic(revision: request.id, position: nextPage),
+                isLoading: phase == .loading,
+                errorMessage: phase == .failed ? "Couldn’t load more search results." : nil,
+                loadMore: { requestPage(nextPage, for: request.criteria) }
+            )
         }
+    #endif
 
-        if let nextPage {
-            paginationFooter(for: nextPage)
-        }
-    }
+    #if os(macOS)
+        @ViewBuilder
+        private var resultRows: some View {
+            ForEach(StoryRow.ranked(items)) { row in
+                StoryRowView(row: row, isSelected: selectedItem?.id == row.id, isCompact: true)
+                    .tag(row.item)
+            }
 
-    private func paginationFooter(for page: Int) -> some View {
-        VStack(spacing: 8) {
-            if phase == .loading {
-                ProgressView("Loading more stories…")
-            } else if phase == .failed {
-                Button("Retry Loading More") {
-                    requestPage(page, for: criteria)
-                }
-                .buttonStyle(.borderless)
-            } else {
-                Text("More stories")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if let nextPage {
+                paginationFooter(for: nextPage)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .listRowSeparator(.hidden)
-        .task { [criteria] in
-            guard !Task.isCancelled, phase == .loaded, nextPage == page,
-                request?.criteria == criteria, self.criteria == criteria
-            else {
-                return
+
+        private func paginationFooter(for page: Int) -> some View {
+            VStack(spacing: 8) {
+                if phase == .loading {
+                    ProgressView("Loading more stories…")
+                } else if phase == .failed {
+                    Button("Retry Loading More") {
+                        requestPage(page, for: criteria)
+                    }
+                    .buttonStyle(.borderless)
+                } else {
+                    Text("More stories")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
-            requestPage(page, for: criteria)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .listRowSeparator(.hidden)
+            .task { [criteria] in
+                guard !Task.isCancelled, phase == .loaded else { return }
+                requestPage(page, for: criteria)
+            }
+            .id(page)
         }
-        .id(page)
-    }
+    #endif
 
     private func requestPage(_ page: Int, for criteria: Criteria) {
+        if page > 0 {
+            guard nextPage == page, phase != .loading, request?.criteria == criteria,
+                self.criteria == criteria else { return }
+        }
         request = Request(criteria: criteria, page: page)
         phase = .loading
     }
@@ -194,7 +196,8 @@ struct StorySearchView: View {
             let response = try await NewsService.shared.searchStories(
                 query: request.criteria.query, sort: request.criteria.sort, page: request.page
             )
-            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria else {
+            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria
+            else {
                 return
             }
 
@@ -203,7 +206,8 @@ struct StorySearchView: View {
             nextPage = response.nextPage
             phase = .loaded
         } catch {
-            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria else {
+            guard !Task.isCancelled, self.request?.id == request.id, criteria == request.criteria
+            else {
                 return
             }
             phase = .failed
