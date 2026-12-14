@@ -27,7 +27,6 @@
 		AB2000000000000000000003 /* FeedRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000004 /* FeedRepository.swift */; };
 		AB3000000000000000000001 /* CommentNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3000000000000000000002 /* CommentNavigator.swift */; };
 		AB3000000000000000000003 /* CommentNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3000000000000000000004 /* CommentNavigationTests.swift */; };
-		AB4000000000000000000001 /* SplitColumnWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4000000000000000000002 /* SplitColumnWidth.swift */; };
 		AB4000000000000000000003 /* SplitColumnWidthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4000000000000000000004 /* SplitColumnWidthTests.swift */; };
 		AB5000000000000000000001 /* PreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5000000000000000000002 /* PreviewData.swift */; };
 		AB5000000000000000000003 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5000000000000000000004 /* SettingsView.swift */; };
@@ -160,7 +159,6 @@
 		AB2000000000000000000004 /* FeedRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedRepository.swift; sourceTree = "<group>"; };
 		AB3000000000000000000002 /* CommentNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentNavigator.swift; sourceTree = "<group>"; };
 		AB3000000000000000000004 /* CommentNavigationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentNavigationTests.swift; sourceTree = "<group>"; };
-		AB4000000000000000000002 /* SplitColumnWidth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitColumnWidth.swift; sourceTree = "<group>"; };
 		AB4000000000000000000004 /* SplitColumnWidthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitColumnWidthTests.swift; sourceTree = "<group>"; };
 		AB5000000000000000000002 /* PreviewData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewData.swift; sourceTree = "<group>"; };
 		AB5000000000000000000004 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -338,7 +336,6 @@
 				BFA400000000000000000001 /* Sidebar.swift */,
 				C9D0937626741BBE002CC786 /* HNReaderApp.swift */,
 				AB5000000000000000000004 /* SettingsView.swift */,
-				AB4000000000000000000002 /* SplitColumnWidth.swift */,
 				5FCE20AA2AF7B8EE00BF4097 /* +View.swift */,
 			);
 			path = HNReader/Platforms/macOS;
@@ -738,7 +735,6 @@
 				AB5000000000000000000003 /* SettingsView.swift in Sources */,
 				AB5000000000000000000001 /* PreviewData.swift in Sources */,
 				AB7000000000000000000001 /* ClickableCursor.swift in Sources */,
-				AB4000000000000000000001 /* SplitColumnWidth.swift in Sources */,
 				AB3000000000000000000001 /* CommentNavigator.swift in Sources */,
 				AB9000000000000000000001 /* ReaderPageService.swift in Sources */,
 				AD1000000000000000000001 /* UserDetailView.swift in Sources */,
