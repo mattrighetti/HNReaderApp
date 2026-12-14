@@ -1,11 +1,12 @@
 import Foundation
 
-struct StoryRow: Identifiable {
+struct StoryRow: Identifiable, Equatable {
     let rank: Int
     let item: Item
     var id: Int { item.id }
 
-    static func savedRows(for items: [Item]) -> [StoryRow] {
+    /// Number stories in display order, skipping comments in mixed lists.
+    static func ranked(_ items: [Item]) -> [StoryRow] {
         var rank = 0
         return items.map { item in
             if item.type != .comment { rank += 1 }
@@ -18,6 +19,7 @@ struct StoryRow: Identifiable {
 struct FeedPage: Sendable {
     let ids: [Int]
     let items: [Item]
+    let rows: [StoryRow]
     let nextOffset: Int
     let fetchedAt: Date
     let generation: UUID
@@ -31,17 +33,16 @@ struct FeedPage: Sendable {
         self.nextOffset = nextOffset
         self.fetchedAt = fetchedAt
         self.generation = generation
-    }
 
-    var hasMore: Bool { nextOffset < ids.count }
-
-    var rows: [StoryRow] {
-        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
-        return ids.prefix(nextOffset).enumerated().compactMap { index, id in
+        // Rank once while the repository builds the page, before it reaches the UI.
+        let byID = Dictionary(items.lazy.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+        rows = ids.prefix(nextOffset).enumerated().compactMap { index, id in
             guard let item = byID[id], item.deleted != true, item.dead != true else { return nil }
             return StoryRow(rank: index + 1, item: item)
         }
     }
+
+    var hasMore: Bool { nextOffset < ids.count }
 
     static func preview(_ rows: [StoryRow]) -> FeedPage {
         FeedPage(ids: rows.map(\.id), items: rows.map(\.item), nextOffset: rows.count)

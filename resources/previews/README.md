@@ -22,14 +22,17 @@ If a shared file shows no previews, check whether its declarations are guarded b
 | --- | --- | --- |
 | [HomeView.swift](../../HNReader/Shared/View/HomeView.swift) | Both | Mac reader in light/dark, no selection, sidebar; iOS reader |
 | [IOSHomeView.swift](../../HNReader/Platforms/iOS/IOSHomeView.swift) | iOS | Saved stories and comments in light/dark; live article |
+| [StoryFeedView.swift](../../HNReader/Platforms/iOS/StoryFeedView.swift) | iOS | Story feed and mixed saved items |
+| [StoryRowView.swift](../../HNReader/Platforms/iOS/StoryList/StoryRowView.swift) | iOS | Story rows with short and long titles |
 | [StoryDetail.swift](../../HNReader/Shared/View/StoryDetail.swift) | Both | Discussion with local fixtures |
 | [HNAccountView.swift](../../HNReader/Shared/View/HNAccountView.swift) | Both | Signed-out form; target-aware mock profile |
+| [UpvotesView.swift](../../HNReader/Shared/View/UpvotesView.swift) | Both | Upvoted stories and comments |
 | [UserCommentsView.swift](../../HNReader/Shared/View/UserCommentsView.swift) | Both | User comments with local fixtures |
 | [IOSSettingsView.swift](../../HNReader/Platforms/iOS/IOSSettingsView.swift) | iOS | App icon picker |
 | [CommentImageExportView.swift](../../HNReader/Platforms/iOS/CommentImageExport/CommentImageExportView.swift) | iOS | Export flow and overflow; card and sharing sheet mocks with palette, username/title options, short/long comments, light/dark, and native sheet presentation |
 | [SettingsView.swift](../../HNReader/Platforms/macOS/SettingsView.swift) | Mac | System appearance, light/dark |
-| [ItemList.swift](../../HNReader/Shared/View/ItemList.swift) | Both | Mac lists and discussion states; iOS story list |
-| [ItemCell.swift](../../HNReader/Shared/View/ItemCell.swift) | Mac | Compact rows in light/dark, narrow, selected, saved comments |
+| [StoryList.swift](../../HNReader/Platforms/macOS/StoryList.swift) | Mac | Lists and discussion states |
+| [StoryRowView.swift](../../HNReader/Platforms/macOS/StoryRowView.swift) | Mac | Compact rows in light/dark, narrow, selected, saved comments |
 | [UserDetailView.swift](../../HNReader/Shared/View/UserDetailView.swift) | Both | User profile fixture; live profile |
 | [InfoView.swift](../../HNReader/Shared/View/InfoView.swift) | Both | About in light/dark |
 | [CommentView.swift](../../HNReader/Shared/View/CommentView.swift) | Both | Expanded threads, deep replies, collapsed threads, saved comment |

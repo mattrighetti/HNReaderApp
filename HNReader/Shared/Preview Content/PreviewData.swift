@@ -102,9 +102,7 @@ enum PreviewData {
     }()
 
     static var rows: [StoryRow] {
-        stories.enumerated().map { index, item in
-            StoryRow(rank: index + 1, item: item)
-        }
+        StoryRow.ranked(stories)
     }
 
     static let deepComments: [Item] = {

@@ -1,29 +1,10 @@
 import SwiftUI
 
-enum StoryRowLayout {
+struct StoryRowView: View {
     static let minimumHeight: CGFloat = 64
-}
 
-/// Decode comment HTML into an excerpt that each platform can style independently.
-struct ItemRowTitle: View {
-    let item: Item
-
-    @State private var commentPreview = ""
-
-    var body: some View {
-        Text(item.type == .comment ? commentPreview : item.title ?? "Untitled story")
-            .task(id: item.text) {
-                guard item.type == .comment, !Task.isCancelled else { return }
-                let rendered = await HTMLText.renderNative(item.text ?? "Comment text unavailable.")
-                guard !Task.isCancelled else { return }
-                commentPreview = rendered.string.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            }
-    }
-}
-
-struct ItemCell: View {
-    let item: Item
-    let rank: Int
+    let row: StoryRow
+    private var item: Item { row.item }
     var isSelected = false
     var isCompact = false
 
@@ -59,7 +40,7 @@ struct ItemCell: View {
                             .font(.system(size: isCompact ? 11 : 12, weight: .medium))
                             .accessibilityHidden(true)
                     } else {
-                        Text("\(rank).")
+                        Text("\(row.rank).")
                             .font(.system(size: isCompact ? 11 : 13, weight: .medium).monospacedDigit())
                     }
                 }
@@ -88,7 +69,7 @@ struct ItemCell: View {
                 }
             }
 
-            ItemRowTitle(item: item)
+            StoryRowTitle(item: item)
                 .font(
                     item.type == .comment
                         ? .system(size: isCompact ? 13 : 15)
@@ -142,22 +123,8 @@ struct ItemCell: View {
         .accessibilityIdentifier(
             item.type == .comment ? "savedComment.\(item.id)" : "story.\(item.id)"
         )
-        .contextMenu {
-            Button(
-                appState.isSaved(item) ? "Remove from Saved" : "Save for Later",
-                systemImage: "bookmark"
-            ) {
-                appState.toggleSaved(item)
-            }
-
-            if item.type != .comment {
-                Link("Open Article", destination: item.articleURL ?? item.discussionURL)
-            }
-
-            Link("Open Discussion", destination: item.discussionURL)
-
-            ShareLink(item: item.articleURL ?? item.discussionURL)
-        }
+        .frame(minHeight: Self.minimumHeight)
+        .contextMenu { StoryRowMenu(item: item) }
     }
 
     private func metadataValue(_ value: String, systemImage: String) -> some View {
@@ -174,7 +141,7 @@ struct ItemCell: View {
     }
 }
 
-#if DEBUG && os(macOS)
+#if DEBUG
 struct CompactStoryPreview: View {
     @State private var appState: AppState
 
@@ -197,9 +164,8 @@ struct CompactStoryPreview: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(StoryRow.savedRows(for: items)) { row in
-                ItemCell(item: row.item, rank: row.rank, isSelected: row.id == selectedID)
-                    .frame(minHeight: StoryRowLayout.minimumHeight)
+            ForEach(StoryRow.ranked(items)) { row in
+                StoryRowView(row: row, isSelected: row.id == selectedID)
                     .background(row.id == selectedID ? Color.accentColor : Color.clear)
             }
         }

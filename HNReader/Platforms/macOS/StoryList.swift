@@ -7,7 +7,7 @@ struct FeedPaginationTrigger: Equatable {
     let nextOffset: Int
 }
 
-struct ItemList: View {
+struct StoryList: View {
     let rows: [StoryRow]
     let revision: UUID
     let nextOffset: Int
@@ -63,14 +63,12 @@ struct ItemList: View {
             } else {
                 List(selection: $selectedID) {
                     ForEach(rows) { row in
-                        ItemCell(
-                            item: row.item,
-                            rank: row.rank,
+                        StoryRowView(
+                            row: row,
                             isSelected: selectedID == row.id,
                             isCompact: true
                         )
                         .help(row.item.title ?? "Saved comment")
-                        .frame(minHeight: StoryRowLayout.minimumHeight)
                         .tag(row.id)
                         .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         .listRowSeparator(.hidden)
@@ -81,7 +79,7 @@ struct ItemList: View {
                     }
                 }
                 .listStyle(.inset)
-                .environment(\.defaultMinListRowHeight, StoryRowLayout.minimumHeight)
+                .environment(\.defaultMinListRowHeight, StoryRowView.minimumHeight)
                 .transaction {
                     $0.animation = nil
                 }
@@ -235,8 +233,8 @@ struct ItemList: View {
     }
 }
 
-#if DEBUG && os(macOS)
-    struct ItemListPreview: View {
+#if DEBUG
+    struct StoryListPreview: View {
         enum PreviewState {
             case loaded
             case loading
@@ -268,7 +266,7 @@ struct ItemList: View {
         }
 
         var body: some View {
-            ItemList(
+            StoryList(
                 rows: rows,
                 revision: UUID(),
                 nextOffset: rows.count,
@@ -290,43 +288,43 @@ struct ItemList: View {
     }
 
     #Preview("Story list · Light", traits: .fixedLayout(width: 560, height: 640)) {
-        ItemListPreview(state: .loaded)
+        StoryListPreview(state: .loaded)
             .preferredColorScheme(.light)
     }
 
     #Preview("Story list · Dark", traits: .fixedLayout(width: 560, height: 640)) {
-        ItemListPreview(state: .loaded)
+        StoryListPreview(state: .loaded)
             .preferredColorScheme(.dark)
     }
 
     #Preview("Story list · Loading", traits: .fixedLayout(width: 560, height: 640)) {
-        ItemListPreview(state: .loading)
+        StoryListPreview(state: .loading)
     }
 
     #Preview("Story list · Empty saved", traits: .fixedLayout(width: 560, height: 640)) {
-        ItemListPreview(state: .emptySaved)
+        StoryListPreview(state: .emptySaved)
     }
 
     #Preview("Saved · Empty narrow", traits: .fixedLayout(width: 312, height: 640)) {
-        ItemListPreview(state: .emptySaved)
+        StoryListPreview(state: .emptySaved)
             .preferredColorScheme(.dark)
     }
 
     #Preview("Story list · Empty unread page", traits: .fixedLayout(width: 312, height: 640)) {
-        ItemListPreview(state: .emptyUnreadPage)
+        StoryListPreview(state: .emptyUnreadPage)
             .preferredColorScheme(.dark)
     }
 
     #Preview("Story list · Offline", traits: .fixedLayout(width: 560, height: 640)) {
-        ItemListPreview(state: .error)
+        StoryListPreview(state: .error)
     }
 
     #Preview("Story list · Loading next page", traits: .fixedLayout(width: 560, height: 640)) {
-        ItemListPreview(state: .loadingPage)
+        StoryListPreview(state: .loadingPage)
     }
 
     #Preview("Story list · Failed page", traits: .fixedLayout(width: 560, height: 640)) {
-        ItemListPreview(state: .pageError)
+        StoryListPreview(state: .pageError)
     }
 
     #Preview("Story detail · Light", traits: .fixedLayout(width: 760, height: 820)) {
@@ -378,11 +376,5 @@ struct ItemList: View {
             )
             .environment(PreviewData.appState())
         }
-    }
-#endif
-
-#if DEBUG && os(iOS)
-    #Preview("iOS · Native Story List (Mock)") {
-        IOSStoryListCanvas()
     }
 #endif
