@@ -65,6 +65,9 @@
 		B20000000000000000000018 /* ReaderPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3307147A30B9051D95FFFB20 /* ReaderPages.swift */; };
 		B20000000000000000000019 /* ReaderPageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9000000000000000000002 /* ReaderPageService.swift */; };
 		B20000000000000000000030 /* HNReaderiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* HNReaderiOSApp.swift */; };
+		DC2000000000000000000002 /* UITestFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC1000000000000000000002 /* UITestFixture.swift */; };
+		DC2000000000000000000001 /* IOSRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC1000000000000000000001 /* IOSRootView.swift */; };
+		DC2000000000000000000000 /* OpenHackerNewsLinkIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC1000000000000000000000 /* OpenHackerNewsLinkIntent.swift */; };
 		B20000000000000000000031 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C9D0937A26741BBF002CC786 /* Assets.xcassets */; };
 		B20000000000000000000032 /* IBMPlexSerif-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5F109D5D2AF704F700AE6AF3 /* IBMPlexSerif-Regular.ttf */; };
 		B20000000000000000000033 /* IBMPlexSerif-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5F109D5C2AF704F700AE6AF3 /* IBMPlexSerif-Bold.ttf */; };
@@ -98,6 +101,7 @@
 		C9E9BD032674D095001B4E19 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD022674D095001B4E19 /* User.swift */; };
 		CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */; };
 		CF4000000000000000000001 /* HNReaderTests/UITests/CommentImageExportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */; };
+		DC2000000000000000000003 /* UITestFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC1000000000000000000002 /* UITestFixture.swift */; };
 		D10000000000000000000001 /* Charis-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000001 /* Charis-Regular.ttf */; };
 		D10000000000000000000002 /* Charis-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000002 /* Charis-Italic.ttf */; };
 		D10000000000000000000003 /* Charis-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000003 /* Charis-Bold.ttf */; };
@@ -167,6 +171,9 @@
 		AF4000000000000000000001 /* CommentTextRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentTextRenderer.swift; sourceTree = "<group>"; };
 		B10000000000000000000005 /* HNReader.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HNReader.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000009 /* HNReaderiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderiOSApp.swift; sourceTree = "<group>"; };
+		DC1000000000000000000002 /* UITestFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestFixture.swift; sourceTree = "<group>"; };
+		DC1000000000000000000001 /* IOSRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSRootView.swift; sourceTree = "<group>"; };
+		DC1000000000000000000000 /* OpenHackerNewsLinkIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenHackerNewsLinkIntent.swift; sourceTree = "<group>"; };
 		B1000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000000000000000000000F /* PlatformColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformColors.swift; sourceTree = "<group>"; };
 		B10000000000000000000011 /* UIKitHomeRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIKitHomeRoot.swift; sourceTree = "<group>"; };
@@ -337,6 +344,9 @@
 			children = (
 				CF1000000000000000000006 /* CommentImageExport */,
 				B10000000000000000000009 /* HNReaderiOSApp.swift */,
+				DC1000000000000000000002 /* UITestFixture.swift */,
+				DC1000000000000000000001 /* IOSRootView.swift */,
+				DC1000000000000000000000 /* OpenHackerNewsLinkIntent.swift */,
 				BFA100000000000000000001 /* IOSStoryList.swift */,
 				BFA900000000000000000001 /* StoryListViewController.swift */,
 				BFA200000000000000000001 /* IOSStoryRow.swift */,
@@ -702,6 +712,9 @@
 				B20000000000000000000019 /* ReaderPageService.swift in Sources */,
 				AD1000000000000000000002 /* UserDetailView.swift in Sources */,
 				B20000000000000000000030 /* HNReaderiOSApp.swift in Sources */,
+				DC2000000000000000000002 /* UITestFixture.swift in Sources */,
+				DC2000000000000000000001 /* IOSRootView.swift in Sources */,
+				DC2000000000000000000000 /* OpenHackerNewsLinkIntent.swift in Sources */,
 				BFA100000000000000000002 /* IOSStoryList.swift in Sources */,
 				BFA900000000000000000002 /* StoryListViewController.swift in Sources */,
 				BFA200000000000000000002 /* IOSStoryRow.swift in Sources */,
@@ -781,6 +794,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF4000000000000000000001 /* HNReaderTests/UITests/CommentImageExportUITests.swift in Sources */,
+				DC2000000000000000000003 /* UITestFixture.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
