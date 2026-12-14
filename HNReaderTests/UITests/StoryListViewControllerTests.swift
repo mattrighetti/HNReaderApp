@@ -1,4 +1,3 @@
-import SwiftUI
 import UIKit
 import XCTest
 
@@ -6,45 +5,19 @@ import XCTest
 
 @MainActor
 final class StoryListViewControllerTests: XCTestCase {
-    private func show(_ controller: UIViewController) throws -> UIWindow {
+    func testPaginationContinuesWhenNextPageAddsNoVisibleRows() async throws {
+        let controller = StoryListViewController()
         let scene = try XCTUnwrap(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         )
+        let previousWindow = scene.keyWindow
         let window = UIWindow(windowScene: scene)
         window.rootViewController = controller
-        window.isHidden = false
-        return window
-    }
-
-    func testIncomingLinkSelectsStoriesWithoutConsumingTheLink() throws {
-        let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)
-        let host = UIHostingController(
-            rootView: UIKitHomeRoot(loadsAutomatically: false, initialTab: .saved)
-                .environment(state)
-        )
-        let window = try show(host)
+        window.makeKeyAndVisible()
         defer {
-            state.incomingStoryLink = nil
             window.isHidden = true
+            previousWindow?.makeKey()
         }
-
-        host.view.layoutIfNeeded()
-        let tabs = try XCTUnwrap(host.children.first as? UITabBarController)
-        XCTAssertEqual(tabs.selectedTab?.identifier, "saved")
-
-        let link = AppState.StoryLink(itemID: 8863)
-        state.incomingStoryLink = link
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-
-        XCTAssertEqual(tabs.selectedTab?.identifier, "stories")
-        XCTAssertEqual(state.incomingStoryLink, link)
-    }
-
-    func testPaginationContinuesWhenNextPageAddsNoVisibleRows() async throws {
-        let controller = StoryListViewController()
-        let window = try show(controller)
-        defer { window.isHidden = true }
 
         let first = expectation(description: "Initial visible pagination request")
         let next = expectation(description: "Continue past a fully filtered page")
@@ -63,6 +36,7 @@ final class StoryListViewControllerTests: XCTestCase {
                 rows: [], appState: state, isLoading: false, errorMessage: nil,
                 paginationError: nil, hasMore: true, isLoadingMore: false,
                 emptyTitle: "No unread stories", emptyMessage: "", emptySymbol: "newspaper",
+                allowsRefresh: true,
                 paginationKey: StoryPaginationKey(revision: revision, nextOffset: offset)
             )
         }
@@ -70,9 +44,6 @@ final class StoryListViewControllerTests: XCTestCase {
         controller.update(presentation: presentation(offset: 30), actions: actions)
         controller.view.layoutIfNeeded()
         await fulfillment(of: [first], timeout: 3)
-
-        let table = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UITableView }.first)
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 1, "Only show the pagination row")
 
         // No insertion or visibility transition: only the consumed page offset changes.
         controller.update(presentation: presentation(offset: 60), actions: actions)

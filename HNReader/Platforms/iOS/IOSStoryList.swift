@@ -193,9 +193,7 @@ struct IOSStoryList: View {
     }
 
     private var storyList: some View {
-        let canRefresh = loadsAutomatically && !showsSavedStories
-
-        return IOSStoryTable(
+        IOSStoryTable(
             presentation: StoryListPresentation(
                 rows: visibleRows,
                 appState: appState,
@@ -207,11 +205,12 @@ struct IOSStoryList: View {
                 emptyTitle: emptyTitle,
                 emptyMessage: emptyMessage,
                 emptySymbol: showsSavedStories ? "bookmark" : "newspaper",
+                allowsRefresh: !showsSavedStories && loadsAutomatically,
                 paginationKey: StoryPaginationKey(revision: revision, nextOffset: feed.nextOffset)
             ),
             actions: StoryListActions(
                 onSelect: selectItem,
-                onRefresh: canRefresh ? { startRefresh() } : nil,
+                onRefresh: startRefresh,
                 onLoadMore: startPagination
             )
         )
@@ -299,7 +298,7 @@ struct IOSStoryList: View {
     private func startRefresh() {
         cancelRequests()
 
-        refreshTask = Task { await loadFeed(forceRefresh: true) }
+        refreshTask = Task { await refresh() }
     }
 
     @MainActor
@@ -364,6 +363,11 @@ struct IOSStoryList: View {
             guard revision == request, !Task.isCancelled else { return }
             paginationError = error.localizedDescription
         }
+    }
+
+    private func refresh() async {
+        guard loadsAutomatically, !showsSavedStories, selection.category != nil else { return }
+        await loadFeed(forceRefresh: true)
     }
 }
 

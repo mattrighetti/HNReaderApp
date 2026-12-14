@@ -12,19 +12,41 @@ struct UIKitHomeRoot: UIViewControllerRepresentable {
 
     @Environment(AppState.self) private var appState
     @State private var selectedFeed: AppState.SidebarSelection = .top
+    @State private var storyLink: AppState.StoryLink?
 
-    var initialRows: [StoryRow] = []
-    var repository: FeedRepository = .shared
-    var loadsAutomatically = true
-    var previewComments: [Item]?
-    var previewThreads: [Int: [Item]]?
-    var initialTab: AppTab = .stories
-    var profileAccount: HNAuthenticatedAccount?
-    var profileUser: User?
+    private let initialRows: [StoryRow]
+    private let repository: FeedRepository
+    private let loadsAutomatically: Bool
+    private let previewComments: [Item]?
+    private let previewThreads: [Int: [Item]]?
+    private let initialTab: AppTab
+    private let profileAccount: HNAuthenticatedAccount?
+    private let profileUser: User?
+    private let incomingStoryLink: AppState.StoryLink?
+
+    init(
+        initialRows: [StoryRow] = [],
+        repository: FeedRepository = .shared,
+        loadsAutomatically: Bool = true,
+        previewComments: [Item]? = nil,
+        previewThreads: [Int: [Item]]? = nil,
+        initialTab: AppTab = .stories,
+        profileAccount: HNAuthenticatedAccount? = nil,
+        profileUser: User? = nil,
+        incomingStoryLink: AppState.StoryLink? = nil
+    ) {
+        self.initialRows = initialRows
+        self.repository = repository
+        self.loadsAutomatically = loadsAutomatically
+        self.previewComments = previewComments
+        self.previewThreads = previewThreads
+        self.initialTab = initialTab
+        self.profileAccount = profileAccount
+        self.profileUser = profileUser
+        self.incomingStoryLink = incomingStoryLink
+    }
 
     func makeUIViewController(context: Context) -> UITabBarController {
-        @Bindable var state = appState
-
         let stories = UIHostingController(
             rootView:
                 IOSStoryList(
@@ -35,7 +57,7 @@ struct UIKitHomeRoot: UIViewControllerRepresentable {
                     loadsAutomatically: loadsAutomatically,
                     previewComments: previewComments,
                     previewThreads: previewThreads,
-                    storyLink: $state.incomingStoryLink
+                    storyLink: $storyLink
                 )
                 .environment(appState)
         )
@@ -69,7 +91,7 @@ struct UIKitHomeRoot: UIViewControllerRepresentable {
         let tabs = [
             UITab(
                 title: "Stories",
-                image: UIImage(systemName: "newspaper"),
+                image: UIImage(systemName: "newspaper.fill"),
                 identifier: AppTab.stories.rawValue
             ) { _ in stories },
             UITab(
@@ -79,55 +101,29 @@ struct UIKitHomeRoot: UIViewControllerRepresentable {
             ) { _ in search },
             UITab(
                 title: "Saved",
-                image: UIImage(systemName: "bookmark"),
+                image: UIImage(systemName: "bookmark.fill"),
                 identifier: AppTab.saved.rawValue
             ) { _ in saved },
             UITab(
                 title: "Profile",
-                image: UIImage(systemName: "person"),
+                image: UIImage(systemName: "person.fill"),
                 identifier: AppTab.profile.rawValue
             ) { _ in profile },
         ]
 
         let controller = UITabBarController(tabs: tabs)
         controller.mode = .tabBar
-        controller.tabBarMinimizeBehavior = .never
-        configureTabBar(controller.tabBar)
         controller.selectedTab = controller.tab(forIdentifier: initialTab.rawValue)
         return controller
     }
 
-    private func configureTabBar(_ tabBar: UITabBar) {
-        let accent = UIColor(hue: 0.06, saturation: 0.88, brightness: 0.78, alpha: 1)
-        let appearance = UITabBarAppearance()
-        appearance.configureWithDefaultBackground()
-        appearance.shadowColor = .clear
-
-        for items in [
-            appearance.stackedLayoutAppearance,
-            appearance.inlineLayoutAppearance,
-            appearance.compactInlineLayoutAppearance,
-        ] {
-            items.normal.iconColor = .secondaryLabel
-            items.normal.titleTextAttributes = [
-                .foregroundColor: UIColor.secondaryLabel,
-                .font: UIFont.systemFont(ofSize: 10, weight: .regular),
-            ]
-            items.selected.iconColor = accent
-            items.selected.titleTextAttributes = [
-                .foregroundColor: accent,
-                .font: UIFont.systemFont(ofSize: 10, weight: .semibold),
-            ]
+    func updateUIViewController(_ controller: UITabBarController, context: Context) {
+        if let link = incomingStoryLink {
+            storyLink = link
+            appState.incomingStoryLink = nil
         }
 
-        tabBar.tintColor = accent
-        tabBar.unselectedItemTintColor = .secondaryLabel
-        tabBar.standardAppearance = appearance
-        tabBar.scrollEdgeAppearance = appearance
-    }
-
-    func updateUIViewController(_ controller: UITabBarController, context: Context) {
-        if appState.incomingStoryLink != nil {
+        if storyLink != nil {
             controller.selectedTab = controller.tab(forIdentifier: AppTab.stories.rawValue)
         }
     }

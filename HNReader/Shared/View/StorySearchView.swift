@@ -139,19 +139,20 @@ struct StorySearchView: View {
     }
 
     #if os(iOS)
-        // The first page has its own loading and error views, even if it yields no usable hits.
         private var searchPresentation: StoryListPresentation {
             StoryListPresentation(
                 rows: searchRows,
                 appState: appState,
-                isLoading: false,
-                errorMessage: nil,
-                paginationError: phase == .failed ? "Couldn’t load more search results." : nil,
+                isLoading: phase == .loading && items.isEmpty,
+                errorMessage: phase == .failed && items.isEmpty ? "Search failed. Try again." : nil,
+                paginationError: phase == .failed && !items.isEmpty
+                    ? "Couldn’t load more search results." : nil,
                 hasMore: nextPage != nil,
-                isLoadingMore: phase == .loading,
+                isLoadingMore: phase == .loading && !items.isEmpty,
                 emptyTitle: "No results",
                 emptyMessage: "Try a different search term.",
                 emptySymbol: "magnifyingglass",
+                allowsRefresh: false,
                 paginationKey: StoryPaginationKey(revision: listRevision, nextOffset: nextPage ?? 0)
             )
         }
@@ -159,7 +160,7 @@ struct StorySearchView: View {
         private var searchActions: StoryListActions {
             StoryListActions(
                 onSelect: { selectedItem = $0 },
-                onRefresh: nil,
+                onRefresh: { requestPage(0, for: criteria) },
                 onLoadMore: {
                     guard let nextPage else { return }
                     requestPage(nextPage, for: criteria)

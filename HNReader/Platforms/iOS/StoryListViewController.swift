@@ -31,6 +31,7 @@ struct StoryListPresentation {
     let emptyTitle: String
     let emptyMessage: String
     let emptySymbol: String
+    let allowsRefresh: Bool
     let paginationKey: StoryPaginationKey
 }
 
@@ -41,7 +42,7 @@ struct StoryPaginationKey: Equatable {
 
 struct StoryListActions {
     let onSelect: (Item) -> Void
-    let onRefresh: (() -> Void)?
+    let onRefresh: () -> Void
     let onLoadMore: () -> Void
 }
 
@@ -60,14 +61,6 @@ struct IOSStoryTable: UIViewControllerRepresentable {
 
 @MainActor
 final class StoryListViewController: UIViewController, UITableViewDelegate {
-    private final class ListCell: UITableViewCell {
-        var itemID: Int?
-    }
-
-    private enum CellKind: String, CaseIterable {
-        case story, comment, status, pagination
-    }
-
     private enum RowID: Hashable {
         case story(Int)
         case comment(Int)
@@ -88,12 +81,16 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             }
         }
 
-        var cellKind: CellKind {
+        var reuseIdentifier: String {
             switch self {
-            case .story: .story
-            case .comment: .comment
-            case .status: .status
-            case .pagination: .pagination
+            case .story:
+                return "story-cell"
+            case .comment:
+                return "comment-cell"
+            case .status:
+                return "status-cell"
+            case .pagination:
+                return "pagination-cell"
             }
         }
     }
@@ -105,11 +102,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 88
         tableView.alwaysBounceVertical = true
-
-        for kind in CellKind.allCases {
-            tableView.register(ListCell.self, forCellReuseIdentifier: kind.rawValue)
-        }
-
+        tableView.separatorColor = .clear
         return tableView
     }()
 
@@ -117,6 +110,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
     private var model: StoryListPresentation?
     private var rowsByID: [Int: StoryListRow] = [:]
+    private var refreshControl: UIRefreshControl?
     private var actions: StoryListActions?
     private var requestedPage: StoryPaginationKey?
 
@@ -132,6 +126,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
         view.backgroundColor = .systemBackground
         configureTableView()
+        configureDataSource()
     }
 
     private func configureTableView() {
@@ -147,16 +142,21 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         ])
     }
 
+    private func configureDataSource() {
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "story-cell")
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "comment-cell")
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "status-cell")
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "pagination-cell")
+
+        _ = dataSource
+    }
+
     private func makeDataSource() -> UITableViewDiffableDataSource<Int, RowID> {
         UITableViewDiffableDataSource<Int, RowID>(tableView: tableView) {
             [weak self] table, indexPath, id in
-            guard let self, let model = self.model,
-                let cell = table.dequeueReusableCell(
-                    withIdentifier: id.cellKind.rawValue, for: indexPath
-                ) as? ListCell
-            else { return UITableViewCell() }
+            guard let self, let model = self.model else { return UITableViewCell() }
 
-            cell.itemID = id.itemID
+            let cell = table.dequeueReusableCell(withIdentifier: id.reuseIdentifier, for: indexPath)
             cell.selectionStyle = id.itemID == nil ? .none : .default
             cell.accessibilityIdentifier = switch id {
             case .story(let itemID): "story.\(itemID)"
@@ -198,20 +198,24 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         self.actions = actions
         rowsByID = Dictionary(uniqueKeysWithValues: model.rows.map { ($0.id, $0) })
 
-        updateRefreshControl(isLoading: model.isLoading)
+        updateRefreshControl(for: model)
         applySnapshot(for: model, previous: previous, previousRows: previousRows)
     }
 
-    private func updateRefreshControl(isLoading: Bool) {
-        if actions?.onRefresh == nil {
+    private func updateRefreshControl(for model: StoryListPresentation) {
+        if model.allowsRefresh {
+            if refreshControl == nil {
+                let control = UIRefreshControl()
+                control.addTarget(self, action: #selector(refresh), for: .valueChanged)
+                refreshControl = control
+                tableView.refreshControl = control
+            }
+        } else {
             tableView.refreshControl = nil
-        } else if tableView.refreshControl == nil {
-            let control = UIRefreshControl()
-            control.addTarget(self, action: #selector(refresh), for: .valueChanged)
-            tableView.refreshControl = control
+            refreshControl = nil
         }
 
-        if !isLoading { tableView.refreshControl?.endRefreshing() }
+        if !model.isLoading { refreshControl?.endRefreshing() }
     }
 
     private func applySnapshot(
@@ -221,7 +225,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     ) {
         var snapshot = NSDiffableDataSourceSnapshot<Int, RowID>()
         snapshot.appendSections([0])
-        if model.errorMessage != nil || (model.rows.isEmpty && !model.hasMore) {
+        if model.errorMessage != nil || model.rows.isEmpty {
             snapshot.appendItems([.status])
         }
         snapshot.appendItems(model.rows.map(RowID.init))
@@ -254,6 +258,9 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         for id in changed {
             if let itemID = id.itemID { rowMeasurements[itemID] = nil }
         }
+        for id in current.itemIdentifiers where !snapshot.itemIdentifiers.contains(id) {
+            if let itemID = id.itemID { rowMeasurements[itemID] = nil }
+        }
         rowMeasurements = rowMeasurements.filter { rowsByID[$0.key] != nil }
 
         dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
@@ -261,7 +268,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         }
     }
 
-    @objc private func refresh() { actions?.onRefresh?() }
+    @objc private func refresh() { actions?.onRefresh() }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
@@ -283,7 +290,11 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         _ tableView: UITableView, didEndDisplaying cell: UITableViewCell,
         forRowAt indexPath: IndexPath
     ) {
-        guard let itemID = (cell as? ListCell)?.itemID, rowsByID[itemID] != nil else { return }
+        guard let identifier = cell.accessibilityIdentifier,
+            let itemID = identifier.split(separator: ".").last.flatMap({ Int($0) }),
+            identifier.hasPrefix("story.") || identifier.hasPrefix("savedComment."),
+            rowsByID[itemID] != nil
+        else { return }
 
         rowMeasurements[itemID] = RowMeasurement(
             width: cell.bounds.width,
@@ -334,7 +345,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             } description: {
                 Text(error)
             } actions: {
-                Button("Try Again", action: { [weak self] in self?.refresh() })
+                Button("Try Again", action: { [weak self] in self?.actions?.onRefresh() })
             }
 
         } else if model.isLoading {

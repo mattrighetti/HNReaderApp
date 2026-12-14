@@ -17,11 +17,11 @@ struct HNReaderiOSApp: App {
                 if ProcessInfo.processInfo.arguments.contains("--comment-image-fixture") {
                     CommentImageExportTestScene()
                 } else {
-                    UIKitHomeRoot()
+                    UIKitHomeRoot(incomingStoryLink: appState.incomingStoryLink)
                         .environment(appState)
                 }
             #else
-                UIKitHomeRoot()
+                UIKitHomeRoot(incomingStoryLink: appState.incomingStoryLink)
                     .environment(appState)
             #endif
         }
