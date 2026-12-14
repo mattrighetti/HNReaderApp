@@ -1,27 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The iOS list's two content layouts share a table and loading behavior.
-enum StoryListRow: Identifiable, Equatable {
-    case story(StoryRow)
-    case comment(Item)
-
-    init(_ row: StoryRow) {
-        self = row.item.type == .comment ? .comment(row.item) : .story(row)
-    }
-
-    var id: Int { item.id }
-
-    var item: Item {
-        switch self {
-        case .story(let row): row.item
-        case .comment(let item): item
-        }
-    }
-}
-
 struct StoryListPresentation {
-    let rows: [StoryListRow]
+    let rows: [StoryRow]
     let appState: AppState
     let isLoading: Bool
     let errorMessage: String?
@@ -63,30 +44,19 @@ struct IOSStoryTable: UIViewControllerRepresentable {
 final class StoryListViewController: UIViewController, UITableViewDelegate {
     private enum RowID: Hashable {
         case story(Int)
-        case comment(Int)
         case status
         case pagination
 
-        init(_ row: StoryListRow) {
-            switch row {
-            case .story: self = .story(row.id)
-            case .comment: self = .comment(row.id)
-            }
+        var storyID: Int? {
+            if case .story(let id) = self { return id }
+            return nil
         }
-
-        var itemID: Int? {
-            switch self {
-            case .story(let id), .comment(let id): id
-            case .status, .pagination: nil
-            }
-        }
+        var isStory: Bool { storyID != nil }
 
         var reuseIdentifier: String {
             switch self {
             case .story:
                 return "story-cell"
-            case .comment:
-                return "comment-cell"
             case .status:
                 return "status-cell"
             case .pagination:
@@ -109,7 +79,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     private lazy var dataSource = makeDataSource()
 
     private var model: StoryListPresentation?
-    private var rowsByID: [Int: StoryListRow] = [:]
+    private var rowsByID: [Int: StoryRow] = [:]
     private var refreshControl: UIRefreshControl?
     private var actions: StoryListActions?
     private var requestedPage: StoryPaginationKey?
@@ -144,7 +114,6 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
     private func configureDataSource() {
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "story-cell")
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "comment-cell")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "status-cell")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "pagination-cell")
 
@@ -157,16 +126,12 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             guard let self, let model = self.model else { return UITableViewCell() }
 
             let cell = table.dequeueReusableCell(withIdentifier: id.reuseIdentifier, for: indexPath)
-            cell.selectionStyle = id.itemID == nil ? .none : .default
-            cell.accessibilityIdentifier = switch id {
-            case .story(let itemID): "story.\(itemID)"
-            case .comment(let itemID): "savedComment.\(itemID)"
-            case .status, .pagination: nil
-            }
+            cell.selectionStyle = id.isStory ? .default : .none
+            cell.accessibilityIdentifier = id.storyID.map { "story.\($0)" }
 
             switch id {
-            case .story(let itemID), .comment(let itemID):
-                guard let row = self.rowsByID[itemID] else { return cell }
+            case .story(let storyID):
+                guard let row = self.rowsByID[storyID] else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
                     StoryTableRow(row: row)
                         .environment(model.appState)
@@ -221,14 +186,14 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     private func applySnapshot(
         for model: StoryListPresentation,
         previous: StoryListPresentation?,
-        previousRows: [Int: StoryListRow]
+        previousRows: [Int: StoryRow]
     ) {
         var snapshot = NSDiffableDataSourceSnapshot<Int, RowID>()
         snapshot.appendSections([0])
         if model.errorMessage != nil || model.rows.isEmpty {
             snapshot.appendItems([.status])
         }
-        snapshot.appendItems(model.rows.map(RowID.init))
+        snapshot.appendItems(model.rows.map { .story($0.id) })
         if model.hasMore { snapshot.appendItems([.pagination]) }
 
         // Hosted rows observe saved/read state themselves; only changed content needs reconfiguration.
@@ -237,8 +202,9 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         let changed = snapshot.itemIdentifiers.filter { id in
             guard existing.contains(id) else { return false }
             switch id {
-            case .story(let itemID), .comment(let itemID):
-                return previousRows[itemID] != rowsByID[itemID]
+            case .story(let storyID):
+                return previousRows[storyID]?.item != rowsByID[storyID]?.item
+                    || previousRows[storyID]?.rank != rowsByID[storyID]?.rank
             case .status:
                 return previous?.isLoading != model.isLoading
                     || previous?.errorMessage != model.errorMessage
@@ -256,10 +222,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         }
         snapshot.reconfigureItems(changed)
         for id in changed {
-            if let itemID = id.itemID { rowMeasurements[itemID] = nil }
-        }
-        for id in current.itemIdentifiers where !snapshot.itemIdentifiers.contains(id) {
-            if let itemID = id.itemID { rowMeasurements[itemID] = nil }
+            if case .story(let storyID) = id { rowMeasurements[storyID] = nil }
         }
         rowMeasurements = rowMeasurements.filter { rowsByID[$0.key] != nil }
 
@@ -273,7 +236,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
 
-        guard let id = dataSource.itemIdentifier(for: indexPath)?.itemID,
+        guard case .story(let id) = dataSource.itemIdentifier(for: indexPath),
             let item = rowsByID[id]?.item
         else { return }
 
@@ -291,12 +254,11 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         forRowAt indexPath: IndexPath
     ) {
         guard let identifier = cell.accessibilityIdentifier,
-            let itemID = identifier.split(separator: ".").last.flatMap({ Int($0) }),
-            identifier.hasPrefix("story.") || identifier.hasPrefix("savedComment."),
-            rowsByID[itemID] != nil
+            let id = Int(identifier.dropFirst("story.".count)),
+            rowsByID[id] != nil
         else { return }
 
-        rowMeasurements[itemID] = RowMeasurement(
+        rowMeasurements[id] = RowMeasurement(
             width: cell.bounds.width,
             contentSizeCategory: cell.traitCollection.preferredContentSizeCategory,
             height: cell.bounds.height
@@ -306,7 +268,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath)
         -> CGFloat
     {
-        guard let id = dataSource.itemIdentifier(for: indexPath)?.itemID else { return 60 }
+        guard case .story(let id) = dataSource.itemIdentifier(for: indexPath) else { return 60 }
         guard let measurement = rowMeasurements[id],
             measurement.width == tableView.bounds.width,
             measurement.contentSizeCategory == traitCollection.preferredContentSizeCategory
@@ -373,19 +335,12 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 }
 
 private struct StoryTableRow: View {
-    let row: StoryListRow
+    let row: StoryRow
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        Group {
-            switch row {
-            case .story(let story):
-                IOSStoryRow(row: story)
-            case .comment(let item):
-                IOSCommentRow(item: item)
-            }
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, horizontalSizeClass == .regular ? 12 : 8)
+        IOSStoryRow(row: row)
+            .padding(.horizontal, 24)
+            .padding(.vertical, horizontalSizeClass == .regular ? 12 : 8)
     }
 }

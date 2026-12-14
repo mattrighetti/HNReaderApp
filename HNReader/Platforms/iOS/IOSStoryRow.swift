@@ -66,20 +66,17 @@ struct IOSStoryRow: View {
                         .truncationMode(.tail)
                 }
                 .font(.system(size: 15, weight: .medium, design: .rounded))
-
+                
             }
-
+            
             Spacer()
-
+            
             Image(systemName: appState.isSaved(item) ? "bookmark.fill" : "bookmark")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(appState.isSaved(item) ? orange : .secondary)
         }
         .contextMenu {
-            Button(
-                appState.isSaved(item) ? "Remove from Saved" : "Save for Later",
-                systemImage: "bookmark"
-            ) {
+            Button(appState.isSaved(item) ? "Remove from Saved" : "Save for Later", systemImage: "bookmark") {
                 appState.toggleSaved(item)
             }
             if !isComment {
@@ -91,72 +88,22 @@ struct IOSStoryRow: View {
     }
 }
 
-/// A compact row for a saved comment. Comments do not have a rank, score, or
-/// article host, so they get a focused layout while sharing the table shell
-/// with stories.
-struct IOSCommentRow: View {
-    let item: Item
-
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "bubble.left")
-                    .accessibilityHidden(true)
-
-                Text("Comment by \(item.by ?? "Deleted user")")
-                    .lineLimit(1)
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "bookmark.fill")
-                    .accessibilityLabel("Saved")
-            }
-            .font(.system(size: 12, weight: .medium, design: .rounded))
-            .foregroundStyle(.secondary)
-
-            ItemRowTitle(item: item)
-                .font(.system(size: 15, design: .rounded))
-                .foregroundStyle(appState.readIDs.contains(item.id) ? .secondary : .primary)
-                .lineLimit(4)
-
-            Text(item.timeStringRepresentation ?? "")
-                .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .contextMenu {
-            Button(
-                appState.isSaved(item) ? "Remove Comment from Saved" : "Save Comment",
-                systemImage: "bookmark"
-            ) {
-                appState.toggleSaved(item)
-            }
-
-            Link("Open Discussion", destination: item.discussionURL)
-            ShareLink(item: item.discussionURL)
-        }
-    }
+#if DEBUG
+#Preview("iOS story row", traits: .fixedLayout(width: 390, height: 150)) {
+    IOSStoryRow(row: PreviewData.rows[0])
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
+        .background(Color(.systemBackground))
+        .environment(PreviewData.appState())
+        .preferredColorScheme(.light)
 }
 
-#if DEBUG
-    #Preview("iOS story row", traits: .fixedLayout(width: 390, height: 150)) {
-        IOSStoryRow(row: PreviewData.rows[0])
-            .padding(.horizontal, 24)
-            .padding(.vertical, 8)
-            .background(Color(.systemBackground))
-            .environment(PreviewData.appState())
-            .preferredColorScheme(.light)
-    }
-
-    #Preview("iOS story row · long title", traits: .fixedLayout(width: 390, height: 190)) {
-        IOSStoryRow(row: PreviewData.rows[1])
-            .padding(.horizontal, 24)
-            .padding(.vertical, 8)
-            .background(Color(.systemBackground))
-            .environment(PreviewData.appState())
-            .preferredColorScheme(.light)
-    }
+#Preview("iOS story row · long title", traits: .fixedLayout(width: 390, height: 190)) {
+    IOSStoryRow(row: PreviewData.rows[1])
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
+        .background(Color(.systemBackground))
+        .environment(PreviewData.appState())
+        .preferredColorScheme(.light)
+}
 #endif

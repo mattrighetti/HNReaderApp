@@ -1,6 +1,6 @@
 import Foundation
 
-struct StoryRow: Identifiable, Equatable {
+struct StoryRow: Identifiable {
     let rank: Int
     let item: Item
     var id: Int { item.id }
