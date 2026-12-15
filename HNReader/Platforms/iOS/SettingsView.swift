@@ -12,7 +12,7 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
     var previewName: String { "IconPreview\(rawValue)" }
 }
 
-struct IOSSettingsView: View {
+struct SettingsView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @State private var selectedName = UIApplication.shared.alternateIconName

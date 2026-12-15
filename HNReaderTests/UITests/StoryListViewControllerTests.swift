@@ -16,6 +16,31 @@ final class StoryListViewControllerTests: XCTestCase {
         return window
     }
 
+    func testIncomingLinkSelectsStoriesWithoutConsumingTheLink() throws {
+        let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let host = UIHostingController(
+            rootView: UIKitHomeRoot(loadsAutomatically: false, initialTab: .saved)
+                .environment(state)
+        )
+        let window = try show(host)
+        defer {
+            state.incomingStoryLink = nil
+            window.isHidden = true
+        }
+
+        host.view.layoutIfNeeded()
+        let tabs = try XCTUnwrap(host.children.first as? UITabBarController)
+        XCTAssertEqual(tabs.selectedTab?.identifier, "saved")
+
+        let link = AppState.StoryLink(itemID: 8863)
+        state.incomingStoryLink = link
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        XCTAssertEqual(tabs.selectedTab?.identifier, "stories")
+        XCTAssertEqual(state.incomingStoryLink, link)
+    }
+
     func testPrefetchStartsBeforeFooterAndRequestsPageOnce() async throws {
         try await checkPrefetch(projected: false)
     }
