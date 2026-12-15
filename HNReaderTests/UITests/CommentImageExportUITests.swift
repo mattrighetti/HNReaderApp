@@ -1,3 +1,4 @@
+#if DEBUG
 import XCTest
 
 @MainActor
@@ -6,9 +7,9 @@ final class CommentImageExportUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(long: Bool = false) -> XCUIApplication {
+    private func launch(_ fixture: CommentImageExportFixture = .commentImage) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--comment-image-fixture"] + (long ? ["--comment-image-long"] : [])
+        app.launchEnvironment[CommentImageExportFixture.environmentKey] = fixture.rawValue
         app.launch()
         XCTAssertTrue(app.staticTexts["fixture_author"].waitForExistence(timeout: 10))
         return app
@@ -77,7 +78,7 @@ final class CommentImageExportUITests: XCTestCase {
     }
 
     func testLongCommentOffersLinkFallback() {
-        let app = launch(long: true)
+        let app = launch(.longCommentImage)
         openImage(app, from: app.staticTexts["fixture_author"])
         XCTAssertTrue(app.staticTexts["This comment is too long for one image."].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Share Image"].isEnabled)
@@ -108,3 +109,4 @@ final class CommentImageExportUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Share Image"].isEnabled)
     }
 }
+#endif

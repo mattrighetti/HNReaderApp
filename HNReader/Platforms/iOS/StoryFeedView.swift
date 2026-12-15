@@ -28,7 +28,6 @@ struct StoryFeedView: View {
     init(
         initialSelection: AppState.SidebarSelection = .top,
         initialRows: [StoryRow] = [],
-        initialSelectedItem: Item? = nil,
         repository: FeedRepository = .shared,
         loadsAutomatically: Bool = true,
         previewComments: [Item]? = nil,
@@ -42,7 +41,6 @@ struct StoryFeedView: View {
         self.previewComments = previewComments
         self.previewThreads = previewThreads
         _feed = State(initialValue: .preview(initialRows))
-        _selectedItem = State(initialValue: initialSelectedItem)
         self.repository = repository
     }
 
@@ -87,7 +85,7 @@ struct StoryFeedView: View {
                 }
         }
         .sheet(isPresented: $showsSettings) {
-            IOSSettingsView()
+            SettingsView()
         }
         .overlay {
             if storyLink != nil {
