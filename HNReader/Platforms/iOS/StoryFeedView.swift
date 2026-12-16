@@ -87,7 +87,7 @@ struct StoryFeedView: View {
                 }
         }
         .sheet(isPresented: $showsSettings) {
-            IOSSettingsView()
+            SettingsView()
         }
         .overlay {
             if storyLink != nil {

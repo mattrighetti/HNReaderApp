@@ -12,12 +12,12 @@ struct HomeView: View {
 
     var body: some View {
         #if os(iOS)
-            IOSHomeView(
+            ReaderView(
                 initialRows: initialRows, repository: repository,
                 loadsAutomatically: loadsAutomatically,
                 previewComments: previewComments, previewThreads: previewThreads)
         #else
-            MacReaderView(
+            ReaderView(
                 initialRows: initialRows, initialSelection: initialSelection,
                 initialUnreadOnly: initialUnreadOnly, repository: repository,
                 selectedID: selectedID, loadsAutomatically: loadsAutomatically,

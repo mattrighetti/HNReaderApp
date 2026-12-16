@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct IOSHomeView: View {
+struct ReaderView: View {
     enum AppTab: Hashable {
         case stories
         case search
@@ -92,11 +92,11 @@ struct IOSHomeView: View {
 #if DEBUG
     /// Full iOS home experience with local story data and working navigation.
     @MainActor
-    private struct IOSHomeMockCanvas: View {
+    private struct HomeMockCanvas: View {
         @State private var appState = PreviewData.appState()
 
         var body: some View {
-            IOSHomeView(
+            ReaderView(
                 initialRows: PreviewData.rows,
                 loadsAutomatically: false,
                 previewComments: PreviewData.rootComments,
@@ -107,10 +107,10 @@ struct IOSHomeView: View {
     }
 
     #Preview("iOS · Home · Interactive Mock") {
-        IOSHomeMockCanvas()
+        HomeMockCanvas()
     }
 
-    struct IOSStoryListCanvas: View {
+    struct StoryListCanvas: View {
         var selectedItem: Item? = nil
         @State private var appState = PreviewData.appState()
 
@@ -127,12 +127,12 @@ struct IOSHomeView: View {
     }
 
     #Preview("iPad · Stories", traits: .fixedLayout(width: 1000, height: 700)) {
-        IOSStoryListCanvas()
+        StoryListCanvas()
             .environment(\.horizontalSizeClass, .regular)
     }
 
     #Preview("iPad · Discussion", traits: .fixedLayout(width: 1000, height: 700)) {
-        IOSStoryListCanvas(selectedItem: PreviewData.stories.first)
+        StoryListCanvas(selectedItem: PreviewData.stories.first)
             .environment(\.horizontalSizeClass, .regular)
     }
 
@@ -148,7 +148,7 @@ struct IOSHomeView: View {
     }
 
     /// The real Saved screen populated with local stories, comments, and replies.
-    struct IOSSavedItemsCanvas: View {
+    struct SavedItemsCanvas: View {
         @State private var appState = PreviewData.appState(
             savedItems: zip(PreviewData.stories, PreviewData.comments).flatMap { [$0.0, $0.1] }
         )
@@ -166,17 +166,17 @@ struct IOSHomeView: View {
     }
 
     #Preview("iOS · Saved Stories & Comments · Light (Mock)") {
-        IOSSavedItemsCanvas()
+        SavedItemsCanvas()
             .preferredColorScheme(.light)
     }
 
     #Preview("iOS · Saved Stories & Comments · Dark (Mock)") {
-        IOSSavedItemsCanvas()
+        SavedItemsCanvas()
             .preferredColorScheme(.dark)
     }
 
     /// An interactive Canvas backed by the same live API and detail view as the app.
-    private struct IOSLiveArticleCanvas: View {
+    private struct LiveArticleCanvas: View {
         private static let storyID = 8863
 
         @State private var appState = PreviewData.appState(includeSavedStories: false)
@@ -245,6 +245,6 @@ struct IOSHomeView: View {
     }
 
     #Preview("iOS · Live HN Article") {
-        IOSLiveArticleCanvas()
+        LiveArticleCanvas()
     }
 #endif
