@@ -457,7 +457,7 @@ struct HNCommentContextView: View {
 
         var body: some View {
             #if os(iOS)
-                IOSHomeView(
+                ReaderView(
                     initialRows: PreviewData.rows,
                     loadsAutomatically: false,
                     previewComments: PreviewData.rootComments,

@@ -37,7 +37,7 @@
 		AC1000000000000000000003 /* CommentTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000002 /* CommentTextView.swift */; };
 		AD1000000000000000000001 /* UserDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1000000000000000000003 /* UserDetailView.swift */; };
 		AD1000000000000000000002 /* UserDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1000000000000000000003 /* UserDetailView.swift */; };
-		AE1000000000000000000001 /* IOSSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000000000000000000002 /* IOSSettingsView.swift */; };
+		AE1000000000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000000000000000000002 /* SettingsView.swift */; };
 		AF1000000000000000000002 /* StoryDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1000000000000000000001 /* StoryDetail.swift */; };
 		AF1000000000000000000003 /* StoryDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF1000000000000000000001 /* StoryDetail.swift */; };
 		AF2000000000000000000002 /* SavedCommentDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF2000000000000000000001 /* SavedCommentDetail.swift */; };
@@ -74,7 +74,7 @@
 		B20000000000000000000034 /* IBMPlexSerif-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5F109D5E2AF704F700AE6AF3 /* IBMPlexSerif-SemiBold.ttf */; };
 		B20000000000000000000035 /* IBMPlexSerif-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5F109D5B2AF704F700AE6AF3 /* IBMPlexSerif-Light.ttf */; };
 		B20000000000000000000036 /* PlatformColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* PlatformColors.swift */; };
-		B20000000000000000000037 /* IOSHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* IOSHomeView.swift */; };
+		B20000000000000000000037 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* ReaderView.swift */; };
 		BAA100000000000000000001 /* HNAuthenticationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA100000000000000000004 /* HNAuthenticationClient.swift */; };
 		BAA100000000000000000002 /* HNAuthenticationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA100000000000000000004 /* HNAuthenticationClient.swift */; };
 		BAA100000000000000000003 /* HNAuthenticationClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA100000000000000000005 /* HNAuthenticationClientTests.swift */; };
@@ -84,7 +84,7 @@
 		BAA300000000000000000002 /* StorySearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA300000000000000000003 /* StorySearchView.swift */; };
 		BFA100000000000000000002 /* StoryFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA100000000000000000001 /* StoryFeedView.swift */; };
 		BFA900000000000000000004 /* StoryListViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA900000000000000000003 /* StoryListViewControllerTests.swift */; };
-		BFA300000000000000000002 /* MacReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA300000000000000000001 /* MacReaderView.swift */; };
+		BFA300000000000000000002 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA300000000000000000001 /* ReaderView.swift */; };
 		BFA400000000000000000002 /* Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA400000000000000000001 /* Sidebar.swift */; };
 		C93F99B6267554F00046F870 /* StoryRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B5267554F00046F870 /* StoryRowView.swift */; };
 		C93F99B8267557FC0046F870 /* StoryList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B7267557FC0046F870 /* StoryList.swift */; };
@@ -167,7 +167,7 @@
 		AB9000000000000000000002 /* ReaderPageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderPageService.swift; sourceTree = "<group>"; };
 		AC1000000000000000000002 /* CommentTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentTextView.swift; sourceTree = "<group>"; };
 		AD1000000000000000000003 /* UserDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDetailView.swift; sourceTree = "<group>"; };
-		AE1000000000000000000002 /* IOSSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSSettingsView.swift; sourceTree = "<group>"; };
+		AE1000000000000000000002 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		AF1000000000000000000001 /* StoryDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryDetail.swift; sourceTree = "<group>"; };
 		AF2000000000000000000001 /* SavedCommentDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedCommentDetail.swift; sourceTree = "<group>"; };
 		AF3000000000000000000001 /* UserCommentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserCommentsView.swift; sourceTree = "<group>"; };
@@ -176,14 +176,14 @@
 		B10000000000000000000009 /* HNReaderiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderiOSApp.swift; sourceTree = "<group>"; };
 		B1000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000000000000000000000F /* PlatformColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformColors.swift; sourceTree = "<group>"; };
-		B10000000000000000000010 /* IOSHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSHomeView.swift; sourceTree = "<group>"; };
+		B10000000000000000000010 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
 		BAA100000000000000000004 /* HNAuthenticationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAuthenticationClient.swift; sourceTree = "<group>"; };
 		BAA100000000000000000005 /* HNAuthenticationClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAuthenticationClientTests.swift; sourceTree = "<group>"; };
 		BAA200000000000000000003 /* HNAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAccountView.swift; sourceTree = "<group>"; };
 		BAA300000000000000000003 /* StorySearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorySearchView.swift; sourceTree = "<group>"; };
 		BFA100000000000000000001 /* StoryFeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryFeedView.swift; sourceTree = "<group>"; };
 		BFA900000000000000000003 /* StoryListViewControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/StoryListViewControllerTests.swift; sourceTree = SOURCE_ROOT; };
-		BFA300000000000000000001 /* MacReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacReaderView.swift; sourceTree = "<group>"; };
+		BFA300000000000000000001 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
 		BFA400000000000000000001 /* Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sidebar.swift; sourceTree = "<group>"; };
 		C93F99B5267554F00046F870 /* StoryRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRowView.swift; sourceTree = "<group>"; };
 		C93F99B7267557FC0046F870 /* StoryList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryList.swift; sourceTree = "<group>"; };
@@ -330,7 +330,7 @@
 		B1000000000000000000000C /* HNReader/Platforms/macOS */ = {
 			isa = PBXGroup;
 			children = (
-				BFA300000000000000000001 /* MacReaderView.swift */,
+				BFA300000000000000000001 /* ReaderView.swift */,
 				C93F99B7267557FC0046F870 /* StoryList.swift */,
 				C93F99B5267554F00046F870 /* StoryRowView.swift */,
 				BFA400000000000000000001 /* Sidebar.swift */,
@@ -347,8 +347,8 @@
 				CF1000000000000000000006 /* CommentImageExport */,
 				BFA600000000000000000001 /* StoryList */,
 				B10000000000000000000009 /* HNReaderiOSApp.swift */,
-				B10000000000000000000010 /* IOSHomeView.swift */,
-				AE1000000000000000000002 /* IOSSettingsView.swift */,
+				B10000000000000000000010 /* ReaderView.swift */,
+				AE1000000000000000000002 /* SettingsView.swift */,
 				BFA100000000000000000001 /* StoryFeedView.swift */,
 				B1000000000000000000000A /* Info.plist */,
 			);
@@ -717,8 +717,8 @@
 				B20000000000000000000019 /* ReaderPageService.swift in Sources */,
 				AD1000000000000000000002 /* UserDetailView.swift in Sources */,
 				B20000000000000000000030 /* HNReaderiOSApp.swift in Sources */,
-				B20000000000000000000037 /* IOSHomeView.swift in Sources */,
-				AE1000000000000000000001 /* IOSSettingsView.swift in Sources */,
+				B20000000000000000000037 /* ReaderView.swift in Sources */,
+				AE1000000000000000000001 /* SettingsView.swift in Sources */,
 				BFA100000000000000000002 /* StoryFeedView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -759,7 +759,7 @@
 				AC1000000000000000000001 /* CommentTextView.swift in Sources */,
 				C93F99BA267580CE0046F870 /* HTMLText.swift in Sources */,
 				C9E9BD012674D007001B4E19 /* HackerNews.swift in Sources */,
-				BFA300000000000000000002 /* MacReaderView.swift in Sources */,
+				BFA300000000000000000002 /* ReaderView.swift in Sources */,
 				BFA400000000000000000002 /* Sidebar.swift in Sources */,
 				C9D0937726741BBE002CC786 /* HNReaderApp.swift in Sources */,
 				330713D3016ED410AFD53FDF /* ReaderPages.swift in Sources */,

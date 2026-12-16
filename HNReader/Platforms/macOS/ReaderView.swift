@@ -1,7 +1,7 @@
 import SwiftUI
 
 #if os(macOS)
-    struct MacReaderView: View {
+    struct ReaderView: View {
         @Environment(AppState.self) private var appState
 
         @State private var feed: FeedPage
