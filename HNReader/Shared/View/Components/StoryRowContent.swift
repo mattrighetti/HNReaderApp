@@ -1,5 +1,12 @@
 import SwiftUI
 
+struct StoryRowConfiguration: Equatable {
+    var showsRank = true
+
+    static let standard = Self()
+    static let saved = Self(showsRank: false)
+}
+
 /// Decode comment HTML into an excerpt that each platform can style independently.
 struct StoryRowTitle: View {
     let item: Item

@@ -109,7 +109,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             case .story(let itemID), .comment(let itemID):
                 guard let row = self.rowsByID[itemID] else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
-                    StoryRowView(row: row).environment(appState)
+                    StoryRowView(row: row, configuration: list.rowConfiguration).environment(appState)
                 }.margins(.all, 0)
             case .status:
                 guard let status = list.statusRow else { return cell }
@@ -164,7 +164,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     ) {
         // Loading and retry updates often change only the footer. Reuse the rows
         // and their measurements when the page hasn't changed.
-        let rowsChanged = stateChanged || previous?.rows != list.rows
+        let reconfigureAll = stateChanged || previous?.rowConfiguration != list.rowConfiguration
+        let rowsChanged = reconfigureAll || previous?.rows != list.rows
         var snapshot: NSDiffableDataSourceSnapshot<Int, RowID>
         var changed: [RowID] = []
         let rebuild = rowsChanged || (previous?.statusRow == nil) != (list.statusRow == nil)
@@ -180,7 +181,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         }
         if rowsChanged {
             for row in list.rows {
-                guard let old = rowsByID[row.id], stateChanged || old != row else { continue }
+                guard let old = rowsByID[row.id], reconfigureAll || old != row else { continue }
                 rowMeasurements[row.id] = nil
                 if RowID(old) == RowID(row) { changed.append(RowID(row)) }
             }

@@ -122,6 +122,7 @@ struct StoryFeedView: View {
     private var storyList: some View {
         StoryList(
             rows: visibleRows,
+            rowConfiguration: isSaved ? .saved : .standard,
             status: listStatus,
             pagination: pagination,
             onRefresh: loadsAutomatically && !isSaved ? { startRefresh() } : nil,

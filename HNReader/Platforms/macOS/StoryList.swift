@@ -65,6 +65,7 @@ struct StoryList: View {
                     ForEach(rows) { row in
                         StoryRowView(
                             row: row,
+                            configuration: isSaved ? .saved : .standard,
                             isSelected: selectedID == row.id,
                             isCompact: true
                         )
