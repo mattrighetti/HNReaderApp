@@ -109,9 +109,13 @@
 		D10000000000000000000008 /* Charis-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000004 /* Charis-BoldItalic.ttf */; };
 		D10000000000000000000009 /* SourceSerif4.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000005 /* SourceSerif4.ttf */; };
 		D1000000000000000000000A /* Literata.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000006 /* Literata.ttf */; };
+		D10000000000000000000032 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
+		D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
 		D1000000000000000000000B /* NotoSerif.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000007 /* NotoSerif.ttf */; };
 		D1000000000000000000000C /* SourceSerif4.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000005 /* SourceSerif4.ttf */; };
 		D1000000000000000000000D /* Literata.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000006 /* Literata.ttf */; };
+		D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
+		D10000000000000000000021 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
 		D1000000000000000000000E /* NotoSerif.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000007 /* NotoSerif.ttf */; };
 		E10000000000000000000001 /* ArticleFontSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* ArticleFontSettingsView.swift */; };
 		E10000000000000000000002 /* ArticleFontSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* ArticleFontSettingsView.swift */; };
@@ -211,6 +215,8 @@
 		D20000000000000000000004 /* Charis-BoldItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Charis-BoldItalic.ttf"; sourceTree = "<group>"; };
 		D20000000000000000000005 /* SourceSerif4.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SourceSerif4.ttf; sourceTree = "<group>"; };
 		D20000000000000000000006 /* Literata.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Literata.ttf; sourceTree = "<group>"; };
+		D20000000000000000000022 /* SpaceGrotesk-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-OFL.txt"; sourceTree = "<group>"; };
+		D20000000000000000000021 /* SpaceGrotesk.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SpaceGrotesk.ttf; sourceTree = "<group>"; };
 		D20000000000000000000007 /* NotoSerif.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = NotoSerif.ttf; sourceTree = "<group>"; };
 		E20000000000000000000001 /* ArticleFontSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleFontSettingsView.swift; sourceTree = "<group>"; };
 		BAA400000000000000000003 /* UpvotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpvotesView.swift; sourceTree = "<group>"; };
@@ -307,6 +313,8 @@
 				D20000000000000000000001 /* Charis-Regular.ttf */,
 				D20000000000000000000005 /* SourceSerif4.ttf */,
 				D20000000000000000000006 /* Literata.ttf */,
+				D20000000000000000000022 /* SpaceGrotesk-OFL.txt */,
+				D20000000000000000000021 /* SpaceGrotesk.ttf */,
 				D20000000000000000000007 /* NotoSerif.ttf */,
 				5F109D5C2AF704F700AE6AF3 /* IBMPlexSerif-Bold.ttf */,
 				5F109D5B2AF704F700AE6AF3 /* IBMPlexSerif-Light.ttf */,
@@ -631,6 +639,8 @@
 				D10000000000000000000008 /* Charis-BoldItalic.ttf in Resources */,
 				D1000000000000000000000C /* SourceSerif4.ttf in Resources */,
 				D1000000000000000000000D /* Literata.ttf in Resources */,
+				D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */,
+				D10000000000000000000021 /* SpaceGrotesk.ttf in Resources */,
 				D1000000000000000000000E /* NotoSerif.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -651,6 +661,8 @@
 				D10000000000000000000004 /* Charis-BoldItalic.ttf in Resources */,
 				D10000000000000000000009 /* SourceSerif4.ttf in Resources */,
 				D1000000000000000000000A /* Literata.ttf in Resources */,
+				D10000000000000000000032 /* SpaceGrotesk-OFL.txt in Resources */,
+				D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */,
 				D1000000000000000000000B /* NotoSerif.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

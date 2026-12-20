@@ -1,3 +1,8 @@
+# Story titles
+
+The iOS and macOS story lists use [Space Grotesk](https://github.com/google/fonts/tree/main/ofl/spacegrotesk)
+under the [SIL Open Font License](SpaceGrotesk-OFL.txt).
+
 # Article fonts
 
 These fonts are bundled for the article-detail font picker. They are open-font
