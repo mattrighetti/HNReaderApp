@@ -99,11 +99,12 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
             cell.itemID = id.itemID
             cell.selectionStyle = id.itemID == nil ? .none : .default
-            cell.accessibilityIdentifier = switch id {
-            case .story(let itemID): "story.\(itemID)"
-            case .comment(let itemID): "savedComment.\(itemID)"
-            case .status, .pagination: nil
-            }
+            cell.accessibilityIdentifier =
+                switch id {
+                case .story(let itemID): "story.\(itemID)"
+                case .comment(let itemID): "savedComment.\(itemID)"
+                case .status, .pagination: nil
+                }
 
             switch id {
             case .story(let itemID), .comment(let itemID):
@@ -114,15 +115,42 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             case .status:
                 guard let status = list.statusRow else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
-                    self.statusView(for: status)
-                        .frame(maxWidth: .infinity, minHeight: 80)
-                        .padding(24)
+                    Group {
+                        switch status {
+                        case .failed(let error):
+                            ContentUnavailableView {
+                                Label("Couldn’t load stories", systemImage: "wifi.exclamationmark")
+                            } description: {
+                                Text(error)
+                            } actions: {
+                                Button("Try Again", action: { [weak self] in self?.refresh() })
+                            }
+                        case .loading:
+                            ProgressView("Loading stories…")
+                        case .empty(let title, let message, let systemImage):
+                            ContentUnavailableView(
+                                title, systemImage: systemImage, description: Text(message))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 80)
+                    .padding(24)
                 }.margins(.all, 0)
             case .pagination:
                 guard let pagination = list.pagination else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
-                    self.paginationView(for: pagination)
-                        .frame(maxWidth: .infinity, minHeight: 60)
+                    VStack(spacing: 8) {
+                        if let error = pagination.errorMessage {
+                            Text(error).font(.footnote).foregroundStyle(.secondary)
+                            Button("Retry", action: { [weak self] in self?.requestPage() })
+                        } else if pagination.isLoading {
+                            ProgressView("Loading more stories…")
+                        } else if pagination.trigger == .manual {
+                            Button("Load More", action: { [weak self] in self?.requestPage() })
+                        } else {
+                            Text("More stories").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 60)
                 }.margins(.all, 0)
             }
 
@@ -300,37 +328,5 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         guard viewIfLoaded?.window != nil, let pagination = list?.pagination else { return }
         requestedPage = pagination.trigger
         pagination.loadMore()
-    }
-
-    @ViewBuilder private func statusView(for status: StoryList.Status) -> some View {
-        switch status {
-        case .failed(let error):
-            ContentUnavailableView {
-                Label("Couldn’t load stories", systemImage: "wifi.exclamationmark")
-            } description: {
-                Text(error)
-            } actions: {
-                Button("Try Again", action: { [weak self] in self?.refresh() })
-            }
-        case .loading:
-            ProgressView("Loading stories…")
-        case let .empty(title, message, systemImage):
-            ContentUnavailableView(title, systemImage: systemImage, description: Text(message))
-        }
-    }
-
-    private func paginationView(for pagination: StoryList.Pagination) -> some View {
-        VStack(spacing: 8) {
-            if let error = pagination.errorMessage {
-                Text(error).font(.footnote).foregroundStyle(.secondary)
-                Button("Retry", action: { [weak self] in self?.requestPage() })
-            } else if pagination.isLoading {
-                ProgressView("Loading more stories…")
-            } else if pagination.trigger == .manual {
-                Button("Load More", action: { [weak self] in self?.requestPage() })
-            } else {
-                Text("More stories").font(.footnote).foregroundStyle(.secondary)
-            }
-        }
     }
 }

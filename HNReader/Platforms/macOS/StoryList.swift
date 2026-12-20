@@ -55,10 +55,55 @@ struct StoryList: View {
 
                 Spacer()
             } else if rows.isEmpty && errorMessage == nil {
-                emptyState
+                VStack(spacing: 12) {
+                    Image(systemName: isSaved ? "bookmark" : "newspaper")
+                        .font(.system(size: 28, weight: .regular))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+
+                    VStack(spacing: 6) {
+                        Text(emptyStateContent.title)
+                            .font(.headline)
+
+                        Text(emptyStateContent.description)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if canLoadMore {
-                    emptyPaginationControls
+                    VStack(spacing: 8) {
+                        if let paginationError {
+                            Text(paginationError)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+
+                        if isLoadingMore {
+                            ProgressView("Loading next 30 stories…")
+                                .controlSize(.small)
+                        } else {
+                            Button(paginationError == nil ? "Load more stories" : "Retry loading stories") {
+                                Task {
+                                    await loadMore()
+                                }
+                            }
+                            .clickableCursor()
+                            .disabled(isLoading)
+                            .accessibilityIdentifier("emptyFeed.loadMore")
+                        }
+                    }
+                    .padding(16)
+                    .task(id: paginationTrigger) {
+                        if paginationError == nil {
+                            await loadMore()
+                        }
+                    }
                 }
             } else {
                 List(selection: $selectedID) {
@@ -75,7 +120,36 @@ struct StoryList: View {
                     }
 
                     if canLoadMore {
-                        paginationFooter
+                        VStack(spacing: 8) {
+                            if let paginationError {
+                                Text(paginationError)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+
+                                Button("Retry Loading Stories") {
+                                    Task {
+                                        await loadMore()
+                                    }
+                                }
+                                .clickableCursor()
+                                .buttonStyle(.borderless)
+                            } else if isLoadingMore {
+                                ProgressView("Loading next 30 stories…")
+                                    .controlSize(.small)
+                            } else {
+                                Text("More stories")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .listRowSeparator(.hidden)
+                        .id(rows.last?.id)
+                        .task(id: paginationTrigger) {
+                            if paginationError == nil {
+                                await loadMore()
+                            }
+                        }
                     }
                 }
                 .listStyle(.inset)
@@ -114,28 +188,6 @@ struct StoryList: View {
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: isSaved ? "bookmark" : "newspaper")
-                .font(.system(size: 28, weight: .regular))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-
-            VStack(spacing: 6) {
-                Text(emptyStateContent.title)
-                    .font(.headline)
-
-                Text(emptyStateContent.description)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .multilineTextAlignment(.center)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
     private var emptyStateContent: (title: String, description: String) {
         if unreadOnly {
             if canLoadMore {
@@ -162,70 +214,6 @@ struct StoryList: View {
 
     private var canLoadMore: Bool {
         hasMore && !isSaved
-    }
-
-    private var emptyPaginationControls: some View {
-        VStack(spacing: 8) {
-            if let paginationError {
-                Text(paginationError)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-
-            if isLoadingMore {
-                ProgressView("Loading next 30 stories…")
-                    .controlSize(.small)
-            } else {
-                Button(paginationError == nil ? "Load more stories" : "Retry loading stories") {
-                    Task {
-                        await loadMore()
-                    }
-                }
-                .clickableCursor()
-                .disabled(isLoading)
-                .accessibilityIdentifier("emptyFeed.loadMore")
-            }
-        }
-        .padding(16)
-        .task(id: paginationTrigger) {
-            if paginationError == nil {
-                await loadMore()
-            }
-        }
-    }
-
-    private var paginationFooter: some View {
-        VStack(spacing: 8) {
-            if let paginationError {
-                Text(paginationError)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Button("Retry Loading Stories") {
-                    Task {
-                        await loadMore()
-                    }
-                }
-                .clickableCursor()
-                .buttonStyle(.borderless)
-            } else if isLoadingMore {
-                ProgressView("Loading next 30 stories…")
-                    .controlSize(.small)
-            } else {
-                Text("More stories")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .listRowSeparator(.hidden)
-        .id(rows.last?.id)
-        .task(id: paginationTrigger) {
-            if paginationError == nil {
-                await loadMore()
-            }
-        }
     }
 
     private var paginationTrigger: FeedPaginationTrigger {

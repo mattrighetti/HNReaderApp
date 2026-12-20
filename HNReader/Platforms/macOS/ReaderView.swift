@@ -78,7 +78,58 @@ import SwiftUI
                         HNAccountView(loadsAutomatically: loadsAutomatically)
                     }
                 } else {
-                    readerColumns
+                    HSplitView {
+                        Group {
+                            if selection == .search {
+                                StorySearchView(selectedItem: $selectedSearchItem)
+                            } else {
+                                StoryList(
+                                    rows: visibleRows,
+                                    revision: revision,
+                                    nextOffset: feed.nextOffset,
+                                    selectedID: $selectedID,
+                                    title: selection.rawValue,
+                                    isLoading: selection != .saved && isLoading,
+                                    isLoadingMore: selection != .saved && isLoadingMore,
+                                    hasMore: selection != .saved && feed.hasMore,
+                                    paginationError: selection == .saved ? nil : paginationError,
+                                    errorMessage: selection == .saved ? nil : errorMessage,
+                                    isSaved: selection == .saved,
+                                    unreadOnly: $unreadOnly,
+                                    refresh: refresh,
+                                    loadMore: {
+                                        if loadsAutomatically {
+                                            await loadMore()
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        .frame(minWidth: 312, idealWidth: 312, maxWidth: 720)
+
+                        // Size the pane independently of the selected detail's ideal width.
+                        Color.clear
+                            .frame(minWidth: 352, maxWidth: .infinity, maxHeight: .infinity)
+                            .overlay {
+                                NavigationStack {
+                                    if let item = selectedItem {
+                                        if item.type == .comment {
+                                            SavedCommentDetail(item: item, previewThreads: previewThreads)
+                                        } else {
+                                            StoryDetail(
+                                                item: item,
+                                                initialComments: previewComments,
+                                                previewThreads: previewThreads,
+                                                loadsAutomatically: loadsAutomatically
+                                            )
+                                        }
+                                    } else {
+                                        ContentUnavailableView("Select a story", systemImage: "newspaper")
+                                    }
+                                }
+                                .id(selectedItem?.id)
+                            }
+                    }
                 }
             }
             .navigationSplitViewStyle(.balanced)
@@ -106,63 +157,6 @@ import SwiftUI
                     appState.markRead(item)
                 }
             }
-        }
-
-        private var readerColumns: some View {
-            HSplitView {
-                Group {
-                    if selection == .search {
-                        StorySearchView(selectedItem: $selectedSearchItem)
-                    } else {
-                        StoryList(
-                            rows: visibleRows,
-                            revision: revision,
-                            nextOffset: feed.nextOffset,
-                            selectedID: $selectedID,
-                            title: selection.rawValue,
-                            isLoading: selection != .saved && isLoading,
-                            isLoadingMore: selection != .saved && isLoadingMore,
-                            hasMore: selection != .saved && feed.hasMore,
-                            paginationError: selection == .saved ? nil : paginationError,
-                            errorMessage: selection == .saved ? nil : errorMessage,
-                            isSaved: selection == .saved,
-                            unreadOnly: $unreadOnly,
-                            refresh: refresh,
-                            loadMore: {
-                                if loadsAutomatically {
-                                    await loadMore()
-                                }
-                            }
-                        )
-                    }
-                }
-                .frame(minWidth: 312, idealWidth: 312, maxWidth: 720)
-
-                // Size the pane independently of the selected detail's ideal width.
-                Color.clear
-                    .frame(minWidth: 352, maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay { readerDetail }
-            }
-        }
-
-        private var readerDetail: some View {
-            NavigationStack {
-                if let item = selectedItem {
-                    if item.type == .comment {
-                        SavedCommentDetail(item: item, previewThreads: previewThreads)
-                    } else {
-                        StoryDetail(
-                            item: item,
-                            initialComments: previewComments,
-                            previewThreads: previewThreads,
-                            loadsAutomatically: loadsAutomatically
-                        )
-                    }
-                } else {
-                    ContentUnavailableView("Select a story", systemImage: "newspaper")
-                }
-            }
-            .id(selectedItem?.id)
         }
 
         @MainActor

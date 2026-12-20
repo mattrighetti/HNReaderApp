@@ -62,8 +62,67 @@ struct StorySearchView: View {
             .labelsHidden()
             .padding()
 
-            results
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Group {
+                if !items.isEmpty || nextPage != nil {
+                    #if os(macOS)
+                        List(selection: $selectedItem) {
+                            ForEach(StoryRow.ranked(items)) { row in
+                                StoryRowView(
+                                    row: row, isSelected: selectedItem?.id == row.id, isCompact: true
+                                )
+                                .tag(row.item)
+                            }
+
+                            if let nextPage {
+                                VStack(spacing: 8) {
+                                    if phase == .loading {
+                                        ProgressView("Loading more stories…")
+                                    } else if phase == .failed {
+                                        Button("Retry Loading More") {
+                                            requestPage(nextPage, for: criteria)
+                                        }
+                                        .buttonStyle(.borderless)
+                                    } else {
+                                        Text("More stories")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .listRowSeparator(.hidden)
+                                .task { [criteria] in
+                                    guard !Task.isCancelled, phase == .loaded else { return }
+                                    requestPage(nextPage, for: criteria)
+                                }
+                                .id(nextPage)
+                            }
+                        }
+                        .listStyle(.inset)
+                    #else
+                        StoryList(rows: StoryRow.ranked(items), pagination: pagination) {
+                            selectedItem = $0
+                        }
+                    #endif
+                } else {
+                    switch phase {
+                    case .idle:
+                        ContentUnavailableView("Find stories by keyword", systemImage: "magnifyingglass")
+                    case .loading:
+                        ProgressView("Searching…")
+                    case .loaded:
+                        ContentUnavailableView.search(text: criteria.query)
+                    case .failed:
+                        ContentUnavailableView {
+                            Label("Couldn’t search Hacker News", systemImage: "wifi.exclamationmark")
+                        } actions: {
+                            Button("Try Again") {
+                                requestPage(0, for: criteria)
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Search")
         #if os(iOS)
@@ -96,39 +155,6 @@ struct StorySearchView: View {
         }
     }
 
-    @ViewBuilder
-    private var results: some View {
-        if !items.isEmpty || nextPage != nil {
-            #if os(macOS)
-                List(selection: $selectedItem) {
-                    resultRows
-                }
-                .listStyle(.inset)
-            #else
-                StoryList(rows: StoryRow.ranked(items), pagination: pagination) {
-                    selectedItem = $0
-                }
-            #endif
-        } else {
-            switch phase {
-            case .idle:
-                ContentUnavailableView("Find stories by keyword", systemImage: "magnifyingglass")
-            case .loading:
-                ProgressView("Searching…")
-            case .loaded:
-                ContentUnavailableView.search(text: criteria.query)
-            case .failed:
-                ContentUnavailableView {
-                    Label("Couldn’t search Hacker News", systemImage: "wifi.exclamationmark")
-                } actions: {
-                    Button("Try Again") {
-                        requestPage(0, for: criteria)
-                    }
-                }
-            }
-        }
-    }
-
     #if os(iOS)
         private var pagination: StoryList.Pagination? {
             guard let nextPage, let request else { return nil }
@@ -141,43 +167,6 @@ struct StorySearchView: View {
         }
     #endif
 
-    #if os(macOS)
-        @ViewBuilder
-        private var resultRows: some View {
-            ForEach(StoryRow.ranked(items)) { row in
-                StoryRowView(row: row, isSelected: selectedItem?.id == row.id, isCompact: true)
-                    .tag(row.item)
-            }
-
-            if let nextPage {
-                paginationFooter(for: nextPage)
-            }
-        }
-
-        private func paginationFooter(for page: Int) -> some View {
-            VStack(spacing: 8) {
-                if phase == .loading {
-                    ProgressView("Loading more stories…")
-                } else if phase == .failed {
-                    Button("Retry Loading More") {
-                        requestPage(page, for: criteria)
-                    }
-                    .buttonStyle(.borderless)
-                } else {
-                    Text("More stories")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .listRowSeparator(.hidden)
-            .task { [criteria] in
-                guard !Task.isCancelled, phase == .loaded else { return }
-                requestPage(page, for: criteria)
-            }
-            .id(page)
-        }
-    #endif
 
     private func requestPage(_ page: Int, for criteria: Criteria) {
         if page > 0 {

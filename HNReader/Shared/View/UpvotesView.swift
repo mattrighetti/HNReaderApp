@@ -49,44 +49,7 @@ struct UpvotesView: View {
     }
 
     var body: some View {
-        Group {
-            #if os(iOS)
-                VStack(spacing: 16) {
-                    picker.padding(.top, 20)
-
-                    if selection == .submissions, !selectedContent.items.isEmpty {
-                        StoryList(
-                            rows: StoryRow.ranked(selectedContent.items),
-                            status: isLoading ? .loading : nil,
-                            pagination: storyPagination,
-                            onRefresh: loadsAutomatically ? { startLoad(reset: true) } : nil,
-                            onSelect: { selectedStory = $0 }
-                        )
-                    } else {
-                        scrollContent
-                    }
-                }
-                .navigationBarTitleDisplayMode(.inline)
-                .navigationDestination(item: $selectedStory) { story in
-                    StoryListDestination(item: story, loadsAutomatically: loadsAutomatically)
-                }
-            #else
-                scrollContent
-            #endif
-        }
-        .frame(maxWidth: 680)
-        .frame(maxWidth: .infinity)
-        .background(PlatformColors.textBackground)
-        .navigationTitle("Upvotes")
-        .task(id: selection) {
-            guard loadsAutomatically, selectedContent.items.isEmpty else { return }
-            await load()
-        }
-        .onDisappear { loadTask?.cancel() }
-    }
-
-    private var picker: some View {
-        Picker("Upvote type", selection: $selection) {
+        let picker = Picker("Upvote type", selection: $selection) {
             ForEach(HNUpvoteKind.allCases) { kind in
                 Text(kind.title).tag(kind)
             }
@@ -94,21 +57,8 @@ struct UpvotesView: View {
         .pickerStyle(.segmented)
         .disabled(isLoading)
         .padding(.horizontal, 20)
-    }
 
-    #if os(iOS)
-        private var storyPagination: StoryList.Pagination? {
-            guard selectedContent.nextPage != nil else { return nil }
-            return .init(
-                trigger: .manual, isLoading: isLoading,
-                errorMessage: selectedContent.errorMessage,
-                loadMore: { startLoad() }
-            )
-        }
-    #endif
-
-    private var scrollContent: some View {
-        ScrollView {
+        let scrollContent = ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 #if os(macOS)
                     picker.padding(.top, 20)
@@ -154,7 +104,32 @@ struct UpvotesView: View {
                     }
                 #endif
 
-                footer
+                if let errorMessage = selectedContent.errorMessage {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        Button("Try Again") {
+                            startLoad()
+                        }
+                        .buttonStyle(.plain)
+                        .font(.subheadline.weight(.medium))
+                    }
+                    .padding(.vertical, 12)
+                } else if isLoading && !selectedContent.items.isEmpty {
+                    ProgressView("Loading more…")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                } else if !isLoading && selectedContent.nextPage != nil {
+                    Button("Load More") {
+                        startLoad()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.subheadline.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                }
             }
             .padding(.bottom, 20)
             .frame(maxWidth: .infinity)
@@ -162,37 +137,53 @@ struct UpvotesView: View {
         .refreshable {
             if loadsAutomatically { await load(reset: true) }
         }
-    }
 
-    @ViewBuilder
-    private var footer: some View {
-        if let errorMessage = selectedContent.errorMessage {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        Group {
+            #if os(iOS)
+                VStack(spacing: 16) {
+                    picker.padding(.top, 20)
 
-                Button("Try Again") {
-                    startLoad()
+                    if selection == .submissions, !selectedContent.items.isEmpty {
+                        StoryList(
+                            rows: StoryRow.ranked(selectedContent.items),
+                            status: isLoading ? .loading : nil,
+                            pagination: storyPagination,
+                            onRefresh: loadsAutomatically ? { startLoad(reset: true) } : nil,
+                            onSelect: { selectedStory = $0 }
+                        )
+                    } else {
+                        scrollContent
+                    }
                 }
-                .buttonStyle(.plain)
-                .font(.subheadline.weight(.medium))
-            }
-            .padding(.vertical, 12)
-        } else if isLoading && !selectedContent.items.isEmpty {
-            ProgressView("Loading more…")
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-        } else if !isLoading && selectedContent.nextPage != nil {
-            Button("Load More") {
-                startLoad()
-            }
-            .buttonStyle(.plain)
-            .font(.subheadline.weight(.medium))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(item: $selectedStory) { story in
+                    StoryListDestination(item: story, loadsAutomatically: loadsAutomatically)
+                }
+            #else
+                scrollContent
+            #endif
         }
+        .frame(maxWidth: 680)
+        .frame(maxWidth: .infinity)
+        .background(PlatformColors.textBackground)
+        .navigationTitle("Upvotes")
+        .task(id: selection) {
+            guard loadsAutomatically, selectedContent.items.isEmpty else { return }
+            await load()
+        }
+        .onDisappear { loadTask?.cancel() }
     }
+
+    #if os(iOS)
+        private var storyPagination: StoryList.Pagination? {
+            guard selectedContent.nextPage != nil else { return nil }
+            return .init(
+                trigger: .manual, isLoading: isLoading,
+                errorMessage: selectedContent.errorMessage,
+                loadMore: { startLoad() }
+            )
+        }
+    #endif
 
     private func startLoad(reset: Bool = false) {
         guard !isLoading else { return }

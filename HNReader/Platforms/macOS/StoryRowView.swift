@@ -104,11 +104,13 @@ struct StoryRowView: View {
 
             HStack(spacing: 14) {
                 if item.type != .comment {
-                    metadataValue("\(item.score ?? 0)", systemImage: "arrow.up")
+                    StoryMetadataValue(
+                        value: "\(item.score ?? 0)", systemImage: "arrow.up", isCompact: isCompact,
+                        isSelected: isSelected)
                 }
-                metadataValue(
-                    "\(item.type == .comment ? item.kids?.count ?? 0 : item.descendants ?? 0)",
-                    systemImage: "bubble.left"
+                StoryMetadataValue(
+                    value: "\(item.type == .comment ? item.kids?.count ?? 0 : item.descendants ?? 0)",
+                    systemImage: "bubble.left", isCompact: isCompact, isSelected: isSelected
                 )
             }
             .font(.system(size: detailSize))
@@ -126,8 +128,15 @@ struct StoryRowView: View {
         .frame(minHeight: Self.minimumHeight)
         .contextMenu { StoryRowMenu(item: item) }
     }
+}
 
-    private func metadataValue(_ value: String, systemImage: String) -> some View {
+private struct StoryMetadataValue: View {
+    let value: String
+    let systemImage: String
+    let isCompact: Bool
+    let isSelected: Bool
+
+    var body: some View {
         HStack(spacing: 3) {
             Image(systemName: systemImage)
                 .font(.system(size: isCompact ? 10 : 12, weight: .semibold))

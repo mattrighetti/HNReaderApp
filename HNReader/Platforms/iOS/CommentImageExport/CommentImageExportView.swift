@@ -23,10 +23,40 @@ struct CommentImageExportView: View {
         NavigationStack {
             Form {
                 Section {
-                    preview
-                        .frame(maxWidth: 540)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
+                    Group {
+                        if let failure {
+                            ContentUnavailableView {
+                                Label("Image Unavailable", systemImage: "photo")
+                            } description: {
+                                Text(failure.localizedDescription)
+                            } actions: {
+                                if failure == .encoding || failure == .articleTitleUnavailable {
+                                    Button("Try Again") { retry += 1 }
+                                }
+                            }
+                        } else if let output {
+                            Image(uiImage: output.image)
+                                .resizable()
+                                .scaledToFit()
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay {
+                                    if renderedStyle != style {
+                                        ProgressView()
+                                            .accessibilityLabel(loadingLabel)
+                                            .padding(12)
+                                            .background(.regularMaterial, in: Circle())
+                                    }
+                                }
+                                .accessibilityLabel(previewAccessibilityLabel)
+                                .accessibilityIdentifier("comment.image.preview")
+                        } else {
+                            ProgressView(loadingLabel)
+                                .frame(maxWidth: .infinity, minHeight: 240)
+                        }
+                    }
+                    .frame(maxWidth: 540)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 }
 
                 Section("Appearance") {
@@ -65,44 +95,16 @@ struct CommentImageExportView: View {
             .sheet(item: $shareFile) { file in
                 CommentImageShareSheet(file: file)
             }
-            .alert("Unable to Share Image", isPresented: Binding(
-                get: { shareError != nil }, set: { if !$0 { shareError = nil } }
-            )) {
+            .alert(
+                "Unable to Share Image",
+                isPresented: Binding(
+                    get: { shareError != nil }, set: { if !$0 { shareError = nil } }
+                )
+            ) {
                 Button("OK", role: .cancel) { shareError = nil }
-            } message: { Text(shareError ?? "") }
-        }
-    }
-
-    @ViewBuilder
-    private var preview: some View {
-        if let failure {
-            ContentUnavailableView {
-                Label("Image Unavailable", systemImage: "photo")
-            } description: {
-                Text(failure.localizedDescription)
-            } actions: {
-                if failure == .encoding || failure == .articleTitleUnavailable {
-                    Button("Try Again") { retry += 1 }
-                }
+            } message: {
+                Text(shareError ?? "")
             }
-        } else if let output {
-            Image(uiImage: output.image)
-                .resizable()
-                .scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay {
-                    if renderedStyle != style {
-                        ProgressView()
-                            .accessibilityLabel(loadingLabel)
-                            .padding(12)
-                            .background(.regularMaterial, in: Circle())
-                    }
-                }
-                .accessibilityLabel(previewAccessibilityLabel)
-                .accessibilityIdentifier("comment.image.preview")
-        } else {
-            ProgressView(loadingLabel)
-                .frame(maxWidth: .infinity, minHeight: 240)
         }
     }
 
@@ -274,7 +276,23 @@ private struct CommentImageCardMock: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                        commentBlock(block)
+                        switch block {
+                        case .paragraph(let text):
+                            Text(LocalizedStringKey(text))
+                                .tint(ink)
+                        case .quote(let text):
+                            Text(text)
+                                .padding(.leading, 12)
+                                .overlay(alignment: .leading) {
+                                    RoundedRectangle(cornerRadius: 1.5)
+                                        .fill(ink.opacity(0.7))
+                                        .frame(width: 3)
+                                        .padding(.vertical, 1)
+                                }
+                        case .code(let text):
+                            Text(text)
+                                .font(.system(size: 14, design: .monospaced))
+                        }
                     }
                 }
                 .font(.system(size: 16))
@@ -299,27 +317,6 @@ private struct CommentImageCardMock: View {
         .foregroundStyle(ink)
         .background(Color(uiColor: style.palette.background))
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder
-    private func commentBlock(_ block: Block) -> some View {
-        switch block {
-        case .paragraph(let text):
-            Text(LocalizedStringKey(text))
-                .tint(ink)
-        case .quote(let text):
-            Text(text)
-                .padding(.leading, 12)
-                .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 1.5)
-                        .fill(ink.opacity(0.7))
-                        .frame(width: 3)
-                        .padding(.vertical, 1)
-                }
-        case .code(let text):
-            Text(text)
-                .font(.system(size: 14, design: .monospaced))
-        }
     }
 
     static let sampleComment: [Block] = [

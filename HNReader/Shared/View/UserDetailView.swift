@@ -44,7 +44,121 @@ struct UserDetailView: View {
             ScrollView(.vertical) {
                 VStack {
                     if let user = user {
-                        profile(user)
+                        VStack(alignment: .leading, spacing: 26) {
+                            // Profile header
+                            VStack(spacing: 12) {
+                                UserAvatar(username: user.id, size: 52, isProminent: true)
+
+                                VStack(spacing: 4) {
+                                    Text(user.id)
+                                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                                        .textSelection(.enabled)
+
+                                    Text(
+                                        "Member since \(joinedDate(user.created)) · \(membershipAge(user.created))"
+                                    )
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                }
+
+                                HStack(spacing: 0) {
+                                    ProfileStatistic(
+                                        value: user.karma.formatted(), label: "Karma",
+                                        icon: "arrowtriangle.up.fill")
+
+                                    Divider()
+                                        .frame(height: 26)
+
+                                    ProfileStatistic(
+                                        value: (user.submitted?.count ?? 0).formatted(), label: "Submissions")
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .solidCard(cornerRadius: 26)
+                            }
+                            .frame(maxWidth: .infinity)
+
+                            if let about = user.about, !about.isEmpty {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text("About".uppercased())
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                        .tracking(0.8)
+
+                                    #if os(macOS)
+                                        HTMLText(text: about)
+                                    #else
+                                        HTMLText(text: about, fontSize: 17, lineSpacing: 6)
+                                    #endif
+                                }
+                            }
+
+                            // Profile links
+                            VStack(spacing: 0) {
+                                if showsUpvotes {
+                                    NavigationLink {
+                                        UpvotesView(
+                                            username: user.id,
+                                            loadsAutomatically: loadsAutomatically
+                                        )
+                                    } label: {
+                                        ProfileOptionLabel(title: "Upvotes", systemImage: "arrow.up.circle")
+                                    }
+
+                                    Divider()
+                                        .padding(.leading, 44)
+                                }
+
+                                NavigationLink {
+                                    UserCommentsView(
+                                        username: user.id,
+                                        submitted: user.submitted ?? [],
+                                        initialComments: initialComments,
+                                        previewThreads: previewThreads,
+                                        loadsAutomatically: loadsAutomatically
+                                    )
+                                } label: {
+                                    ProfileOptionLabel(
+                                        title: "Comments", systemImage: "bubble.left.and.bubble.right")
+                                }
+
+                                Divider()
+                                    .padding(.leading, 44)
+
+                                Link(destination: userURL(path: "submitted")) {
+                                    ProfileOptionLabel(
+                                        title: "Submissions", systemImage: "doc.text", isExternal: true)
+                                }
+
+                                Divider()
+                                    .padding(.leading, 44)
+
+                                Link(destination: userURL(path: "favorites")) {
+                                    ProfileOptionLabel(
+                                        title: "Favorites", systemImage: "star", isExternal: true)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.primary)
+                            .solidCard(cornerRadius: 22)
+
+                            HStack {
+                                Link(destination: profileURL) {
+                                    HStack(spacing: 10) {
+                                        Text("Open on Hacker News")
+                                        Image(systemName: "arrow.up.right")
+                                    }
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity)
+                                    .foregroundStyle(.white)
+                                    .frame(height: 58)
+                                    .background(Color(white: 0.20), in: Capsule())
+                                }
+                            }
+                            .padding(.bottom, 8)
+                            .clickableCursor()
+                            .help("Open profile on Hacker News")
+                        }
                     } else if isLoading || errorMessage == nil {
                         ProgressView("Loading profile…")
                             .frame(maxWidth: .infinity, minHeight: 240)
@@ -69,7 +183,7 @@ struct UserDetailView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background { profileBackground.ignoresSafeArea() }
+        .background { PlatformColors.textBackground.ignoresSafeArea() }
         .navigationTitle("Profile")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -100,10 +214,6 @@ struct UserDetailView: View {
         }
     }
 
-    private var profileBackground: some View {
-        PlatformColors.textBackground
-    }
-
     @MainActor
     private func loadUser(forceRefresh: Bool = false) async {
         guard !Task.isCancelled else { return }
@@ -128,128 +238,30 @@ struct UserDetailView: View {
         }
     }
 
-    private func profile(_ user: User) -> some View {
-        VStack(alignment: .leading, spacing: 26) {
-            profileHeader(user)
-
-            if let about = user.about, !about.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    sectionTitle("About")
-
-                    #if os(macOS)
-                        HTMLText(text: about)
-                    #else
-                        HTMLText(text: about, fontSize: 17, lineSpacing: 6)
-                    #endif
-                }
-            }
-
-            profileOptions(user)
-
-            profileCTA
-        }
+    private func joinedDate(_ timestamp: Int) -> String {
+        Date(timeIntervalSince1970: TimeInterval(timestamp))
+            .formatted(.dateTime.month(.abbreviated).year())
     }
 
-    private var profileCTA: some View {
-        HStack {
-            Link(destination: profileURL) {
-                HStack(spacing: 10) {
-                    Text("Open on Hacker News")
-                    Image(systemName: "arrow.up.right")
-                }
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(.white)
-                    .frame(height: 58)
-                    .background(Color(white: 0.20), in: Capsule())
-            }
-        }
-        .padding(.bottom, 8)
-        .clickableCursor()
-        .help("Open profile on Hacker News")
+    private func membershipAge(_ timestamp: Int) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(timestamp))
+        let years = Calendar.current.dateComponents([.year], from: date, to: .now).year ?? 0
+        return years == 1 ? "1 year" : "\(years) years"
     }
 
-    private func profileHeader(_ user: User) -> some View {
-        VStack(spacing: 12) {
-            UserAvatar(username: user.id, size: 52, isProminent: true)
-
-            VStack(spacing: 4) {
-                Text(user.id)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .textSelection(.enabled)
-
-                Text("Member since \(joinedDate(user.created)) · \(membershipAge(user.created))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 0) {
-                statistic(value: user.karma.formatted(), label: "Karma", icon: "arrowtriangle.up.fill")
-
-                Divider()
-                    .frame(height: 26)
-
-                statistic(value: (user.submitted?.count ?? 0).formatted(), label: "Submissions")
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .solidCard(cornerRadius: 26)
-        }
-        .frame(maxWidth: .infinity)
+    private func userURL(path: String) -> URL {
+        var components = URLComponents(string: "https://news.ycombinator.com/\(path)")!
+        components.queryItems = [URLQueryItem(name: "id", value: username)]
+        return components.url!
     }
+}
 
-    private func profileOptions(_ user: User) -> some View {
-        VStack(spacing: 0) {
-            if showsUpvotes {
-                NavigationLink {
-                    UpvotesView(
-                        username: user.id,
-                        loadsAutomatically: loadsAutomatically
-                    )
-                } label: {
-                    profileOptionLabel("Upvotes", systemImage: "arrow.up.circle")
-                }
+private struct ProfileOptionLabel: View {
+    let title: String
+    let systemImage: String
+    var isExternal = false
 
-                Divider()
-                    .padding(.leading, 44)
-            }
-
-            NavigationLink {
-                UserCommentsView(
-                    username: user.id,
-                    submitted: user.submitted ?? [],
-                    initialComments: initialComments,
-                    previewThreads: previewThreads,
-                    loadsAutomatically: loadsAutomatically
-                )
-            } label: {
-                profileOptionLabel("Comments", systemImage: "bubble.left.and.bubble.right")
-            }
-
-            Divider()
-                .padding(.leading, 44)
-
-            Link(destination: userURL(path: "submitted")) {
-                profileOptionLabel("Submissions", systemImage: "doc.text", isExternal: true)
-            }
-
-            Divider()
-                .padding(.leading, 44)
-
-            Link(destination: userURL(path: "favorites")) {
-                profileOptionLabel("Favorites", systemImage: "star", isExternal: true)
-            }
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.primary)
-        .solidCard(cornerRadius: 22)
-    }
-
-    private func profileOptionLabel(
-        _ title: String,
-        systemImage: String,
-        isExternal: Bool = false
-    ) -> some View {
+    var body: some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .foregroundStyle(.secondary)
@@ -269,8 +281,14 @@ struct UserDetailView: View {
         .frame(minHeight: 48)
         .contentShape(Rectangle())
     }
+}
 
-    private func statistic(value: String, label: String, icon: String? = nil) -> some View {
+private struct ProfileStatistic: View {
+    let value: String
+    let label: String
+    var icon: String? = nil
+
+    var body: some View {
         VStack(spacing: 2) {
             HStack(spacing: 7) {
                 if let icon {
@@ -289,30 +307,6 @@ struct UserDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-    }
-
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .tracking(0.8)
-    }
-
-    private func joinedDate(_ timestamp: Int) -> String {
-        Date(timeIntervalSince1970: TimeInterval(timestamp))
-            .formatted(.dateTime.month(.abbreviated).year())
-    }
-
-    private func membershipAge(_ timestamp: Int) -> String {
-        let date = Date(timeIntervalSince1970: TimeInterval(timestamp))
-        let years = Calendar.current.dateComponents([.year], from: date, to: .now).year ?? 0
-        return years == 1 ? "1 year" : "\(years) years"
-    }
-
-    private func userURL(path: String) -> URL {
-        var components = URLComponents(string: "https://news.ycombinator.com/\(path)")!
-        components.queryItems = [URLQueryItem(name: "id", value: username)]
-        return components.url!
     }
 }
 

@@ -55,36 +55,76 @@ struct StoryFeedView: View {
 
     var body: some View {
         NavigationStack {
-            storyList
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(.visible, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        if isSaved {
-                            Text("Saved")
-                                .font(.headline)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .accessibilityAddTraits(.isHeader)
-                        } else {
-                            storyPicker
-                        }
-                    }
-                    .sharedBackgroundVisibility(.hidden)
+            StoryList(
+                rows: visibleRows,
+                status: listStatus,
+                pagination: pagination,
+                onRefresh: loadsAutomatically && !isSaved ? { startRefresh() } : nil,
+                onSelect: selectItem
+            )
+            .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
+            .frame(maxWidth: .infinity)
+            .background(Color(.systemBackground).ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if isSaved {
+                        Text("Saved")
+                            .font(.headline)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .accessibilityAddTraits(.isHeader)
+                    } else {
+                        Menu {
+                            Picker("Feed", selection: $selection) {
+                                ForEach(AppState.SidebarSelection.allCases.filter { $0.category != nil }) {
+                                    feed in
+                                    Label(feed.rawValue, systemImage: feed.iconName).tag(feed)
+                                }
+                            }
 
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Settings", systemImage: "gearshape") {
-                            showsSettings = true
+                            Divider()
+
+                            Toggle("Unread only", isOn: $unreadOnly)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: selection.iconName)
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundStyle(Color(hue: 0.06, saturation: 0.88, brightness: 0.78))
+
+                                Text(selection.rawValue)
+                                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(minHeight: 44)
+                            .fixedSize(horizontal: true, vertical: false)
                         }
-                        .labelStyle(.iconOnly)
+                        .accessibilityLabel("Choose story feed and filters")
                         .tint(.primary)
                     }
                 }
-                .navigationDestination(item: $selectedItem) { item in
-                    StoryListDestination(
-                        item: item, initialComments: previewComments,
-                        previewThreads: previewThreads, loadsAutomatically: loadsAutomatically
-                    )
+                .sharedBackgroundVisibility(.hidden)
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape") {
+                        showsSettings = true
+                    }
+                    .labelStyle(.iconOnly)
+                    .tint(.primary)
                 }
+            }
+            .navigationDestination(item: $selectedItem) { item in
+                StoryListDestination(
+                    item: item, initialComments: previewComments,
+                    previewThreads: previewThreads, loadsAutomatically: loadsAutomatically
+                )
+            }
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
@@ -117,53 +157,6 @@ struct StoryFeedView: View {
             guard let storyLink else { return }
             await openStory(from: storyLink)
         }
-    }
-
-    private var storyList: some View {
-        StoryList(
-            rows: visibleRows,
-            status: listStatus,
-            pagination: pagination,
-            onRefresh: loadsAutomatically && !isSaved ? { startRefresh() } : nil,
-            onSelect: selectItem
-        )
-        .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
-        .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground).ignoresSafeArea())
-    }
-
-    private var storyPicker: some View {
-        Menu {
-            Picker("Feed", selection: $selection) {
-                ForEach(AppState.SidebarSelection.allCases.filter { $0.category != nil }) { feed in
-                    Label(feed.rawValue, systemImage: feed.iconName).tag(feed)
-                }
-            }
-
-            Divider()
-
-            Toggle("Unread only", isOn: $unreadOnly)
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: selection.iconName)
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color(hue: 0.06, saturation: 0.88, brightness: 0.78))
-
-                Text(selection.rawValue)
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(minHeight: 44)
-            .fixedSize(horizontal: true, vertical: false)
-        }
-        .accessibilityLabel("Choose story feed and filters")
-        .tint(.primary)
     }
 
     private var listStatus: StoryList.Status {

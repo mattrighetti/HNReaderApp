@@ -59,9 +59,180 @@ struct HNAccountView: View {
                 ProgressView("Checking your Hacker News account…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let account {
-                authenticatedContent(account)
+                UserDetailView(
+                    username: account.username,
+                    user: previewUser,
+                    loadsAutomatically: loadsAutomatically,
+                    showsMacDismissButton: false,
+                    showsUpvotes: true
+                )
             } else {
-                signInForm
+                GeometryReader { geometry in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 28) {
+                            VStack(alignment: .leading, spacing: 24) {
+                                HStack(spacing: 12) {
+                                    Image("IconPreviewOrange")
+                                        .resizable()
+                                        .frame(width: 44, height: 44)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .accessibilityHidden(true)
+
+                                    Text("HNReader")
+                                        .font(.system(.headline, design: .rounded, weight: .bold))
+
+                                    Spacer(minLength: 8)
+
+                                    Text("ACCOUNT")
+                                        .font(.system(.caption2, design: .monospaced, weight: .medium))
+                                        .tracking(1.5)
+                                        .foregroundStyle(.secondary)
+                                }
+
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text("Welcome back.")
+                                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                                        .accessibilityAddTraits(.isHeader)
+
+                                    Text(
+                                        "Your profile, conversations, and upvotes.\nRight where you left them."
+                                    )
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .lineSpacing(3)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            VStack(alignment: .leading, spacing: 22) {
+                                VStack(spacing: 18) {
+                                    AccountField(
+                                        title: "Username", systemImage: "person",
+                                        isFocused: focusedField == .username
+                                    ) {
+                                        TextField(
+                                            "Username",
+                                            text: $username,
+                                            prompt: Text("Your username").foregroundStyle(Color.secondary)
+                                        )
+                                        .textContentType(.username)
+                                        .autocorrectionDisabled()
+                                        #if os(iOS)
+                                            .textInputAutocapitalization(.never)
+                                        #endif
+                                        .focused($focusedField, equals: .username)
+                                        .submitLabel(.next)
+                                        .onSubmit { focusedField = .password }
+                                        .accessibilityLabel("Username")
+                                    }
+
+                                    AccountField(
+                                        title: "Password", systemImage: "lock",
+                                        isFocused: focusedField == .password
+                                    ) {
+                                        SecureField(
+                                            "Password",
+                                            text: $password,
+                                            prompt: Text("Your password").foregroundStyle(Color.secondary)
+                                        )
+                                        .textContentType(.password)
+                                        .focused($focusedField, equals: .password)
+                                        .submitLabel(.go)
+                                        .onSubmit(submit)
+                                        .accessibilityLabel("Password")
+                                    }
+                                }
+
+                                if let errorMessage {
+                                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                                        .font(.callout)
+                                        .foregroundStyle(.red)
+                                        .padding(12)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .background(
+                                            Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                                }
+
+                                Button(action: submit) {
+                                    HStack(spacing: 10) {
+                                        if isSigningIn {
+                                            ProgressView()
+                                                .controlSize(.small)
+                                                .tint(.black)
+                                                .colorMultiply(.black)
+                                        }
+
+                                        Text(isSigningIn ? "Signing In…" : "Sign In")
+                                            .font(.headline.weight(.semibold))
+
+                                        if !isSigningIn {
+                                            Image(systemName: "arrow.right")
+                                                .font(.subheadline.weight(.semibold))
+                                                .accessibilityHidden(true)
+                                        }
+                                    }
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 16)
+                                    .frame(maxWidth: .infinity, minHeight: 52)
+                                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                }
+                                .buttonStyle(SignInButtonStyle(isSigningIn: isSigningIn))
+                                .disabled(!canSubmit)
+
+                                Divider()
+
+                                HStack(alignment: .top, spacing: 10) {
+                                    Image(systemName: "lock.shield")
+                                        .font(.body)
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityHidden(true)
+
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("Your password stays private")
+                                            .font(.caption.weight(.semibold))
+
+                                        Text(
+                                            "Sent directly to Hacker News over HTTPS. Never stored by HNReader."
+                                        )
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                            .padding(22)
+                            .background(
+                                colorScheme == .dark
+                                    ? PlatformColors.controlBackground : PlatformColors.textBackground,
+                                in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            )
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1)
+                            }
+                            .shadow(
+                                color: .black.opacity(colorScheme == .dark ? 0.16 : 0.05), radius: 24, y: 10)
+                        }
+                        .frame(maxWidth: 420)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 36)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: geometry.size.height)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .scrollIndicators(.hidden)
+                }
+                .background {
+                    ZStack {
+                        PlatformColors.textBackground
+
+                        LinearGradient(
+                            colors: [Color.orange.opacity(0.09), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    }
+                    .ignoresSafeArea()
+                }
             }
         }
         .background(PlatformColors.textBackground)
@@ -113,221 +284,6 @@ struct HNAccountView: View {
         }
     }
 
-    private var signInForm: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    signInHeader
-                    credentialsCard
-                }
-                .frame(maxWidth: 420)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 36)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: geometry.size.height)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .scrollIndicators(.hidden)
-        }
-        .background {
-            ZStack {
-                PlatformColors.textBackground
-
-                LinearGradient(
-                    colors: [Color.orange.opacity(0.09), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-            .ignoresSafeArea()
-        }
-    }
-
-    private var signInHeader: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack(spacing: 12) {
-                Image("IconPreviewOrange")
-                    .resizable()
-                    .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .accessibilityHidden(true)
-
-                Text("HNReader")
-                    .font(.system(.headline, design: .rounded, weight: .bold))
-
-                Spacer(minLength: 8)
-
-                Text("ACCOUNT")
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .tracking(1.5)
-                    .foregroundStyle(.secondary)
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Welcome back.")
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
-
-                Text("Your profile, conversations, and upvotes.\nRight where you left them.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var credentialsCard: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(spacing: 18) {
-                accountField("Username", systemImage: "person", field: .username) {
-                    TextField(
-                        "Username",
-                        text: $username,
-                        prompt: Text("Your username").foregroundStyle(Color.secondary)
-                    )
-                        .textContentType(.username)
-                        .autocorrectionDisabled()
-                        #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                        #endif
-                        .focused($focusedField, equals: .username)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .password }
-                        .accessibilityLabel("Username")
-                }
-
-                accountField("Password", systemImage: "lock", field: .password) {
-                    SecureField(
-                        "Password",
-                        text: $password,
-                        prompt: Text("Your password").foregroundStyle(Color.secondary)
-                    )
-                        .textContentType(.password)
-                        .focused($focusedField, equals: .password)
-                        .submitLabel(.go)
-                        .onSubmit(submit)
-                        .accessibilityLabel("Password")
-                }
-            }
-
-            if let errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-            }
-
-            Button(action: submit) {
-                HStack(spacing: 10) {
-                    if isSigningIn {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(.black)
-                            .colorMultiply(.black)
-                    }
-
-                    Text(isSigningIn ? "Signing In…" : "Sign In")
-                        .font(.headline.weight(.semibold))
-
-                    if !isSigningIn {
-                        Image(systemName: "arrow.right")
-                            .font(.subheadline.weight(.semibold))
-                            .accessibilityHidden(true)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 16)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
-            .buttonStyle(SignInButtonStyle(isSigningIn: isSigningIn))
-            .disabled(!canSubmit)
-
-            Divider()
-
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "lock.shield")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Your password stays private")
-                        .font(.caption.weight(.semibold))
-
-                    Text("Sent directly to Hacker News over HTTPS. Never stored by HNReader.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .padding(22)
-        .background(
-            colorScheme == .dark ? PlatformColors.controlBackground : PlatformColors.textBackground,
-            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(colorScheme == .dark ? 0.16 : 0.05), radius: 24, y: 10)
-    }
-
-    private func accountField<Content: View>(
-        _ title: String,
-        systemImage: String,
-        field: Field,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline.weight(.medium))
-                .accessibilityHidden(true)
-
-            HStack(spacing: 10) {
-                Image(systemName: systemImage)
-                    .font(.body)
-                    .foregroundStyle(focusedField == field ? Color.orange : Color.secondary)
-                    .frame(width: 18)
-                    .accessibilityHidden(true)
-
-                content()
-                    .font(.body)
-                    .textFieldStyle(.plain)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-            .frame(minHeight: 52)
-            .background(
-                colorScheme == .dark
-                    ? PlatformColors.textBackground.opacity(0.6)
-                    : PlatformColors.controlBackground.opacity(0.65),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        focusedField == field ? Color.orange : PlatformColors.separator.opacity(0.4),
-                        lineWidth: focusedField == field ? 1.5 : 1
-                    )
-            }
-        }
-    }
-
-    private func authenticatedContent(_ account: HNAuthenticatedAccount) -> some View {
-        UserDetailView(
-            username: account.username,
-            user: previewUser,
-            loadsAutomatically: loadsAutomatically,
-            showsMacDismissButton: false,
-            showsUpvotes: true
-        )
-    }
-
     private var canSubmit: Bool {
         !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !password.isEmpty
@@ -376,6 +332,50 @@ struct HNAccountView: View {
         password = ""
         errorMessage = nil
         account = nil
+    }
+}
+
+private struct AccountField<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let title: String
+    let systemImage: String
+    let isFocused: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .accessibilityHidden(true)
+
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .font(.body)
+                    .foregroundStyle(isFocused ? Color.orange : Color.secondary)
+                    .frame(width: 18)
+                    .accessibilityHidden(true)
+
+                content
+                    .font(.body)
+                    .textFieldStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+            .frame(minHeight: 52)
+            .background(
+                colorScheme == .dark
+                    ? PlatformColors.textBackground.opacity(0.6)
+                    : PlatformColors.controlBackground.opacity(0.65),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        isFocused ? Color.orange : PlatformColors.separator.opacity(0.4),
+                        lineWidth: isFocused ? 1.5 : 1
+                    )
+            }
+        }
     }
 }
 
