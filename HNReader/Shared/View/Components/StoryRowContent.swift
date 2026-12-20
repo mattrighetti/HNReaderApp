@@ -1,4 +1,3 @@
-import CoreText
 import SwiftUI
 
 struct StoryRowConfiguration: Equatable {
@@ -31,23 +30,6 @@ struct StoryRowContent: View {
         isSelected ? .white.opacity(0.8) : .secondary
     }
 
-    // Load the bundled face once and set its OpenType weight axis ("wght").
-    private static let titleDescriptor: CTFontDescriptor? = {
-        guard let url = Bundle.main.url(forResource: "SpaceGrotesk", withExtension: "ttf"),
-            let faces = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
-            let face = faces.first
-        else { return nil }
-        return CTFontDescriptorCreateCopyWithVariation(face, 0x77676874 as NSNumber, 550)
-    }()
-
-    private var titleFont: Font {
-        let size = isCompact ? 15 : titleSize
-        guard let descriptor = Self.titleDescriptor else {
-            return .system(size: size, weight: .medium)
-        }
-        return Font(CTFontCreateWithFontDescriptor(descriptor, size, nil))
-    }
-
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if configuration.showsRank {
@@ -60,6 +42,7 @@ struct StoryRowContent: View {
             VStack(alignment: .leading, spacing: isCompact ? 5 : 6) {
                 HStack(spacing: 7) {
                     Text(item.urlHost ?? "news.ycombinator.com")
+                        .foregroundStyle(isSelected ? secondaryColor : Color.accentColor)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
@@ -73,10 +56,9 @@ struct StoryRowContent: View {
                     }
                 }
                 .font(.system(size: headerSize, design: .monospaced))
-                .foregroundStyle(secondaryColor)
 
                 Text(item.title ?? "Untitled story")
-                    .font(titleFont)
+                    .font(.storyTitle(size: isCompact ? 15 : titleSize))
                     .foregroundStyle(titleColor)
                     .lineSpacing(1)
                     .lineLimit(3)

@@ -13,25 +13,12 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-    @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @State private var selectedName = UIApplication.shared.alternateIconName
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    NavigationLink {
-                        ArticleFontSettingsView()
-                    } label: {
-                        LabeledContent("Article font", value: appState.articleFont.name)
-                    }
-                } header: {
-                    Text("Article font")
-                } footer: {
-                    Text("Choose the typeface used for story titles and article text, with a live preview.")
-                }
-
                 Section {
                     NavigationLink {
                         AppIconSettingsView()
