@@ -4,6 +4,7 @@ struct StoryRowView: View {
     static let minimumHeight: CGFloat = 64
 
     let row: StoryRow
+    var configuration = StoryRowConfiguration.standard
     private var item: Item { row.item }
     var isSelected = false
     var isCompact = false
@@ -39,7 +40,7 @@ struct StoryRowView: View {
                         Image(systemName: "bubble.left")
                             .font(.system(size: isCompact ? 11 : 12, weight: .medium))
                             .accessibilityHidden(true)
-                    } else {
+                    } else if configuration.showsRank {
                         Text("\(row.rank).")
                             .font(.system(size: isCompact ? 11 : 13, weight: .medium).monospacedDigit())
                     }

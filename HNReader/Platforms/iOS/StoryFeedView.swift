@@ -57,6 +57,7 @@ struct StoryFeedView: View {
         NavigationStack {
             StoryList(
                 rows: visibleRows,
+                rowConfiguration: isSaved ? .saved : .standard,
                 status: listStatus,
                 pagination: pagination,
                 onRefresh: loadsAutomatically && !isSaved ? { startRefresh() } : nil,

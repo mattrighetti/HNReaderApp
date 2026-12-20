@@ -2,6 +2,7 @@ import SwiftUI
 
 struct StoryRowView: View {
     let row: StoryRow
+    var configuration = StoryRowConfiguration.standard
     @Environment(AppState.self) private var appState
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -41,9 +42,11 @@ struct StoryRowView: View {
             } else {
                 let isSaved = appState.isSaved(item)
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(row.rank)")
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(.secondary.opacity(0.82))
+                    if configuration.showsRank {
+                        Text("\(row.rank)")
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
+                            .foregroundStyle(.secondary.opacity(0.82))
+                    }
 
                     VStack(alignment: .leading) {
                         Text(item.urlHost ?? "news.ycombinator.com")
