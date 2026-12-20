@@ -99,26 +99,12 @@
 		C9E9BD032674D095001B4E19 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD022674D095001B4E19 /* User.swift */; };
 		CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */; };
 		CF4000000000000000000001 /* HNReaderTests/UITests/CommentImageExportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */; };
-		D10000000000000000000001 /* Charis-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000001 /* Charis-Regular.ttf */; };
-		D10000000000000000000002 /* Charis-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000002 /* Charis-Italic.ttf */; };
-		D10000000000000000000003 /* Charis-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000003 /* Charis-Bold.ttf */; };
-		D10000000000000000000004 /* Charis-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000004 /* Charis-BoldItalic.ttf */; };
-		D10000000000000000000005 /* Charis-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000001 /* Charis-Regular.ttf */; };
-		D10000000000000000000006 /* Charis-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000002 /* Charis-Italic.ttf */; };
-		D10000000000000000000007 /* Charis-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000003 /* Charis-Bold.ttf */; };
-		D10000000000000000000008 /* Charis-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000004 /* Charis-BoldItalic.ttf */; };
-		D10000000000000000000009 /* SourceSerif4.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000005 /* SourceSerif4.ttf */; };
-		D1000000000000000000000A /* Literata.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000006 /* Literata.ttf */; };
 		D10000000000000000000032 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
 		D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
-		D1000000000000000000000B /* NotoSerif.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000007 /* NotoSerif.ttf */; };
-		D1000000000000000000000C /* SourceSerif4.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000005 /* SourceSerif4.ttf */; };
-		D1000000000000000000000D /* Literata.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000006 /* Literata.ttf */; };
 		D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
 		D10000000000000000000021 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
-		D1000000000000000000000E /* NotoSerif.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000007 /* NotoSerif.ttf */; };
-		E10000000000000000000001 /* ArticleFontSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* ArticleFontSettingsView.swift */; };
-		E10000000000000000000002 /* ArticleFontSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* ArticleFontSettingsView.swift */; };
+		E10000000000000000000001 /* StoryTitleFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* StoryTitleFont.swift */; };
+		E10000000000000000000002 /* StoryTitleFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* StoryTitleFont.swift */; };
 		BAA400000000000000000001 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
 		BAA400000000000000000002 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
 		BAA500000000000000000001 /* StoryRowContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA500000000000000000003 /* StoryRowContent.swift */; };
@@ -209,16 +195,9 @@
 		CF3000000000000000000003 /* HNReaderiOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HNReaderiOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/CommentImageExportUITests.swift; sourceTree = SOURCE_ROOT; };
 		CF4000000000000000000003 /* HNReaderiOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HNReaderiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		D20000000000000000000001 /* Charis-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Charis-Regular.ttf"; sourceTree = "<group>"; };
-		D20000000000000000000002 /* Charis-Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Charis-Italic.ttf"; sourceTree = "<group>"; };
-		D20000000000000000000003 /* Charis-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Charis-Bold.ttf"; sourceTree = "<group>"; };
-		D20000000000000000000004 /* Charis-BoldItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Charis-BoldItalic.ttf"; sourceTree = "<group>"; };
-		D20000000000000000000005 /* SourceSerif4.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SourceSerif4.ttf; sourceTree = "<group>"; };
-		D20000000000000000000006 /* Literata.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Literata.ttf; sourceTree = "<group>"; };
 		D20000000000000000000022 /* SpaceGrotesk-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-OFL.txt"; sourceTree = "<group>"; };
 		D20000000000000000000021 /* SpaceGrotesk.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SpaceGrotesk.ttf; sourceTree = "<group>"; };
-		D20000000000000000000007 /* NotoSerif.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = NotoSerif.ttf; sourceTree = "<group>"; };
-		E20000000000000000000001 /* ArticleFontSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleFontSettingsView.swift; sourceTree = "<group>"; };
+		E20000000000000000000001 /* StoryTitleFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryTitleFont.swift; sourceTree = "<group>"; };
 		BAA400000000000000000003 /* UpvotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpvotesView.swift; sourceTree = "<group>"; };
 		BAA500000000000000000003 /* StoryRowContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRowContent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -307,15 +286,8 @@
 		5F96E4AB2AF70C2C00593AD6 /* fonts */ = {
 			isa = PBXGroup;
 			children = (
-				D20000000000000000000003 /* Charis-Bold.ttf */,
-				D20000000000000000000004 /* Charis-BoldItalic.ttf */,
-				D20000000000000000000002 /* Charis-Italic.ttf */,
-				D20000000000000000000001 /* Charis-Regular.ttf */,
-				D20000000000000000000005 /* SourceSerif4.ttf */,
-				D20000000000000000000006 /* Literata.ttf */,
 				D20000000000000000000022 /* SpaceGrotesk-OFL.txt */,
 				D20000000000000000000021 /* SpaceGrotesk.ttf */,
-				D20000000000000000000007 /* NotoSerif.ttf */,
 				5F109D5C2AF704F700AE6AF3 /* IBMPlexSerif-Bold.ttf */,
 				5F109D5B2AF704F700AE6AF3 /* IBMPlexSerif-Light.ttf */,
 				5F109D5D2AF704F700AE6AF3 /* IBMPlexSerif-Regular.ttf */,
@@ -368,6 +340,7 @@
 			children = (
 				AB7000000000000000000002 /* ClickableCursor.swift */,
 				BAA500000000000000000003 /* StoryRowContent.swift */,
+				E20000000000000000000001 /* StoryTitleFont.swift */,
 				AF4000000000000000000001 /* CommentTextRenderer.swift */,
 				AC1000000000000000000002 /* CommentTextView.swift */,
 				C93F99B9267580CE0046F870 /* HTMLText.swift */,
@@ -438,7 +411,6 @@
 		C9D093A726741BE1002CC786 /* View */ = {
 			isa = PBXGroup;
 			children = (
-				E20000000000000000000001 /* ArticleFontSettingsView.swift */,
 				BAA200000000000000000003 /* HNAccountView.swift */,
 				BAA400000000000000000003 /* UpvotesView.swift */,
 				AB3000000000000000000002 /* CommentNavigator.swift */,
@@ -633,15 +605,8 @@
 				B20000000000000000000033 /* IBMPlexSerif-Bold.ttf in Resources */,
 				B20000000000000000000034 /* IBMPlexSerif-SemiBold.ttf in Resources */,
 				B20000000000000000000035 /* IBMPlexSerif-Light.ttf in Resources */,
-				D10000000000000000000005 /* Charis-Regular.ttf in Resources */,
-				D10000000000000000000006 /* Charis-Italic.ttf in Resources */,
-				D10000000000000000000007 /* Charis-Bold.ttf in Resources */,
-				D10000000000000000000008 /* Charis-BoldItalic.ttf in Resources */,
-				D1000000000000000000000C /* SourceSerif4.ttf in Resources */,
-				D1000000000000000000000D /* Literata.ttf in Resources */,
 				D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */,
 				D10000000000000000000021 /* SpaceGrotesk.ttf in Resources */,
-				D1000000000000000000000E /* NotoSerif.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -655,15 +620,8 @@
 				5F109D622AF704F700AE6AF3 /* IBMPlexSerif-SemiBold.ttf in Resources */,
 				C9D0937B26741BBF002CC786 /* Assets.xcassets in Resources */,
 				5F109D5F2AF704F700AE6AF3 /* IBMPlexSerif-Light.ttf in Resources */,
-				D10000000000000000000001 /* Charis-Regular.ttf in Resources */,
-				D10000000000000000000002 /* Charis-Italic.ttf in Resources */,
-				D10000000000000000000003 /* Charis-Bold.ttf in Resources */,
-				D10000000000000000000004 /* Charis-BoldItalic.ttf in Resources */,
-				D10000000000000000000009 /* SourceSerif4.ttf in Resources */,
-				D1000000000000000000000A /* Literata.ttf in Resources */,
 				D10000000000000000000032 /* SpaceGrotesk-OFL.txt in Resources */,
 				D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */,
-				D1000000000000000000000B /* NotoSerif.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -713,7 +671,7 @@
 				B2000000000000000000000E /* BgButton.swift in Sources */,
 				B2000000000000000000000F /* ClickableCursor.swift in Sources */,
 				AF1000000000000000000003 /* StoryDetail.swift in Sources */,
-				E10000000000000000000002 /* ArticleFontSettingsView.swift in Sources */,
+				E10000000000000000000002 /* StoryTitleFont.swift in Sources */,
 				AF2000000000000000000003 /* SavedCommentDetail.swift in Sources */,
 				AF3000000000000000000003 /* UserCommentsView.swift in Sources */,
 				AF4000000000000000000003 /* CommentTextRenderer.swift in Sources */,
@@ -764,7 +722,7 @@
 				C9E9BCFD2674C80E001B4E19 /* AppState.swift in Sources */,
 				C9E9BD032674D095001B4E19 /* User.swift in Sources */,
 				AF1000000000000000000002 /* StoryDetail.swift in Sources */,
-				E10000000000000000000001 /* ArticleFontSettingsView.swift in Sources */,
+				E10000000000000000000001 /* StoryTitleFont.swift in Sources */,
 				AF2000000000000000000002 /* SavedCommentDetail.swift in Sources */,
 				AF3000000000000000000002 /* UserCommentsView.swift in Sources */,
 				AF4000000000000000000002 /* CommentTextRenderer.swift in Sources */,
