@@ -1,0 +1,394 @@
+import SwiftUI
+import UIKit
+
+/// Bridges StoryDetail to UIKit. SwiftUI owns the discussion state and navigation.
+/// The collection view owns scrolling, cell reuse and row measurement.
+struct DiscussionList: UIViewControllerRepresentable {
+    /// Capture display values while SwiftUI tracks reads. Successive entries can
+    /// share a mutable row, so comparing their state references would miss edits.
+    struct Entry {
+        let row: DiscussionRow
+        let saved: Bool
+
+        let collapsed: Bool
+        let expanded: Bool
+        let textExpanded: Bool
+
+        let replyCount: Int
+        let text: NSAttributedString
+        let error: String?
+
+        @MainActor
+        init(_ row: DiscussionRow, saved: Bool) {
+            self.row = row
+            self.saved = saved
+
+            collapsed = row.state.isCollapsed
+            expanded = row.state.repliesExpanded
+            textExpanded = row.state.textExpanded
+
+            replyCount = row.replyCount
+            text = row.state.attributedText
+            error = row.state.errorMessage
+        }
+
+        // The formatter replaces the attributed string when the HTML changes.
+        // Identity lets us skip a full text comparison on every update.
+        func matches(_ other: Entry) -> Bool {
+            saved == other.saved
+                && collapsed == other.collapsed
+                && expanded == other.expanded
+                && textExpanded == other.textExpanded
+                && replyCount == other.replyCount
+                && text === other.text
+                && row.lines == other.row.lines
+                && row.replyingTo == other.row.replyingTo
+                && error == other.error
+        }
+    }
+
+    let rows: [Entry]
+    let threads: CommentThreadStore
+    let story: Item
+    let appState: AppState
+
+    let header: AnyView
+    let footer: AnyView
+
+    let showProfile: (String) -> Void
+    let exportImage: (CommentImageSnapshot) -> Void
+
+    func makeUIViewController(context: Context) -> DiscussionListController {
+        DiscussionListController()
+    }
+
+    func updateUIViewController(_ controller: DiscussionListController, context: Context) {
+        controller.update(self)
+    }
+}
+
+/// One collection section holds the story header, comments in reading order
+/// and the control for loading the next page of top-level comments.
+final class DiscussionListController: UIViewController, UICollectionViewDelegateFlowLayout {
+    // Each thread's "More replies" control has its own row ID. The footer
+    // below belongs to the entire discussion.
+    private enum ID: Hashable {
+        case header
+        case row(DiscussionRow.ID)
+        case footer
+    }
+
+    private let layout: UICollectionViewFlowLayout = {
+        let layout = UICollectionViewFlowLayout()
+        layout.minimumLineSpacing = 0
+        layout.minimumInteritemSpacing = 0
+        return layout
+    }()
+
+    private lazy var collection: UICollectionView = {
+        let collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collection.translatesAutoresizingMaskIntoConstraints = false
+        collection.backgroundColor = .clear
+        collection.alwaysBounceVertical = true
+        collection.delegate = self
+        collection.accessibilityIdentifier = "discussion.list"
+
+        collection.register(DiscussionCommentCell.self, forCellWithReuseIdentifier: "comment")
+
+        for kind in ["header", "footer", "more"] {
+            collection.register(UICollectionViewCell.self, forCellWithReuseIdentifier: kind)
+        }
+
+        return collection
+    }()
+
+    private lazy var source = UICollectionViewDiffableDataSource<Int, ID>(
+        collectionView: collection
+    ) { [weak self] collection, path, id in
+        self?.cell(in: collection, path: path, id: id)
+    }
+
+    private var list: DiscussionList?
+    private var entries: [DiscussionRow.ID: DiscussionList.Entry] = [:]
+
+    // Expanding a thread shifts index paths. Cache by stable ID and clear
+    // measurements whenever the available width or text size changes.
+    private var heights: [DiscussionRow.ID: CGFloat] = [:]
+    private let measuringText = TextKitCommentText.makeTextView()
+    private var measuredWidth: CGFloat = 0
+
+    // Measure and display the same hosted views so the story HTML and
+    // loading controls survive cell reuse.
+    private let header = UIHostingController(rootView: AnyView(EmptyView()))
+    private let footer = UIHostingController(rootView: AnyView(EmptyView()))
+
+    // MARK: - Collection setup
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        view.addSubview(collection)
+
+        NSLayoutConstraint.activate([
+            collection.topAnchor.constraint(equalTo: view.topAnchor),
+            collection.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            collection.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            collection.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+        ])
+
+        for host in [header, footer] {
+            addChild(host)
+            host.safeAreaRegions = []
+            host.view.backgroundColor = .clear
+            host.didMove(toParent: self)
+        }
+
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+            (controller: DiscussionListController, _: UITraitCollection) in
+            controller.heights.removeAll()
+            controller.layout.invalidateLayout()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+
+        let width = collection.bounds.width
+        guard width > 0, measuredWidth != width else { return }
+
+        measuredWidth = width
+        heights.removeAll()
+
+        // On wide screens the header's two 8-point insets leave a 760-point text column.
+        let margin = max(8, (width - 776) / 2)
+        layout.sectionInset = UIEdgeInsets(top: 16, left: margin, bottom: 56, right: margin)
+        layout.invalidateLayout()
+    }
+
+    // MARK: - Discussion updates
+
+    func update(_ next: DiscussionList) {
+        loadViewIfNeeded()
+
+        let previous = entries
+        let changedStory = list?.story != next.story
+        list = next
+
+        // The story's HTML can finish rendering after the first layout pass.
+        // Let the header request a new measurement when its height changes.
+        header.rootView = AnyView(
+            next.header.environment(next.appState)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: { [weak self] _ in
+                    self?.layout.invalidateLayout()
+                }
+        )
+
+        footer.rootView = AnyView(next.footer.environment(next.appState))
+
+        // The snapshot sets the order. The cell provider reads the latest
+        // entry for each ID, including rows whose position stayed the same.
+        entries = Dictionary(uniqueKeysWithValues: next.rows.map { ($0.row.id, $0) })
+
+        var snapshot = NSDiffableDataSourceSnapshot<Int, ID>()
+        snapshot.appendSections([0])
+        snapshot.appendItems([.header] + next.rows.map { .row($0.row.id) } + [.footer])
+
+        // UIKit handles insertions and removals. Existing IDs need an explicit
+        // update when their content changes, for example after "Read more".
+        var changed: [ID] = []
+
+        for entry in next.rows {
+            let id = entry.row.id
+            guard let old = previous[id] else { continue }
+
+            if changedStory || !entry.matches(old) {
+                heights[id] = nil
+                changed.append(.row(id))
+            }
+        }
+
+        heights = heights.filter { entries[$0.key] != nil }
+        snapshot.reconfigureItems(changed)
+
+        if !changed.isEmpty || source.snapshot().itemIdentifiers != snapshot.itemIdentifiers {
+            source.apply(snapshot, animatingDifferences: false)
+        }
+
+        // The hosted header or footer may have changed size even with identical row IDs.
+        layout.invalidateLayout()
+    }
+
+    // MARK: - Cell reuse and sizing
+
+    private func cell(
+        in collection: UICollectionView,
+        path: IndexPath,
+        id: ID
+    ) -> UICollectionViewCell? {
+        guard let list else { return nil }
+
+        switch id {
+        case .header, .footer:
+            let host = id == .header ? header : footer
+            let cell = collection.dequeueReusableCell(
+                withReuseIdentifier: id == .header ? "header" : "footer",
+                for: path
+            )
+
+            host.view.frame = cell.contentView.bounds
+            host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            cell.contentView.addSubview(host.view)
+
+            return cell
+
+        case .row(let key):
+            guard let entry = entries[key] else { return nil }
+
+            // SwiftUI runs the reply-loading task. Give it the row ID so a
+            // reused footer starts with the correct parent and pagination state.
+            if entry.row.isFooter {
+                let cell = collection.dequeueReusableCell(withReuseIdentifier: "more", for: path)
+
+                cell.contentConfiguration = UIHostingConfiguration {
+                    DiscussionCell(
+                        row: entry.row,
+                        threads: list.threads,
+                        storyAuthor: list.story.by,
+                        storyTitle: list.story.title
+                    )
+                    .id(entry.row.id)
+                    .environment(list.appState)
+                }
+                .margins(.all, 0)
+
+                return cell
+            }
+
+            let cell = collection.dequeueReusableCell(
+                withReuseIdentifier: "comment",
+                for: path
+            ) as! DiscussionCommentCell
+
+            cell.configure(
+                entry,
+                storyAuthor: list.story.by,
+                appState: list.appState,
+                showProfile: list.showProfile
+            )
+
+            return cell
+        }
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        layout collectionViewLayout: UICollectionViewLayout,
+        sizeForItemAt indexPath: IndexPath
+    ) -> CGSize {
+        let width = max(
+            1, collectionView.bounds.width - layout.sectionInset.left - layout.sectionInset.right
+        )
+
+        guard let id = source.itemIdentifier(for: indexPath) else {
+            return CGSize(width: width, height: 1)
+        }
+
+        let height: CGFloat
+
+        switch id {
+        case .header, .footer:
+            let host = id == .header ? header : footer
+            height = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+
+        case .row(let key):
+            if let cached = heights[key] {
+                height = cached
+            } else if let entry = entries[key] {
+                height = DiscussionCommentCell.height(for: entry, width: width, using: measuringText)
+                heights[key] = height
+            } else {
+                height = 1
+            }
+        }
+
+        return CGSize(width: width, height: max(1, ceil(height)))
+    }
+
+    // MARK: - Comment context menu
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfigurationForItemAt indexPath: IndexPath,
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard case .row(let key) = source.itemIdentifier(for: indexPath),
+            let row = entries[key]?.row,
+            !row.isFooter,
+            let list
+        else { return nil }
+
+        let item = row.item
+        let url = item.discussionURL
+
+        return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
+            let saved = list.appState.isSaved(item)
+
+            var actions = [
+                UIAction(
+                    title: saved ? "Remove Comment from Saved" : "Save Comment",
+                    image: UIImage(systemName: saved ? "bookmark.fill" : "bookmark")
+                ) { _ in
+                    list.appState.toggleSaved(item)
+                },
+
+                UIAction(
+                    title: "Reply on Hacker News",
+                    image: UIImage(systemName: "arrowshape.turn.up.left")
+                ) { _ in
+                    UIApplication.shared.open(url)
+                },
+
+                UIAction(title: "Share Comment", image: UIImage(systemName: "square.and.arrow.up")) {
+                    [weak self] _ in
+                    let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+
+                    // On iPad the share sheet needs an anchor in the collection view.
+                    sheet.popoverPresentationController?.sourceView = collectionView
+                    sheet.popoverPresentationController?.sourceRect =
+                        collectionView.layoutAttributesForItem(at: indexPath)?.frame ?? collectionView.bounds
+
+                    self?.present(sheet, animated: true)
+                },
+            ]
+
+            if CommentImageSnapshot.canExport(item) {
+                let export = UIAction(title: "Share as Image…", image: UIImage(systemName: "photo")) { _ in
+                    list.exportImage(CommentImageSnapshot(item: item, articleTitle: list.story.title))
+                }
+
+                export.accessibilityIdentifier = "comment.image.export.\(item.id)"
+                actions.append(export)
+            }
+
+            actions.append(
+                UIAction(title: "Copy Comment Link", image: UIImage(systemName: "doc.on.doc")) { _ in
+                    UIPasteboard.general.url = url
+                }
+            )
+
+            actions.append(
+                UIAction(
+                    title: row.state.isCollapsed ? "Expand Comment" : "Collapse Comment",
+                    image: UIImage(systemName: row.state.isCollapsed ? "plus" : "minus")
+                ) { _ in
+                    row.state.isCollapsed.toggle()
+                }
+            )
+
+            return UIMenu(children: actions)
+        })
+    }
+}

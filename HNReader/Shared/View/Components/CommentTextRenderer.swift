@@ -227,6 +227,12 @@ enum CommentTextFormatter {
         }
 
         func makeUIView(context: Context) -> UITextView {
+            Self.makeTextView()
+        }
+
+        /// The measuring view and the visible cells need the same TextKit
+        /// settings so quotes, line breaks and truncation occupy the same space.
+        static func makeTextView() -> UITextView {
             let textStorage = NSTextStorage()
             let layoutManager = CommentLayoutManager()
             let textContainer = NSTextContainer(size: .zero)
@@ -263,15 +269,25 @@ enum CommentTextFormatter {
 
             context.coordinator.configuration = configuration
 
+            Self.configure(textView, attributed: attributed, maximumNumberOfLines: maximumNumberOfLines)
+        }
+
+        static func configure(
+            _ textView: UITextView,
+            attributed: NSAttributedString,
+            maximumNumberOfLines: Int?
+        ) {
             textView.linkTextAttributes = [
                 .foregroundColor: textView.tintColor ?? UIColor.link,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
             ]
+
             textView.textContainer.maximumNumberOfLines = maximumNumberOfLines ?? 0
             textView.textContainer.lineBreakMode =
                 maximumNumberOfLines == nil
                 ? .byWordWrapping
                 : .byTruncatingTail
+
             textView.textStorage.setAttributedString(attributed)
             textView.invalidateIntrinsicContentSize()
             textView.setNeedsLayout()
