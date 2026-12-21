@@ -1,12 +1,11 @@
-# Article fonts
+# Story titles
 
-These fonts are bundled for the article-detail font picker. They are open-font
-licensed and sourced from the following projects:
+Story lists and detail headers on iOS and macOS use
+[Space Grotesk](https://github.com/google/fonts/tree/main/ofl/spacegrotesk) at weight 550
+under the [SIL Open Font License](SpaceGrotesk-OFL.txt).
 
-- Charis SIL — <https://software.sil.org/charis/>
-- IBM Plex Serif — <https://github.com/IBM/plex>
-- Source Serif 4 — <https://github.com/adobe-fonts/source-serif>
-- Literata — <https://github.com/googlefonts/literata>
-- Noto Serif — <https://github.com/notofonts/latin-greek-cyrillic>
+# Other fonts
+
+The About view and its buttons use [IBM Plex Serif](https://github.com/IBM/plex).
 
 See each project for its license and copyright notice.

@@ -69,10 +69,14 @@ struct StoryDetail: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    StoryHeader(item: item, articleFont: appState.articleFont)
+                    StoryHeader(item: item)
 
                     if let text = item.text, !text.isEmpty {
-                        ArticleBody(text: text, articleFont: appState.articleFont)
+                        #if os(macOS)
+                            HTMLText(text: text)
+                        #else
+                            HTMLText(text: text, fontSize: 17, lineSpacing: 6)
+                        #endif
                     }
 
                     DiscussionHeader(item: item, threadsCollapsed: $threadsCollapsed)
@@ -263,34 +267,27 @@ struct StoryDetail: View {
     }
 }
 
-struct ArticleTitle: View {
-    let title: String
-    let articleFont: ArticleFont
-
-    var body: some View {
-        Text(title)
-            .font(.custom(articleFont.titleFontName, size: 30))
-            .textSelection(.enabled)
-    }
-}
-
-struct ArticleBody: View {
-    let text: String
-    let articleFont: ArticleFont
-
-    var body: some View {
-        #if os(macOS)
-            HTMLText(text: text, fontName: articleFont.fontName)
-        #else
-            HTMLText(text: text, fontSize: 17, lineSpacing: 6, fontName: articleFont.fontName)
-        #endif
-    }
-}
-
 private struct StoryHeader: View {
     let item: Item
-    let articleFont: ArticleFont
+    @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 30
+    @ScaledMetric(relativeTo: .caption) private var metadataSize: CGFloat = 12
     @Environment(AppState.self) private var appState
+
+    private struct MetadataLabelStyle: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 3) {
+                configuration.icon.fontWeight(.bold)
+                configuration.title
+            }
+        }
+    }
+
+    private var score: some View {
+        Label("\(item.score ?? 0)", systemImage: "arrow.up")
+            .fontWeight(.semibold)
+            .accessibilityLabel("\(item.score ?? 0) points")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(item.urlHost?.uppercased() ?? "HACKER NEWS")
@@ -298,7 +295,9 @@ private struct StoryHeader: View {
                 .tracking(1.5)
                 .foregroundStyle(Color.accentColor)
 
-            ArticleTitle(title: item.title ?? "Untitled story", articleFont: articleFont)
+            Text(item.title ?? "Untitled story")
+                .font(.storyTitle(size: titleSize))
+                .textSelection(.enabled)
 
             #if os(macOS)
                 HStack(spacing: 8) {
@@ -315,57 +314,40 @@ private struct StoryHeader: View {
                         Text("Unknown author")
                     }
 
+                    if let time = item.timeStringRepresentation {
+                        Text("·")
+                        Text("\(time) ago")
+                    }
+
                     Text("·")
 
-                    Text("\(item.timeStringRepresentation ?? "") ago")
-
-                    Text("·")
-
-                    Text("\(item.score ?? 0) points")
+                    score
                 }
-                .font(.caption)
+                .labelStyle(MetadataLabelStyle())
+                .font(.system(size: metadataSize, design: .monospaced))
                 .foregroundStyle(.secondary)
             #else
                 HStack(spacing: 14) {
-                    Label {
-                        Text("\(item.score ?? 0) points")
-                    } icon: {
-                        Image(systemName: "arrow.up")
-                            .fontWeight(.bold)
-                    }
+                    score
 
                     if let time = item.timeStringRepresentation {
-                        Label {
-                            Text("\(time) ago")
-                        } icon: {
-                            Image(systemName: "calendar")
-                                .fontWeight(.bold)
-                        }
+                        Label("\(time) ago", systemImage: "clock")
                     }
 
                     if let author = item.by {
                         NavigationLink {
                             UserDetailView(username: author)
                         } label: {
-                            Label {
-                                Text(author)
-                            } icon: {
-                                Image(systemName: "person")
-                                    .fontWeight(.bold)
-                            }
+                            Label(author, systemImage: "person")
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("View \(author)’s profile")
                     } else {
-                        Label {
-                            Text("Unknown author")
-                        } icon: {
-                            Image(systemName: "person")
-                                .fontWeight(.bold)
-                        }
+                        Label("Unknown author", systemImage: "person")
                     }
                 }
-                .font(.subheadline)
+                .labelStyle(MetadataLabelStyle())
+                .font(.system(size: metadataSize, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)

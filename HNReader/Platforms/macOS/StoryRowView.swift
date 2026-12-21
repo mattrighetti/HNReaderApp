@@ -4,117 +4,24 @@ struct StoryRowView: View {
     static let minimumHeight: CGFloat = 64
 
     let row: StoryRow
+    var configuration = StoryRowConfiguration.standard
     private var item: Item { row.item }
     var isSelected = false
     var isCompact = false
 
     @Environment(AppState.self) private var appState
 
-    private var isRead: Bool {
-        appState.readIDs.contains(item.id)
-    }
-
-    private var titleColor: Color {
-        if isSelected {
-            return .white
-        }
-
-        return isRead ? .secondary : .primary
-    }
-
-    private var secondaryColor: Color {
-        isSelected ? Color.white.opacity(0.8) : .secondary
-    }
-
-    private var titleSize: CGFloat { isCompact ? 15 : 17 }
-    private var detailSize: CGFloat { isCompact ? 12 : 14 }
-    private var rowSpacing: CGFloat { isCompact ? 5 : 7 }
-    private var verticalPadding: CGFloat { isCompact ? 6 : 9 }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: rowSpacing) {
-            HStack(spacing: isCompact ? 5 : 7) {
-                Group {
-                    if item.type == .comment {
-                        Image(systemName: "bubble.left")
-                            .font(.system(size: isCompact ? 11 : 12, weight: .medium))
-                            .accessibilityHidden(true)
-                    } else {
-                        Text("\(row.rank).")
-                            .font(.system(size: isCompact ? 11 : 13, weight: .medium).monospacedDigit())
-                    }
-                }
-                .foregroundStyle(isSelected ? Color.white.opacity(0.55) : Color.secondary)
-
-                Text(
-                    item.type == .comment
-                        ? "Comment by \(item.by ?? "Deleted user")"
-                        : item.urlHost ?? "news.ycombinator.com"
-                )
-                .font(.system(size: isCompact ? 12 : 14, weight: .medium))
-                .foregroundStyle(
-                    isSelected
-                        ? Color.white.opacity(0.75)
-                        : item.type == .comment ? Color.secondary : Color.accentColor
-                )
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if appState.isSaved(item) {
-                    Image(systemName: "bookmark.fill")
-                        .font(.system(size: isCompact ? 10 : 12))
-                        .foregroundStyle(isSelected ? Color.white : Color.accentColor)
-                        .accessibilityLabel("Saved")
-                }
-            }
-
-            StoryRowTitle(item: item)
-                .font(
-                    item.type == .comment
-                        ? .system(size: isCompact ? 13 : 15)
-                        : .system(size: titleSize, weight: .semibold, design: .rounded)
-                )
-                .lineSpacing(1)
-                .lineLimit(3)
-                .foregroundStyle(titleColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 7) {
-                if item.type != .comment, let author = item.by {
-                    Text(author)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .layoutPriority(1)
-                        .help("Posted by \(author)")
-
-                    Text("·")
-                        .accessibilityHidden(true)
-                }
-
-                Text(item.timeStringRepresentation.map { "\($0) ago" } ?? "")
-                    .lineLimit(1)
-                    .fixedSize()
-
-                Spacer(minLength: 6)
-            }
-            .font(.system(size: detailSize))
-            .foregroundStyle(secondaryColor)
-
-            HStack(spacing: 14) {
-                if item.type != .comment {
-                    metadataValue("\(item.score ?? 0)", systemImage: "arrow.up")
-                }
-                metadataValue(
-                    "\(item.type == .comment ? item.kids?.count ?? 0 : item.descendants ?? 0)",
-                    systemImage: "bubble.left"
+        Group {
+            if item.type == .comment {
+                savedComment
+            } else {
+                StoryRowContent(
+                    row: row, configuration: configuration, isSelected: isSelected, isCompact: isCompact
                 )
             }
-            .font(.system(size: detailSize))
-            .foregroundStyle(secondaryColor)
         }
-        .padding(.vertical, verticalPadding)
+        .padding(.vertical, isCompact ? 6 : 9)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
@@ -127,17 +34,50 @@ struct StoryRowView: View {
         .contextMenu { StoryRowMenu(item: item) }
     }
 
-    private func metadataValue(_ value: String, systemImage: String) -> some View {
-        HStack(spacing: 3) {
-            Image(systemName: systemImage)
-                .font(.system(size: isCompact ? 10 : 12, weight: .semibold))
-                .foregroundStyle(isSelected ? Color.white.opacity(0.65) : Color.secondary.opacity(0.8))
+    private var savedComment: some View {
+        let secondaryColor: Color = isSelected ? .white.opacity(0.8) : .secondary
+        let isRead = appState.readIDs.contains(item.id)
+        return VStack(alignment: .leading, spacing: isCompact ? 5 : 7) {
+            HStack(spacing: isCompact ? 5 : 7) {
+                Image(systemName: "bubble.left")
+                    .font(.system(size: isCompact ? 11 : 12, weight: .medium))
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.55) : Color.secondary)
+                    .accessibilityHidden(true)
+                Text("Comment by \(item.by ?? "Deleted user")")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+                if appState.isSaved(item) {
+                    Image(systemName: "bookmark.fill")
+                        .font(.system(size: isCompact ? 10 : 12))
+                        .foregroundStyle(isSelected ? Color.white : Color.accentColor)
+                        .accessibilityLabel("Saved")
+                }
+            }
+            .font(.system(size: isCompact ? 12 : 14, weight: .medium))
+            .foregroundStyle(secondaryColor)
 
-            Text(value)
-                .fontWeight(.medium)
-                .monospacedDigit()
+            SavedCommentExcerpt(item: item)
+                .font(.system(size: isCompact ? 13 : 15))
+                .lineSpacing(1)
+                .lineLimit(3)
+                .foregroundStyle(isSelected ? Color.white : (isRead ? Color.secondary : Color.primary))
+
+            Text(item.timeStringRepresentation.map { "\($0) ago" } ?? "")
+                .lineLimit(1)
+
+            HStack(spacing: 3) {
+                Image(systemName: "bubble.left")
+                    .font(.system(size: isCompact ? 10 : 12, weight: .semibold))
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.65) : Color.secondary.opacity(0.8))
+                Text("\(item.kids?.count ?? 0)")
+                    .fontWeight(.medium)
+                    .monospacedDigit()
+            }
+            .fixedSize()
         }
-        .fixedSize()
+        .font(.system(size: isCompact ? 12 : 14))
+        .foregroundStyle(secondaryColor)
     }
 }
 
@@ -165,7 +105,7 @@ struct CompactStoryPreview: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(StoryRow.ranked(items)) { row in
-                StoryRowView(row: row, isSelected: row.id == selectedID)
+                StoryRowView(row: row, isSelected: row.id == selectedID, isCompact: true)
                     .background(row.id == selectedID ? Color.accentColor : Color.clear)
             }
         }

@@ -23,6 +23,7 @@ struct StoryList: UIViewControllerRepresentable {
     @Environment(AppState.self) private var appState
 
     let rows: [StoryRow]
+    var rowConfiguration = StoryRowConfiguration.standard
     var status: Status?
     var pagination: Pagination?
     var onRefresh: (() -> Void)?

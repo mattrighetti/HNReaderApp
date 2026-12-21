@@ -149,6 +149,36 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(selected, rows.first?.item)
     }
 
+    func testChangingConfigurationHidesAndRestoresRankOnVisibleStory() throws {
+        let controller = StoryListViewController()
+        let window = try show(controller)
+        defer { window.isHidden = true }
+
+        let story = try XCTUnwrap(PreviewData.stories.first)
+        let state = PreviewData.appState(savedItems: [story])
+        let table = try XCTUnwrap(storyTable(in: controller.view))
+
+        // Compare the same cell within this run so no device-specific reference image is needed.
+        func render(rank: Int, configuration: StoryRowConfiguration) throws -> Data {
+            let list = StoryList(rows: [StoryRow(rank: rank, item: story)], rowConfiguration: configuration) { _ in }
+            controller.update(list, appState: state)
+            controller.view.layoutIfNeeded()
+            table.layoutIfNeeded()
+            let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0)))
+            return UIGraphicsImageRenderer(bounds: cell.bounds).pngData { _ in
+                XCTAssertTrue(cell.drawHierarchy(in: cell.bounds, afterScreenUpdates: true))
+            }
+        }
+
+        let ranked = try render(rank: 1, configuration: .standard)
+        let saved = try render(rank: 1, configuration: .saved)
+        XCTAssertNotEqual(ranked, saved)
+        XCTAssertEqual(try render(rank: 999, configuration: .saved), saved)
+        let reranked = try render(rank: 999, configuration: .standard)
+        XCTAssertNotEqual(reranked, saved)
+        XCTAssertNotEqual(reranked, ranked)
+    }
+
     func testMixedSavedRowsKeepStoryRanksAndSelectComments() throws {
         let controller = StoryListViewController()
         let window = try show(controller)
@@ -161,7 +191,7 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(rows.map(\.rank), [1, 0, 2])
 
         var selected: Item?
-        let list = StoryList(rows: rows) { selected = $0 }
+        let list = StoryList(rows: rows, rowConfiguration: .saved) { selected = $0 }
         controller.update(list, appState: PreviewData.appState(savedItems: items))
         controller.view.layoutIfNeeded()
         let table = try XCTUnwrap(storyTable(in: controller.view))
