@@ -6,11 +6,12 @@ import SwiftUI
     import UIKit
 #endif
 
-private enum CommentThreadLayout {
+enum CommentThreadLayout {
     #if os(macOS)
+        static let bodyFontSize: CGFloat = 13
+        static let bodyLineSpacing: CGFloat = 3
         static let avatarSize: CGFloat = 20
         static let headerHeight: CGFloat = 22
-        static let verticalPadding: CGFloat = 10
         static let contentSpacing: CGFloat = 8
         static let childIndent: CGFloat = 24
         static let headerFontSize: CGFloat = 11
@@ -18,9 +19,10 @@ private enum CommentThreadLayout {
         static let actionFontSize: CGFloat = 10
         static let touchTarget: CGFloat = 22
     #else
+        static let bodyFontSize: CGFloat = 16
+        static let bodyLineSpacing: CGFloat = 5
         static let avatarSize: CGFloat = 22
         static let headerHeight: CGFloat = 36
-        static let verticalPadding: CGFloat = 10
         static let contentSpacing: CGFloat = 10
         static let childIndent: CGFloat = 20
         static let headerFontSize: CGFloat = 13
@@ -29,6 +31,9 @@ private enum CommentThreadLayout {
         static let touchTarget: CGFloat = 32
     #endif
 
+    static let verticalPadding: CGFloat = 10
+    static let collapsedLineLimit = 8
+    static let expansionThreshold = 800
     static let maximumIndentDepth = 5
     static let lineWidth: CGFloat = 1
 
@@ -44,6 +49,11 @@ private enum CommentThreadLayout {
         verticalPadding + headerHeight / 2
     }
 
+    static func avatarColor(for author: String) -> Color {
+        let hue = author.utf8.reduce(0) { ($0 * 31 + Int($1)) % 360 }
+        return Color(hue: Double(hue) / 360, saturation: 0.45, brightness: 0.8)
+    }
+
     static func lineColor(for colorScheme: ColorScheme) -> Color {
         colorScheme == .dark
             ? Color(red: 0.27, green: 0.28, blue: 0.30)
@@ -51,372 +61,99 @@ private enum CommentThreadLayout {
     }
 }
 
-struct CommentView: View {
-    let item: Item
-    let storyAuthor: String?
-    let storyTitle: String?
-    let depth: Int
-    let parentAuthor: String?
-    let collapseAll: Bool
-    let showsContextAction: Bool
-
-    private let previewThreads: [Int: [Item]]?
-    private let expandPreview: Bool
-
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(AppState.self) private var appState
-
-    @State private var replies: [Item]
-    @State private var nextOffset: Int
-    @State private var hasLoaded: Bool
-    @State private var isLoading = false
-    @State private var errorMessage: String?
-    @State private var replyAttempt = 0
-    @State private var completedAttempt = 0
-    @State private var activeRequest = UUID()
-    private let service = NewsService.shared
-    private var hasMore: Bool { nextOffset < (item.kids?.count ?? 0) }
-    @State private var isCollapsed: Bool
-    @State private var repliesExpanded: Bool
-    #if os(iOS)
-        @State private var imageExport: CommentImageSnapshot?
-    #endif
+// Keep expansion and loaded pages alive independently of recycled views.
+@MainActor
+@Observable
+final class CommentThreadStore {
+    @ObservationIgnored private var rows: [Int: CommentRowState] = [:]
+    let replyPage: ([Int], Int) async throws -> CommentPage
+    var collapsed: Bool {
+        didSet {
+            for row in rows.values { row.isCollapsed = collapsed }
+        }
+    }
 
     init(
-        item: Item,
-        storyAuthor: String? = nil,
-        storyTitle: String? = nil,
-        depth: Int = 0,
-        parentAuthor: String? = nil,
-        collapseAll: Bool = false,
-        previewThreads: [Int: [Item]]? = nil,
-        expandPreview: Bool = false,
-        showsContextAction: Bool = false
+        collapsed: Bool = false,
+        replyPage: @escaping ([Int], Int) async throws -> CommentPage = { ids, offset in
+            try await NewsService.shared.commentPage(ids: ids, offset: offset, pageSize: 15)
+        }
     ) {
-        self.item = item
-        self.storyAuthor = storyAuthor
-        self.storyTitle = storyTitle
-        self.depth = depth
-        self.parentAuthor = parentAuthor
-        self.collapseAll = collapseAll
-        self.showsContextAction = showsContextAction
-        self.previewThreads = previewThreads
-        self.expandPreview = expandPreview
-
-        let initial = previewThreads?[item.id]
-        _replies = State(initialValue: (initial ?? []).filter(\.isVisibleComment))
-        _nextOffset = State(initialValue: initial == nil ? 0 : item.kids?.count ?? 0)
-        _hasLoaded = State(initialValue: initial != nil)
-        _isCollapsed = State(initialValue: collapseAll)
-        _repliesExpanded = State(initialValue: expandPreview)
+        self.collapsed = collapsed
+        self.replyPage = replyPage
     }
 
-    private var author: String {
-        item.by ?? "Deleted user"
-    }
-
-    private var replyCount: Int {
-        replies.count + max(0, (item.kids?.count ?? 0) - nextOffset)
-    }
-
-    private var replyLabel: String {
-        "\(replyCount) \(replyCount == 1 ? "reply" : "replies")"
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: CommentThreadLayout.contentSpacing) {
-            VStack(alignment: .leading, spacing: CommentThreadLayout.contentSpacing) {
-                // Header
-                HStack(spacing: 8) {
-                    let authorIdentity = CommentAuthor(
-                        author: author, isOriginalPoster: item.by != nil && item.by == storyAuthor
-                    )
-                    if let username = item.by {
-                        NavigationLink {
-                            UserDetailView(username: username)
-                        } label: {
-                            authorIdentity
-                        }
-                        .clickableCursor()
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.primary)
-                        .accessibilityLabel("View \(username)’s profile")
-                    } else {
-                        authorIdentity
-                    }
-
-                    if let time = item.timeStringRepresentation {
-                        Text("· \(time)")
-                            .font(.system(size: CommentThreadLayout.metadataFontSize))
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                    }
-
-                    Spacer(minLength: 4)
-
-                    Button {
-                        appState.toggleSaved(item)
-                    } label: {
-                        Label(
-                            appState.isSaved(item) ? "Saved" : "Save",
-                            systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
-                        )
-                        .fixedSize(horizontal: true, vertical: false)
-                        .frame(minHeight: CommentThreadLayout.touchTarget)
-                        .contentShape(Rectangle())
-                    }
-                    .clickableCursor()
-                    .buttonStyle(.plain)
-                    .font(.system(size: CommentThreadLayout.actionFontSize, weight: .semibold))
-                    .foregroundStyle(appState.isSaved(item) ? Color.accentColor : .secondary)
-                    .accessibilityLabel(appState.isSaved(item) ? "Remove Comment from Saved" : "Save Comment")
-                    .accessibilityIdentifier("comment.save.\(item.id)")
-
-                    Button {
-                        isCollapsed.toggle()
-                    } label: {
-                        Image(systemName: isCollapsed ? "plus" : "minus")
-                            .font(
-                                .system(size: CommentThreadLayout.metadataFontSize, weight: .semibold)
-                            )
-                            .foregroundStyle(.secondary)
-                            .frame(
-                                width: CommentThreadLayout.touchTarget,
-                                height: CommentThreadLayout.touchTarget
-                            )
-                            .accessibilityHidden(true)
-                            .contentShape(Rectangle())
-                    }
-                    .clickableCursor()
-                    .buttonStyle(.plain)
-                    .help(isCollapsed ? "Expand comment" : "Collapse comment and replies")
-                    .accessibilityLabel(isCollapsed ? "Expand comment" : "Collapse comment and replies")
-                    .accessibilityHint(
-                        isCollapsed ? "Expands this comment" : "Collapses this comment and its replies")
-                }
-                .frame(height: CommentThreadLayout.headerHeight)
-
-                // Comment and actions
-                if !isCollapsed {
-                    let actions = CommentActions(
-                        item: item, replyCount: replyCount, repliesExpanded: repliesExpanded,
-                        replyLabel: replyLabel, showsContextAction: showsContextAction,
-                        toggleReplies: toggleReplies
-                    )
-                    Group {
-                        if let text = item.text {
-                            CommentTextView(
-                                html: text,
-                                replyingTo: depth > CommentThreadLayout.maximumIndentDepth
-                                    ? parentAuthor : nil,
-                                showsActions: hasActions
-                            ) {
-                                actions
-                            }
-                        } else {
-                            actions
-                        }
-                    }
-                    .padding(.leading, CommentThreadLayout.bodyIndent)
-                }
-            }
-            .overlay(alignment: .leading) {
-                if !isCollapsed && repliesExpanded && replyCount > 0
-                    && depth < CommentThreadLayout.maximumIndentDepth
-                {
-                    ThreadStem()
-                        .stroke(
-                            CommentThreadLayout.lineColor(for: colorScheme),
-                            style: StrokeStyle(
-                                lineWidth: CommentThreadLayout.lineWidth, lineCap: .butt)
-                        )
-                        .padding(.bottom, -CommentThreadLayout.contentSpacing)
-                        .frame(width: CommentThreadLayout.childIndent)
-                        .allowsHitTesting(false)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .contextMenu {
-                Button(
-                    appState.isSaved(item) ? "Remove Comment from Saved" : "Save Comment",
-                    systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
-                ) {
-                    appState.toggleSaved(item)
-                }
-
-                Link(destination: item.discussionURL) {
-                    Label("Reply on Hacker News", systemImage: "arrowshape.turn.up.left")
-                }
-
-                ShareLink(item: item.discussionURL) {
-                    Label("Share Comment", systemImage: "square.and.arrow.up")
-                }
-
-                #if os(iOS)
-                    if CommentImageSnapshot.canExport(item) {
-                        Button("Share as Image…", systemImage: "photo") {
-                            imageExport = CommentImageSnapshot(item: item, articleTitle: storyTitle)
-                        }
-                        .accessibilityIdentifier("comment.image.export.\(item.id)")
-                    }
-                #endif
-
-                Button {
-                    #if os(macOS)
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(item.discussionURL.absoluteString, forType: .string)
-                    #else
-                        UIPasteboard.general.url = item.discussionURL
-                    #endif
-                } label: {
-                    Label("Copy Comment Link", systemImage: "doc.on.doc")
-                }
-
-                Divider()
-
-                Button {
-                    isCollapsed.toggle()
-                } label: {
-                    Label(
-                        isCollapsed ? "Expand Comment" : "Collapse Comment",
-                        systemImage: isCollapsed ? "plus" : "minus"
-                    )
-                }
-            }
-
-            // Replies
-            if !isCollapsed && repliesExpanded && replyCount > 0 {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(replies.enumerated()), id: \.element.id) { index, reply in
-                        CommentView(
-                            item: reply,
-                            storyAuthor: storyAuthor,
-                            storyTitle: storyTitle,
-                            depth: depth + 1,
-                            parentAuthor: author,
-                            collapseAll: collapseAll,
-                            previewThreads: previewThreads,
-                            expandPreview: expandPreview
-                        )
-                        .padding(
-                            .leading,
-                            depth < CommentThreadLayout.maximumIndentDepth
-                                ? CommentThreadLayout.childIndent : 0
-                        )
-                        .overlay(alignment: .leading) {
-                            if depth < CommentThreadLayout.maximumIndentDepth {
-                                ThreadBranch(isLast: index == replies.count - 1 && !hasMore)
-                                    .stroke(
-                                        CommentThreadLayout.lineColor(for: colorScheme),
-                                        style: StrokeStyle(
-                                            lineWidth: CommentThreadLayout.lineWidth,
-                                            lineCap: .butt,
-                                            lineJoin: .round
-                                        )
-                                    )
-                                    .frame(width: CommentThreadLayout.childIndent)
-                                    .allowsHitTesting(false)
-                            }
-                        }
-                    }
-
-                    if isLoading {
-                        ProgressView("Loading replies…")
-                            .font(.system(size: CommentThreadLayout.metadataFontSize))
-                            .controlSize(.small)
-                            .padding(.leading, CommentThreadLayout.bodyIndent)
-                            .padding(.vertical, 12)
-                    } else if let error = errorMessage {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(error)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-
-                            Button("Retry Replies") {
-                                replyAttempt += 1
-                            }
-                            .clickableCursor()
-                            .font(.system(size: CommentThreadLayout.actionFontSize, weight: .medium))
-                            .buttonStyle(.plain)
-                            .frame(minHeight: CommentThreadLayout.touchTarget)
-                        }
-                        .padding(.leading, CommentThreadLayout.bodyIndent)
-                        .padding(.vertical, 10)
-                    } else if hasMore && hasLoaded {
-                        Button {
-                            replyAttempt += 1
-                        } label: {
-                            Label("More replies", systemImage: "arrow.turn.down.right")
-                                .font(.system(size: CommentThreadLayout.actionFontSize, weight: .medium))
-                        }
-                        .clickableCursor()
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.accentColor)
-                        .padding(.leading, CommentThreadLayout.bodyIndent)
-                        .frame(minHeight: CommentThreadLayout.touchTarget)
-                    } else if hasMore {
-                        ProgressView("Loading replies…")
-                            .font(.system(size: CommentThreadLayout.actionFontSize, weight: .medium))
-                            .padding(.leading, CommentThreadLayout.bodyIndent)
-                            .padding(.vertical, 12)
-                            .frame(minHeight: CommentThreadLayout.touchTarget)
-                    }
-                }
+    // Publish a page only once its rows can be measured at their full height.
+    func prepare(_ comments: [Item]) async {
+        for comment in comments {
+            guard !Task.isCancelled else { return }
+            if let html = comment.text {
+                await state(for: comment).prepareText(html)
             }
         }
-        .padding(.vertical, CommentThreadLayout.verticalPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .task(
-            id: ReplyLoadRequest(expanded: !isCollapsed && repliesExpanded, attempt: replyAttempt)
-        ) {
-            guard !isCollapsed, repliesExpanded, hasMore,
-                !hasLoaded || completedAttempt != replyAttempt
-            else { return }
-            await loadReplies()
+    }
+
+    func state(for item: Item, initialReplies: [Item]? = nil, expanded: Bool = false) -> CommentRowState {
+        if let row = rows[item.id] { return row }
+        let row = CommentRowState()
+        row.isCollapsed = collapsed
+        row.repliesExpanded = expanded
+        if let initialReplies {
+            row.replies = initialReplies.filter(\.isVisibleComment)
+            row.nextOffset = item.kids?.count ?? 0
         }
-        .onChange(of: collapseAll) { _, collapsed in
-            isCollapsed = collapsed
-        }
-        #if os(iOS)
-            .sheet(item: $imageExport) { snapshot in
-                CommentImageExportView(snapshot: snapshot)
-            }
-        #endif
+        rows[item.id] = row
+        return row
+    }
+}
+
+@MainActor
+@Observable
+final class CommentRowState {
+    var isCollapsed = false
+    var repliesExpanded = false
+    var textExpanded = false
+    var replies: [Item] = []
+    var nextOffset = 0
+    var errorMessage: String?
+    var replyAttempt = 0
+    private var completedAttempt = 0
+    private var activeRequest: UUID?
+    var isLoading: Bool { activeRequest != nil }
+
+    private(set) var attributedText = NSAttributedString(string: "")
+    @ObservationIgnored private var renderedHTML: String?
+
+    func prepareText(_ html: String) async {
+        guard renderedHTML != html, !Task.isCancelled else { return }
+        let rendered = await CommentTextFormatter.render(
+            html: html, fontSize: CommentThreadLayout.bodyFontSize,
+            lineSpacing: CommentThreadLayout.bodyLineSpacing)
+        guard !Task.isCancelled else { return }
+        renderedHTML = html
+        attributedText = rendered
     }
 
-    private var hasActions: Bool {
-        #if os(macOS)
-            true
-        #else
-            replyCount > 0
-        #endif
+    func needsReplyPage(for item: Item) -> Bool {
+        !isCollapsed && repliesExpanded && nextOffset < (item.kids?.count ?? 0)
+            && (nextOffset == 0 || completedAttempt != replyAttempt)
     }
 
-    private struct ReplyLoadRequest: Equatable {
-        let expanded: Bool
-        let attempt: Int
-    }
-
-    private func toggleReplies() { repliesExpanded.toggle() }
-
-    @MainActor
-    private func loadReplies() async {
+    func loadReplies(for item: Item, threads: CommentThreadStore) async {
+        guard needsReplyPage(for: item) else { return }
         let attempt = replyAttempt
         let request = UUID()
         activeRequest = request
-        isLoading = true
         errorMessage = nil
-        defer { if activeRequest == request { isLoading = false } }
+        defer { if activeRequest == request { activeRequest = nil } }
         do {
-            let page = try await service.commentPage(
-                ids: item.kids ?? [], offset: nextOffset, pageSize: 15)
+            let page = try await threads.replyPage(item.kids ?? [], nextOffset)
+            await threads.prepare(page.comments)
             guard activeRequest == request, replyAttempt == attempt,
                 repliesExpanded, !isCollapsed, !Task.isCancelled
             else { return }
             replies += page.comments
             nextOffset = page.nextOffset
-            hasLoaded = true
             completedAttempt = attempt
         } catch {
             guard activeRequest == request, !Task.isCancelled else { return }
@@ -425,13 +162,356 @@ struct CommentView: View {
     }
 }
 
+// A single lazy row represents one comment or its pagination control. The
+// branch flags record which ancestors still have siblings below this row.
+struct DiscussionRow: Identifiable {
+    enum ID: Hashable {
+        case comment(Int)
+        case more(Int)
+    }
+
+    let item: Item
+    let state: CommentRowState
+    let depth: Int
+    let parentAuthor: String?
+    let branches: [Bool]
+    let isFooter: Bool
+    let continuesBelow: Bool
+
+    var id: ID { isFooter ? .more(item.id) : .comment(item.id) }
+    var indent: CGFloat { CGFloat(branches.count) * CommentThreadLayout.childIndent }
+    var replyingTo: String? { depth > CommentThreadLayout.maximumIndentDepth ? parentAuthor : nil }
+
+    @MainActor var replyCount: Int {
+        state.replies.count + max(0, (item.kids?.count ?? 0) - state.nextOffset)
+    }
+
+    static func replyLabel(count: Int, expanded: Bool) -> String {
+        if expanded { return "Hide replies" }
+        return "\(count) \(count == 1 ? "reply" : "replies")"
+    }
+
+    var lines: ThreadLines {
+        ThreadLines(branches: branches, depth: depth, isFooter: isFooter, continuesBelow: continuesBelow)
+    }
+}
+
+extension CommentThreadStore {
+    func visibleRows(
+        _ roots: [Item], previewThreads: [Int: [Item]]? = nil, expandPreview: Bool = false
+    ) -> [DiscussionRow] {
+        var result: [DiscussionRow] = []
+
+        func append(
+            _ item: Item, depth: Int, parent: String?, branches: [Bool], followsAtLimit: Bool = false
+        ) {
+            let row = state(for: item, initialReplies: previewThreads?[item.id], expanded: expandPreview)
+            let more = row.nextOffset < (item.kids?.count ?? 0)
+            let expanded = !row.isCollapsed && row.repliesExpanded && (more || !row.replies.isEmpty)
+            let atLimit = depth >= CommentThreadLayout.maximumIndentDepth
+            result.append(DiscussionRow(
+                item: item, state: row, depth: depth, parentAuthor: parent,
+                branches: branches, isFooter: false, continuesBelow: expanded || followsAtLimit))
+            guard expanded else { return }
+            for (index, child) in row.replies.enumerated() {
+                let continues = more || index < row.replies.count - 1
+                append(
+                    child, depth: depth + 1, parent: item.by ?? "Deleted user",
+                    branches: atLimit ? branches : branches + [continues],
+                    followsAtLimit: atLimit && (continues || followsAtLimit))
+            }
+            if more {
+                result.append(DiscussionRow(
+                    item: item, state: row, depth: depth, parentAuthor: parent,
+                    branches: branches, isFooter: true, continuesBelow: followsAtLimit))
+            }
+        }
+
+        for root in roots { append(root, depth: 0, parent: nil, branches: []) }
+        return result
+    }
+}
+
+struct CommentView: View {
+    let item: Item
+    var storyAuthor: String? = nil
+    var storyTitle: String? = nil
+    var threads: CommentThreadStore? = nil
+    var previewThreads: [Int: [Item]]? = nil
+    var expandPreview = false
+    var showsContextAction = false
+
+    @State private var localThreads = CommentThreadStore()
+
+    var body: some View {
+        let store = threads ?? localThreads
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(store.visibleRows([item], previewThreads: previewThreads, expandPreview: expandPreview)) { row in
+                DiscussionCell(
+                    row: row, threads: store, storyAuthor: storyAuthor, storyTitle: storyTitle,
+                    showsContextAction: showsContextAction && row.depth == 0)
+            }
+        }
+    }
+}
+
+struct DiscussionCell: View {
+    let row: DiscussionRow
+    let threads: CommentThreadStore
+    let storyAuthor: String?
+    let storyTitle: String?
+    var showsContextAction = false
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(AppState.self) private var appState
+    #if os(iOS)
+        @State private var imageExport: CommentImageSnapshot?
+    #endif
+
+    private var item: Item { row.item }
+    private var state: CommentRowState { row.state }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if row.isFooter {
+                footer
+                    .task(id: state.replyAttempt) {
+                        await state.loadReplies(for: item, threads: threads)
+                    }
+            } else {
+                comment
+                    .padding(.vertical, CommentThreadLayout.verticalPadding)
+            }
+        }
+        .padding(.leading, row.indent)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay {
+            row.lines
+                .stroke(
+                    CommentThreadLayout.lineColor(for: colorScheme),
+                    style: StrokeStyle(
+                        lineWidth: CommentThreadLayout.lineWidth, lineCap: .butt, lineJoin: .round)
+                )
+                .allowsHitTesting(false)
+        }
+    }
+
+    private var author: String {
+        item.by ?? "Deleted user"
+    }
+
+    private var comment: some View {
+        VStack(alignment: .leading, spacing: CommentThreadLayout.contentSpacing) {
+            // Header
+            HStack(spacing: 8) {
+                let authorIdentity = CommentAuthor(
+                    author: author, isOriginalPoster: item.by != nil && item.by == storyAuthor
+                )
+                if let username = item.by {
+                    NavigationLink {
+                        UserDetailView(username: username)
+                    } label: {
+                        authorIdentity
+                    }
+                    .clickableCursor()
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.primary)
+                    .accessibilityLabel("View \(username)’s profile")
+                } else {
+                    authorIdentity
+                }
+
+                if let time = item.timeStringRepresentation {
+                    Text("· \(time)")
+                        .font(.system(size: CommentThreadLayout.metadataFontSize))
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+
+                Spacer(minLength: 4)
+
+                Button {
+                    appState.toggleSaved(item)
+                } label: {
+                    Label(
+                        appState.isSaved(item) ? "Saved" : "Save",
+                        systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
+                    )
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minHeight: CommentThreadLayout.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .clickableCursor()
+                .buttonStyle(.plain)
+                .font(.system(size: CommentThreadLayout.actionFontSize, weight: .semibold))
+                .foregroundStyle(appState.isSaved(item) ? Color.accentColor : .secondary)
+                .accessibilityLabel(appState.isSaved(item) ? "Remove Comment from Saved" : "Save Comment")
+                .accessibilityIdentifier("comment.save.\(item.id)")
+
+                Button {
+                    state.isCollapsed.toggle()
+                } label: {
+                    Image(systemName: state.isCollapsed ? "plus" : "minus")
+                        .font(
+                            .system(size: CommentThreadLayout.metadataFontSize, weight: .semibold)
+                        )
+                        .foregroundStyle(.secondary)
+                        .frame(
+                            width: CommentThreadLayout.touchTarget,
+                            height: CommentThreadLayout.touchTarget
+                        )
+                        .accessibilityHidden(true)
+                        .contentShape(Rectangle())
+                }
+                .clickableCursor()
+                .buttonStyle(.plain)
+                .help(state.isCollapsed ? "Expand comment" : "Collapse comment and replies")
+                .accessibilityLabel(state.isCollapsed ? "Expand comment" : "Collapse comment and replies")
+                .accessibilityHint(
+                    state.isCollapsed ? "Expands this comment" : "Collapses this comment and its replies")
+            }
+            .frame(height: CommentThreadLayout.headerHeight)
+
+            // Comment and actions
+            if !state.isCollapsed {
+                let actions = CommentActions(row: row, showsContextAction: showsContextAction)
+                Group {
+                    if let text = item.text {
+                        CommentTextView(
+                            html: text, state: state, replyingTo: row.replyingTo,
+                            showsActions: hasActions, actions: actions)
+                    } else {
+                        actions
+                    }
+                }
+                .padding(.leading, CommentThreadLayout.bodyIndent)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button(
+                appState.isSaved(item) ? "Remove Comment from Saved" : "Save Comment",
+                systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
+            ) {
+                appState.toggleSaved(item)
+            }
+
+            Link(destination: item.discussionURL) {
+                Label("Reply on Hacker News", systemImage: "arrowshape.turn.up.left")
+            }
+
+            ShareLink(item: item.discussionURL) {
+                Label("Share Comment", systemImage: "square.and.arrow.up")
+            }
+
+            #if os(iOS)
+                if CommentImageSnapshot.canExport(item) {
+                    Button("Share as Image…", systemImage: "photo") {
+                        imageExport = CommentImageSnapshot(item: item, articleTitle: storyTitle)
+                    }
+                    .accessibilityIdentifier("comment.image.export.\(item.id)")
+                }
+            #endif
+
+            Button {
+                #if os(macOS)
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(item.discussionURL.absoluteString, forType: .string)
+                #else
+                    UIPasteboard.general.url = item.discussionURL
+                #endif
+            } label: {
+                Label("Copy Comment Link", systemImage: "doc.on.doc")
+            }
+
+            Divider()
+
+            Button {
+                state.isCollapsed.toggle()
+            } label: {
+                Label(
+                    state.isCollapsed ? "Expand Comment" : "Collapse Comment",
+                    systemImage: state.isCollapsed ? "plus" : "minus"
+                )
+            }
+        }
+        #if os(iOS)
+            .sheet(item: $imageExport) { snapshot in
+                CommentImageExportView(snapshot: snapshot)
+            }
+        #endif
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if state.isLoading || (state.nextOffset == 0 && state.errorMessage == nil) {
+            ProgressView("Loading replies…")
+                .font(.system(size: CommentThreadLayout.metadataFontSize))
+                .controlSize(.small)
+                .padding(.leading, CommentThreadLayout.bodyIndent)
+                .padding(.vertical, 12)
+        } else if let error = state.errorMessage {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Button("Retry Replies") {
+                    state.replyAttempt += 1
+                }
+                .clickableCursor()
+                .font(.system(size: CommentThreadLayout.actionFontSize, weight: .medium))
+                .buttonStyle(.plain)
+                .frame(minHeight: CommentThreadLayout.touchTarget)
+            }
+            .padding(.leading, CommentThreadLayout.bodyIndent)
+            .padding(.vertical, 10)
+        } else {
+            Button {
+                state.replyAttempt += 1
+            } label: {
+                Label("More replies", systemImage: "arrow.turn.down.right")
+                    .font(.system(size: CommentThreadLayout.actionFontSize, weight: .medium))
+            }
+            .clickableCursor()
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+            .padding(.leading, CommentThreadLayout.bodyIndent)
+            .frame(minHeight: CommentThreadLayout.touchTarget)
+        }
+    }
+
+    private var hasActions: Bool {
+        #if os(macOS)
+            true
+        #else
+            row.replyCount > 0
+        #endif
+    }
+}
+
 private struct CommentAuthor: View {
     let author: String
     let isOriginalPoster: Bool
 
+    private var avatar: some View {
+        let color = CommentThreadLayout.avatarColor(for: author)
+        return Text(String(author.prefix(1)).uppercased())
+            .font(.system(size: 9, weight: .semibold, design: .rounded))
+            .foregroundStyle(color)
+            .frame(width: CommentThreadLayout.avatarSize, height: CommentThreadLayout.avatarSize)
+            .background(color.opacity(0.13), in: Circle())
+            .overlay {
+                Circle()
+                    .strokeBorder(color.opacity(0.2), lineWidth: 0.5)
+            }
+            .accessibilityHidden(true)
+    }
+
     var body: some View {
         HStack(spacing: 8) {
-            CommentAvatar(author: author)
+            avatar
 
             Text(author)
                 .font(.system(size: CommentThreadLayout.headerFontSize, weight: .semibold))
@@ -451,43 +531,43 @@ private struct CommentAuthor: View {
 }
 
 private struct CommentActions: View {
-    let item: Item
-    let replyCount: Int
-    let repliesExpanded: Bool
-    let replyLabel: String
+    let row: DiscussionRow
     let showsContextAction: Bool
-    let toggleReplies: () -> Void
+
+    private var replyButton: some View {
+        let expanded = row.state.repliesExpanded
+        let label = DiscussionRow.replyLabel(count: row.replyCount, expanded: expanded)
+        return Button {
+            row.state.repliesExpanded.toggle()
+        } label: {
+            Label(label, systemImage: expanded ? "chevron.up" : "bubble.left")
+                .frame(minHeight: CommentThreadLayout.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .clickableCursor()
+        .foregroundStyle(Color.accentColor)
+        .accessibilityHint(expanded ? "Collapses this comment thread" : "Expands this comment thread")
+    }
 
     var body: some View {
         #if os(macOS)
             HStack(alignment: .firstTextBaseline, spacing: 16) {
-                if replyCount > 0 {
-                    Button {
-                        toggleReplies()
-                    } label: {
-                        Label(
-                            repliesExpanded ? "Hide replies" : replyLabel,
-                            systemImage: repliesExpanded ? "chevron.up" : "bubble.left"
-                        )
-                    }
-                    .clickableCursor()
-                    .foregroundStyle(Color.accentColor)
-                }
+                if row.replyCount > 0 { replyButton }
 
-                Link(destination: item.discussionURL) {
+                Link(destination: row.item.discussionURL) {
                     Label("Reply on HN", systemImage: "arrowshape.turn.up.left")
                 }
                 .clickableCursor()
                 .help("Open this comment on Hacker News to reply")
 
-                ShareLink(item: item.discussionURL) {
+                ShareLink(item: row.item.discussionURL) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
                 .clickableCursor()
 
                 if showsContextAction {
                     NavigationLink {
-                        HNCommentContextView(comment: item)
+                        HNCommentContextView(comment: row.item)
                     } label: {
                         Label("Context", systemImage: "arrow.turn.up.left")
                     }
@@ -500,22 +580,9 @@ private struct CommentActions: View {
             .foregroundStyle(.secondary)
             .buttonStyle(.plain)
         #else
-            if replyCount > 0 {
+            if row.replyCount > 0 {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Button {
-                        toggleReplies()
-                    } label: {
-                        Label(
-                            repliesExpanded ? "Hide replies" : replyLabel,
-                            systemImage: repliesExpanded ? "chevron.up" : "bubble.left"
-                        )
-                        .frame(minHeight: CommentThreadLayout.touchTarget)
-                        .contentShape(Rectangle())
-                    }
-                    .foregroundStyle(Color.accentColor)
-                    .accessibilityHint(
-                        repliesExpanded
-                            ? "Collapses this comment thread" : "Expands this comment thread")
+                    replyButton
                     Spacer(minLength: 0)
                 }
                 .font(.system(size: CommentThreadLayout.actionFontSize, weight: .semibold))
@@ -524,7 +591,7 @@ private struct CommentActions: View {
             }
             if showsContextAction {
                 NavigationLink {
-                    HNCommentContextView(comment: item)
+                    HNCommentContextView(comment: row.item)
                 } label: {
                     Label("Context", systemImage: "arrow.turn.up.left")
                         .frame(minHeight: CommentThreadLayout.touchTarget)
@@ -538,79 +605,65 @@ private struct CommentActions: View {
     }
 }
 
-/// The vertical spine starts directly below the parent's avatar. Each child has
-/// a quarter-circle elbow ending at its avatar; the last child's spine stops there.
-private struct ThreadStem: Shape {
-    func path(in rect: CGRect) -> Path {
-        let startY =
-            CommentThreadLayout.headerHeight / 2
-            + CommentThreadLayout.avatarSize / 2
-            + 3
-
-        var path = Path()
-        path.move(to: CGPoint(x: CommentThreadLayout.spineX, y: startY))
-        path.addLine(to: CGPoint(x: CommentThreadLayout.spineX, y: max(startY, rect.height)))
-
-        return path
-    }
-}
-
-struct ThreadBranch: Shape {
-    let isLast: Bool
+/// Past the last indent, stack replies vertically and connect aligned avatars
+/// without borrowing the preceding column (which belongs to an ancestor).
+struct ThreadLines: Shape, Equatable {
+    let branches: [Bool]
+    let depth: Int
+    let isFooter: Bool
+    let continuesBelow: Bool
 
     func path(in rect: CGRect) -> Path {
-        let spine = CommentThreadLayout.spineX
-        let elbowY = min(CommentThreadLayout.childAvatarCenterY, rect.height)
-        let radius: CGFloat = min(8, elbowY)
+        typealias Metrics = CommentThreadLayout
         var path = Path()
-
-        path.move(to: CGPoint(x: spine, y: 0))
-        path.addLine(to: CGPoint(x: spine, y: isLast ? elbowY - radius : rect.height))
-
-        path.move(to: CGPoint(x: spine, y: elbowY - radius))
-        path.addQuadCurve(
-            to: CGPoint(x: spine + radius, y: elbowY),
-            control: CGPoint(x: spine, y: elbowY)
-        )
-        path.addLine(to: CGPoint(x: rect.width - 2, y: elbowY))
-
-        return path
-    }
-}
-
-private struct CommentAvatar: View {
-    let author: String
-
-    private var color: Color {
-        let hue = author.utf8.reduce(0) { ($0 * 31 + Int($1)) % 360 }
-
-        return Color(hue: Double(hue) / 360, saturation: 0.45, brightness: 0.8)
-    }
-
-    var body: some View {
-        Text(String(author.prefix(1)).uppercased())
-            .font(.system(size: 9, weight: .semibold, design: .rounded))
-            .foregroundStyle(color)
-            .frame(width: CommentThreadLayout.avatarSize, height: CommentThreadLayout.avatarSize)
-            .background(color.opacity(0.13), in: Circle())
-            .overlay {
-                Circle()
-                    .strokeBorder(color.opacity(0.2), lineWidth: 0.5)
+        for (index, continues) in branches.enumerated() {
+            let joinsChild = !isFooter && index == depth - 1
+            guard continues || joinsChild else { continue }
+            let left = CGFloat(index) * Metrics.childIndent
+            let spine = left + Metrics.spineX
+            let elbow = min(Metrics.childAvatarCenterY, rect.height)
+            let radius = min(8, elbow)
+            path.move(to: CGPoint(x: spine, y: 0))
+            path.addLine(to: CGPoint(x: spine, y: continues ? rect.height : elbow - radius))
+            if joinsChild {
+                path.move(to: CGPoint(x: spine, y: elbow - radius))
+                path.addQuadCurve(
+                    to: CGPoint(x: spine + radius, y: elbow),
+                    control: CGPoint(x: spine, y: elbow))
+                path.addLine(to: CGPoint(x: left + Metrics.childIndent - 2, y: elbow))
             }
-            .accessibilityHidden(true)
+        }
+
+        let x = CGFloat(branches.count) * Metrics.childIndent + Metrics.spineX
+        let center = Metrics.childAvatarCenterY
+        let gap = Metrics.avatarSize / 2 + 3
+        if isFooter {
+            path.move(to: CGPoint(x: x, y: 0))
+            path.addLine(to: CGPoint(x: x, y: continuesBelow ? rect.height : rect.midY))
+        } else {
+            if depth > Metrics.maximumIndentDepth {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x, y: center - gap))
+            }
+            if continuesBelow {
+                path.move(to: CGPoint(x: x, y: center + gap))
+                path.addLine(to: CGPoint(x: x, y: rect.height))
+            }
+        }
+        return path
     }
 }
 
 #if DEBUG
     struct CommentsPreview: View {
-        @State private var collapsed: Bool
+        @State private var store: CommentThreadStore
         @State private var appState = PreviewData.appState()
 
         private let comments: [Item]
         private let threads: [Int: [Item]]
 
         init(collapsed: Bool = false) {
-            _collapsed = State(initialValue: collapsed)
+            _store = State(initialValue: CommentThreadStore(collapsed: collapsed))
 
             comments = PreviewData.comments
             threads = PreviewData.threads
@@ -628,8 +681,8 @@ private struct CommentAvatar: View {
 
                     Spacer()
 
-                    Button(collapsed ? "Expand threads" : "Collapse threads") {
-                        collapsed.toggle()
+                    Button(store.collapsed ? "Expand threads" : "Collapse threads") {
+                        store.collapsed.toggle()
                     }
                     .clickableCursor()
                     .buttonStyle(.plain)
@@ -644,7 +697,7 @@ private struct CommentAvatar: View {
                         CommentView(
                             item: comment,
                             storyAuthor: "alex",
-                            collapseAll: collapsed,
+                            threads: store,
                             previewThreads: threads,
                             expandPreview: true
                         )

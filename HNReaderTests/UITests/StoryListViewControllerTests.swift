@@ -16,6 +16,231 @@ final class StoryListViewControllerTests: XCTestCase {
         return window
     }
 
+    func testReusedCommentCellConnectsRepliesBeyondIndentLimit() throws {
+        let limit = CommentThreadLayout.maximumIndentDepth
+        let items = try (0...(limit + 3)).map { depth -> Item in
+            let data = try JSONSerialization.data(withJSONObject: [
+                "id": depth + 1, "type": "comment", "by": "reader\(depth)",
+                "kids": depth < limit + 3 ? [depth + 2] : [],
+            ])
+            return try JSONDecoder().decode(Item.self, from: data)
+        }
+        let store = CommentThreadStore()
+        for (parent, child) in zip(items, items.dropFirst()) {
+            _ = store.state(for: parent, initialReplies: [child], expanded: true)
+        }
+        let rows = store.visibleRows([items[0]])
+        XCTAssertEqual(rows.count, items.count)
+        let appState = PreviewData.appState()
+        let cell = DiscussionCommentCell(frame: CGRect(x: 0, y: 0, width: 390, height: 140))
+        func hasInk(x: CGFloat, y: CGFloat) throws -> Bool {
+            let pixel = try XCTUnwrap(CGContext(
+                data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            pixel.translateBy(x: 0.5 - x, y: 0.5 - y)
+            cell.contentView.layer.render(in: pixel)
+            return try XCTUnwrap(pixel.data).load(fromByteOffset: 3, as: UInt8.self) > 0
+        }
+        for row in rows.dropFirst() {
+            cell.prepareForReuse()
+            cell.configure(
+                DiscussionList.Entry(row, saved: false), storyAuthor: nil,
+                appState: appState, showProfile: { _ in })
+            cell.layoutIfNeeded()
+            let layer = try XCTUnwrap(cell.contentView.layer.sublayers?.compactMap { $0 as? CAShapeLayer }.first)
+            XCTAssertEqual(layer.frame, cell.contentView.bounds)
+            let stroke = try XCTUnwrap(layer.path).copy(
+                strokingWithWidth: 2, lineCap: .butt, lineJoin: .round, miterLimit: 1)
+            let indent = CGFloat(min(row.depth, limit)) * CommentThreadLayout.childIndent
+            let x = indent + CommentThreadLayout.spineX
+            let labels = cell.contentView.subviews.compactMap { $0 as? UILabel }
+            let avatar = try XCTUnwrap(labels.first { $0.text == "R" })
+            XCTAssertEqual(avatar.frame.midX, x)
+            if row.depth <= limit {
+                XCTAssertTrue(stroke.contains(CGPoint(
+                    x: indent - 3, y: CommentThreadLayout.childAvatarCenterY)))
+            } else {
+                XCTAssertTrue(try hasInk(x: x, y: 4), "Missing incoming line at depth \(row.depth)")
+                XCTAssertTrue(labels.contains {
+                    !$0.isHidden && $0.text == "Replying to reader\(row.depth - 1)"
+                })
+            }
+            XCTAssertEqual(try hasInk(x: x, y: 136), row.depth < items.count - 1,
+                           "Incorrect outgoing line at depth \(row.depth)")
+        }
+    }
+
+    func testLongDiscussionKeepsItsPlaceWhenRepliesReturn() async throws {
+        let threads = CommentThreadStore()
+        let comments = try (1...80).map { id -> Item in
+            let data = try JSONSerialization.data(withJSONObject: [
+                "id": id, "type": "comment", "by": "reader",
+                "text": "Comment \(id) " + String(repeating: "Some longer text. ", count: id % 17),
+                "kids": id == 1 ? Array(2...41) : [],
+            ])
+            return try JSONDecoder().decode(Item.self, from: data)
+        }
+        await threads.prepare(comments)
+        let first = threads.state(for: comments[0])
+        first.replies = Array(comments[1...40])
+        first.nextOffset = 40
+        first.repliesExpanded = true
+        let appState = PreviewData.appState(includeSavedStories: false)
+        let detail = StoryDetail(
+            item: try XCTUnwrap(PreviewData.stories.first),
+            initialComments: [comments[0]] + comments.dropFirst(41),
+            threads: threads, loadsAutomatically: false
+        ).environment(appState)
+        let window = try show(UIHostingController(rootView: NavigationStack { detail }))
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(200))
+
+        func descendants(_ view: UIView) -> [UIView] {
+            [view] + view.subviews.flatMap { descendants($0) }
+        }
+        let scroll = try XCTUnwrap(descendants(window).compactMap { $0 as? UICollectionView }
+            .first { $0.accessibilityIdentifier == "discussion.list" })
+        XCTAssertEqual(scroll.numberOfItems(inSection: 0), 82)
+        XCTAssertLessThan(scroll.visibleCells.count, 40)
+        let originalHeight = scroll.contentSize.height
+        func visibleText() -> [String] {
+            scroll.visibleCells
+                .sorted { $0.frame.minY < $1.frame.minY }
+                .flatMap { descendants($0) }
+                .compactMap { view in
+                    guard let text = view as? UITextView, !text.isHidden,
+                        text.convert(text.bounds, to: scroll).intersects(scroll.bounds)
+                    else { return nil }
+                    return text.text
+                }
+        }
+        let start = -scroll.adjustedContentInset.top
+        let original = visibleText()
+        XCTAssertFalse(original.isEmpty)
+        scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentSize.height - scroll.bounds.height), animated: false)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertNotEqual(visibleText(), original)
+        scroll.setContentOffset(CGPoint(x: 0, y: scroll.bounds.height * 2), animated: false)
+        try await Task.sleep(for: .milliseconds(100))
+        let middle = visibleText()
+        XCTAssertFalse(middle.isEmpty)
+        XCTAssertNotEqual(middle, original)
+        let offset = scroll.contentOffset.y
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(scroll.contentOffset.y, offset, accuracy: 1)
+        XCTAssertEqual(visibleText(), middle)
+        scroll.setContentOffset(CGPoint(x: 0, y: start), animated: false)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(visibleText(), original)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(scroll.contentOffset.y, start, accuracy: 1)
+        XCTAssertEqual(visibleText(), original)
+        XCTAssertTrue(first.repliesExpanded)
+
+        // Check the actual rows as well as the offset. A changing height estimate
+        // can move text under a stationary viewport.
+        let step = scroll.bounds.height / 3
+        var previous = original
+        for index in Array(1...12) + Array((0...11).reversed()) {
+            scroll.setContentOffset(CGPoint(x: 0, y: start + CGFloat(index) * step), animated: false)
+            try await Task.sleep(for: .milliseconds(80))
+            let current = visibleText()
+            XCTAssertFalse(Set(current).isDisjoint(with: previous), "Lost the visible rows at step \(index)")
+            previous = current
+        }
+        XCTAssertEqual(previous, original)
+        XCTAssertEqual(scroll.contentSize.height, originalHeight, accuracy: 1)
+
+        func tap(_ id: String) async throws {
+            let button = try XCTUnwrap(descendants(scroll).compactMap { $0 as? UIButton }
+                .first { $0.accessibilityIdentifier == id })
+            button.sendActions(for: .touchUpInside)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await tap("comment.save.1")
+        XCTAssertTrue(appState.isSaved(comments[0]))
+        try await tap("comment.replies.1")
+        XCTAssertFalse(first.repliesExpanded)
+        XCTAssertEqual(scroll.numberOfItems(inSection: 0), 42)
+        try await tap("comment.replies.1")
+        XCTAssertEqual(scroll.numberOfItems(inSection: 0), 82)
+        try await tap("comment.collapse.1")
+        XCTAssertTrue(first.isCollapsed)
+        XCTAssertEqual(scroll.numberOfItems(inSection: 0), 42)
+        try await tap("comment.collapse.1")
+        XCTAssertEqual(scroll.numberOfItems(inSection: 0), 82)
+        XCTAssertEqual(scroll.contentSize.height, originalHeight, accuracy: 1)
+    }
+
+    func testDiscussionResizesLongTextAndLoadsReplyPagesOnce() async throws {
+        let items = try (1...3).map { id -> Item in
+            let data = try JSONSerialization.data(withJSONObject: [
+                "id": id, "type": "comment", "by": "reader",
+                "text": id == 1 ? String(repeating: "A long comment. ", count: 100) : "Reply \(id)",
+                "kids": id == 1 ? [2, 3] : [],
+            ])
+            return try JSONDecoder().decode(Item.self, from: data)
+        }
+        var offsets: [Int] = []
+        let store = CommentThreadStore { ids, offset in
+            XCTAssertEqual(ids, [2, 3])
+            offsets.append(offset)
+            return CommentPage(comments: [items[offset + 1]], nextOffset: offset + 1)
+        }
+        await store.prepare([items[0]])
+        let state = store.state(for: items[0])
+        let detail = StoryDetail(
+            item: try XCTUnwrap(PreviewData.stories.first), initialComments: [items[0]],
+            threads: store, loadsAutomatically: false
+        ).environment(PreviewData.appState())
+        let window = try show(UIHostingController(rootView: NavigationStack { detail }))
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(200))
+        func find(_ id: String, in view: UIView) -> UIView? {
+            if view.accessibilityIdentifier == id { return view }
+            for child in view.subviews {
+                if let result = find(id, in: child) { return result }
+            }
+            return nil
+        }
+        let list = try XCTUnwrap(find("discussion.list", in: window) as? UICollectionView)
+        let start = list.contentSize.height
+        func tap(_ id: String) async throws {
+            let button = try XCTUnwrap(find(id, in: list) as? UIButton)
+            button.sendActions(for: .touchUpInside)
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        try await tap("comment.text.1")
+        XCTAssertGreaterThan(list.contentSize.height, start)
+        try await tap("comment.text.1")
+        XCTAssertEqual(list.contentSize.height, start, accuracy: 1)
+        try await tap("comment.replies.1")
+        guard list.numberOfItems(inSection: 0) > 3 else {
+            return XCTFail("Expanding replies did not insert the loading row")
+        }
+        list.scrollToItem(at: IndexPath(item: 2, section: 0), at: .bottom, animated: false)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(offsets, [0])
+        XCTAssertEqual(state.replies.map(\.id), [2])
+        guard list.numberOfItems(inSection: 0) == 5 else {
+            return XCTFail("Expected the first reply and its pagination control")
+        }
+        state.replyAttempt += 1
+        list.scrollToItem(at: IndexPath(item: 3, section: 0), at: .bottom, animated: false)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(offsets, [0, 1])
+        XCTAssertEqual(state.replies.map(\.id), [2, 3])
+        store.collapsed = true
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(list.numberOfItems(inSection: 0), 3)
+        store.collapsed = false
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(list.numberOfItems(inSection: 0), 5)
+        XCTAssertEqual(offsets, [0, 1])
+    }
+
     func testPrefetchStartsBeforeFooterAndRequestsPageOnce() async throws {
         try await checkPrefetch(projected: false)
     }

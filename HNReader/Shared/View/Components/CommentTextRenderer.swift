@@ -227,6 +227,10 @@ enum CommentTextFormatter {
         }
 
         func makeUIView(context: Context) -> UITextView {
+            Self.makeTextView()
+        }
+
+        static func makeTextView() -> UITextView {
             let textStorage = NSTextStorage()
             let layoutManager = CommentLayoutManager()
             let textContainer = NSTextContainer(size: .zero)
@@ -263,6 +267,12 @@ enum CommentTextFormatter {
 
             context.coordinator.configuration = configuration
 
+            Self.configure(textView, attributed: attributed, maximumNumberOfLines: maximumNumberOfLines)
+        }
+
+        static func configure(
+            _ textView: UITextView, attributed: NSAttributedString, maximumNumberOfLines: Int?
+        ) {
             textView.linkTextAttributes = [
                 .foregroundColor: textView.tintColor ?? UIColor.link,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
