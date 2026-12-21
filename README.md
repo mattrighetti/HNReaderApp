@@ -39,7 +39,7 @@ shortcut’s details, set it to receive **URLs**, and pass **Shortcut Input** to
 the action’s **Hacker News URL** field. Choose that shortcut when sharing a
 Hacker News story or comment link to open its discussion in HNReader.
 
-Both apps are version 2.1.0. Views own their presentation and loading state;
+Both apps are version 2.5.0. Views own their presentation and loading state;
 shared services return complete pages, while `HNClient/FeedRepository.swift`
 retains the feed cache. Saved items and read status live in the shared `AppState` store.
 

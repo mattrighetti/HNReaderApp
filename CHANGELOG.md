@@ -2,6 +2,14 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## 2.5.0 - 2026-12-21
+#### Features
+- unified story rows and detail headers across iOS and macOS
+#### Bug Fixes
+- preserve expanded comment threads and stabilize iOS scrolling
+
+- - -
+
 ## 1.3.1 - 2023-11-05
 #### Bug Fixes
 - fix bundle version - (805ebaf) - Mattia Righetti

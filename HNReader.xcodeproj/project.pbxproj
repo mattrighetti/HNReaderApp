@@ -82,10 +82,14 @@
 		BAA200000000000000000002 /* HNAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA200000000000000000003 /* HNAccountView.swift */; };
 		BAA300000000000000000001 /* StorySearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA300000000000000000003 /* StorySearchView.swift */; };
 		BAA300000000000000000002 /* StorySearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA300000000000000000003 /* StorySearchView.swift */; };
+		BAA400000000000000000001 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
+		BAA400000000000000000002 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
+		BAA500000000000000000001 /* StoryRowContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA500000000000000000003 /* StoryRowContent.swift */; };
+		BAA500000000000000000002 /* StoryRowContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA500000000000000000003 /* StoryRowContent.swift */; };
 		BFA100000000000000000002 /* StoryFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA100000000000000000001 /* StoryFeedView.swift */; };
-		BFA900000000000000000004 /* StoryListViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA900000000000000000003 /* StoryListViewControllerTests.swift */; };
 		BFA300000000000000000002 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA300000000000000000001 /* ReaderView.swift */; };
 		BFA400000000000000000002 /* Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA400000000000000000001 /* Sidebar.swift */; };
+		BFA900000000000000000004 /* HNReaderTests/UITests/StoryListViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA900000000000000000003 /* HNReaderTests/UITests/StoryListViewControllerTests.swift */; };
 		C93F99B6267554F00046F870 /* StoryRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B5267554F00046F870 /* StoryRowView.swift */; };
 		C93F99B8267557FC0046F870 /* StoryList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B7267557FC0046F870 /* StoryList.swift */; };
 		C93F99BA267580CE0046F870 /* HTMLText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B9267580CE0046F870 /* HTMLText.swift */; };
@@ -99,16 +103,12 @@
 		C9E9BD032674D095001B4E19 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD022674D095001B4E19 /* User.swift */; };
 		CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */; };
 		CF4000000000000000000001 /* HNReaderTests/UITests/CommentImageExportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */; };
-		D10000000000000000000032 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
-		D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
-		D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
 		D10000000000000000000021 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
+		D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
+		D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
+		D10000000000000000000032 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
 		E10000000000000000000001 /* StoryTitleFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* StoryTitleFont.swift */; };
 		E10000000000000000000002 /* StoryTitleFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* StoryTitleFont.swift */; };
-		BAA400000000000000000001 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
-		BAA400000000000000000002 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
-		BAA500000000000000000001 /* StoryRowContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA500000000000000000003 /* StoryRowContent.swift */; };
-		BAA500000000000000000002 /* StoryRowContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA500000000000000000003 /* StoryRowContent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -171,10 +171,12 @@
 		BAA100000000000000000005 /* HNAuthenticationClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAuthenticationClientTests.swift; sourceTree = "<group>"; };
 		BAA200000000000000000003 /* HNAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAccountView.swift; sourceTree = "<group>"; };
 		BAA300000000000000000003 /* StorySearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorySearchView.swift; sourceTree = "<group>"; };
+		BAA400000000000000000003 /* UpvotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpvotesView.swift; sourceTree = "<group>"; };
+		BAA500000000000000000003 /* StoryRowContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRowContent.swift; sourceTree = "<group>"; };
 		BFA100000000000000000001 /* StoryFeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryFeedView.swift; sourceTree = "<group>"; };
-		BFA900000000000000000003 /* StoryListViewControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/StoryListViewControllerTests.swift; sourceTree = SOURCE_ROOT; };
 		BFA300000000000000000001 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
 		BFA400000000000000000001 /* Sidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sidebar.swift; sourceTree = "<group>"; };
+		BFA900000000000000000003 /* HNReaderTests/UITests/StoryListViewControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/StoryListViewControllerTests.swift; sourceTree = SOURCE_ROOT; };
 		C93F99B5267554F00046F870 /* StoryRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRowView.swift; sourceTree = "<group>"; };
 		C93F99B7267557FC0046F870 /* StoryList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryList.swift; sourceTree = "<group>"; };
 		C93F99B9267580CE0046F870 /* HTMLText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLText.swift; sourceTree = "<group>"; };
@@ -195,11 +197,9 @@
 		CF3000000000000000000003 /* HNReaderiOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HNReaderiOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/CommentImageExportUITests.swift; sourceTree = SOURCE_ROOT; };
 		CF4000000000000000000003 /* HNReaderiOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HNReaderiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		D20000000000000000000022 /* SpaceGrotesk-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-OFL.txt"; sourceTree = "<group>"; };
 		D20000000000000000000021 /* SpaceGrotesk.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SpaceGrotesk.ttf; sourceTree = "<group>"; };
+		D20000000000000000000022 /* SpaceGrotesk-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SpaceGrotesk-OFL.txt"; sourceTree = "<group>"; };
 		E20000000000000000000001 /* StoryTitleFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryTitleFont.swift; sourceTree = "<group>"; };
-		BAA400000000000000000003 /* UpvotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpvotesView.swift; sourceTree = "<group>"; };
-		BAA500000000000000000003 /* StoryRowContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRowContent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -398,7 +398,7 @@
 			isa = PBXGroup;
 			children = (
 				CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */,
-				BFA900000000000000000003 /* StoryListViewControllerTests.swift */,
+				BFA900000000000000000003 /* HNReaderTests/UITests/StoryListViewControllerTests.swift */,
 				CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */,
 				C9D0939026741BC0002CC786 /* Info.plist */,
 				33071AE1286F3A139C23E0A9 /* HNClientTests */,
@@ -469,8 +469,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				CF1000000000000000000006 /* CommentImageExport */,
 				BFA600000000000000000001 /* StoryList */,
+				CF1000000000000000000006 /* CommentImageExport */,
 			);
 			name = "HNReader iOS";
 			packageProductDependencies = (
@@ -759,7 +759,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */,
-				BFA900000000000000000004 /* StoryListViewControllerTests.swift in Sources */,
+				BFA900000000000000000004 /* HNReaderTests/UITests/StoryListViewControllerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -800,7 +800,7 @@
 				INFOPLIST_FILE = HNReader/Platforms/iOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
-				MARKETING_VERSION = 2.4.0;
+				MARKETING_VERSION = 2.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mattrighetti.HNReader.ios;
 				PRODUCT_NAME = HNReader;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -827,7 +827,7 @@
 				INFOPLIST_FILE = HNReader/Platforms/iOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
-				MARKETING_VERSION = 2.4.0;
+				MARKETING_VERSION = 2.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mattrighetti.HNReader.ios;
 				PRODUCT_NAME = HNReader;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -989,7 +989,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.6;
-				MARKETING_VERSION = 2.4.0;
+				MARKETING_VERSION = 2.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mattrighetti.HNReader;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1020,7 +1020,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.6;
-				MARKETING_VERSION = 2.4.0;
+				MARKETING_VERSION = 2.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mattrighetti.HNReader;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
