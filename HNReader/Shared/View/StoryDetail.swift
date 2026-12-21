@@ -23,17 +23,22 @@ struct StoryDetail: View {
     @State private var loadRequest = 0
     @State private var completedRequest = -1
     @State private var activeRequest = UUID()
-    @State private var advanceAfterLoading = false
     private let service = NewsService.shared
 
     private var hasMoreComments: Bool { loadedCount < (item.kids?.count ?? 0) }
 
     @Environment(AppState.self) private var appState
 
-    @State private var threadsCollapsed = false
-    @State private var commentFrames: [Int: CGRect] = [:]
-    @State private var commentViewportHeight: CGFloat = 0
-    @State private var pendingCommentID: Int?
+    #if os(iOS)
+        @State private var profile: String?
+        @State private var imageExport: CommentImageSnapshot?
+    #else
+        @State private var advanceAfterLoading = false
+        @State private var commentFrames: [Int: CGRect] = [:]
+        @State private var commentViewportHeight: CGFloat = 0
+        @State private var pendingCommentID: Int?
+    #endif
+    @State private var threads: CommentThreadStore
 
     private let previewThreads: [Int: [Item]]?
     private let loadsAutomatically: Bool
@@ -41,12 +46,14 @@ struct StoryDetail: View {
     init(
         item: Item,
         initialComments: [Item]? = nil,
+        threads: CommentThreadStore? = nil,
         previewThreads: [Int: [Item]]? = nil,
         loadsAutomatically: Bool = true,
         isLoading: Bool = false,
         errorMessage: String? = nil
     ) {
         self.previewThreads = previewThreads
+        _threads = State(initialValue: threads ?? CommentThreadStore())
         self.loadsAutomatically = loadsAutomatically
         _item = State(initialValue: item)
         _comments = State(initialValue: (initialComments ?? []).filter(\.isVisibleComment))
@@ -57,101 +64,156 @@ struct StoryDetail: View {
         _hasLoadedMetadata = State(initialValue: initialComments != nil)
     }
 
-    private var navigation: CommentNavigation {
-        CommentNavigation(
-            ids: comments.map(\.id),
-            frames: commentFrames,
-            viewportHeight: commentViewportHeight
-        )
+    private var discussionHeader: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            #if os(iOS)
+                StoryHeader(item: item, showProfile: { profile = $0 })
+            #else
+                StoryHeader(item: item)
+            #endif
+
+            if let text = item.text, !text.isEmpty {
+                #if os(macOS)
+                    HTMLText(text: text)
+                #else
+                    HTMLText(text: text, fontSize: 17, lineSpacing: 6)
+                #endif
+            }
+
+            DiscussionHeader(item: item, threadsCollapsed: $threads.collapsed)
+
+            if comments.isEmpty && !isLoading && errorMessage == nil
+                && (hasLoadedMetadata || !loadsAutomatically) && !hasMoreComments
+            {
+                Text(
+                    (item.descendants ?? 0) > 0
+                        ? "No visible comments." : "No comments yet."
+                )
+                .foregroundStyle(.secondary)
+                .padding(.vertical)
+            }
+        }
+    }
+
+    private var discussionFooter: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            if let errorMessage = errorMessage {
+                Text(errorMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Button("Retry Comments") {
+                    loadRequest += 1
+                }
+                .clickableCursor()
+            }
+
+            if isLoading {
+                ProgressView("Loading conversation…")
+                    .frame(maxWidth: .infinity)
+            } else if hasMoreComments && errorMessage == nil {
+                Button("Load More Comments") {
+                    loadRequest += 1
+                }
+                .clickableCursor()
+            }
+        }
+        .padding(.top, 24)
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    StoryHeader(item: item)
-
-                    if let text = item.text, !text.isEmpty {
-                        #if os(macOS)
-                            HTMLText(text: text)
-                        #else
-                            HTMLText(text: text, fontSize: 17, lineSpacing: 6)
-                        #endif
+        discussion
+            .background(PlatformColors.textBackground)
+            .toolbar {
+                #if os(iOS)
+                    if let articleURL = item.articleURL {
+                        Link(destination: articleURL) {
+                            Label("Open Article", systemImage: "safari")
+                        }
+                        .accessibilityLabel("Open article in browser")
                     }
+                #endif
 
-                    DiscussionHeader(item: item, threadsCollapsed: $threadsCollapsed)
+                Button {
+                    appState.toggleSaved(item)
+                } label: {
+                    Label(
+                        appState.isSaved(item) ? "Remove from Saved" : "Save Story",
+                        systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
+                    )
+                }
+                .clickableCursor()
+                .keyboardShortcut("d", modifiers: .command)
 
-                    if comments.isEmpty && !isLoading && errorMessage == nil
-                        && (hasLoadedMetadata || !loadsAutomatically) && !hasMoreComments
-                    {
-                        Text(
-                            (item.descendants ?? 0) > 0
-                                ? "No visible comments." : "No comments yet."
-                        )
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical)
-                    }
+                ShareLink(item: item.articleURL ?? item.discussionURL)
+                    .clickableCursor()
+            }
+            .task(id: loadRequest) {
+                if loadsAutomatically && completedRequest != loadRequest {
+                    await loadComments()
+                }
+            }
+    }
 
+    @ViewBuilder
+    private var discussion: some View {
+        #if os(iOS)
+            let rows = threads.visibleRows(comments, previewThreads: previewThreads)
+            let savedIDs = Set(appState.savedItems.map(\.id))
+
+            // Read each row's observable state here so SwiftUI sends UIKit a
+            // fresh snapshot when the user expands, collapses or saves a comment.
+            DiscussionList(
+                rows: rows.map { DiscussionList.Entry($0, saved: savedIDs.contains($0.item.id)) },
+                threads: threads,
+                story: item,
+                appState: appState,
+                header: AnyView(discussionHeader.padding(.horizontal, 8).padding(.bottom, 24)),
+                footer: AnyView(discussionFooter.padding(.horizontal, 8)),
+                showProfile: { profile = $0 },
+                exportImage: { imageExport = $0 }
+            )
+            .navigationDestination(item: $profile) { UserDetailView(username: $0) }
+            .sheet(item: $imageExport) { CommentImageExportView(snapshot: $0) }
+            .task(id: loadsAutomatically ? [] : rows.map(\.id)) {
+                // Preview and test fixtures bypass the normal page preparation.
+                if !loadsAutomatically { await threads.prepare(rows.map(\.item)) }
+            }
+        #else
+            ScrollViewReader { proxy in
+                ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
+                        discussionHeader
+                            .padding(.bottom, 24)
+
                         ForEach(comments) { comment in
                             CommentView(
                                 item: comment,
                                 storyAuthor: item.by,
                                 storyTitle: item.title,
-                                collapseAll: threadsCollapsed,
+                                threads: threads,
                                 previewThreads: previewThreads
                             )
                             .id(comment.id)
-                            #if os(macOS)
-                                .background {
-                                    GeometryReader { geometry in
-                                        Color.clear.preference(
-                                            key: CommentPositions.self,
-                                            value: [
-                                                comment.id: geometry.frame(
-                                                    in: .named("discussionScroll"))
-                                            ]
-                                        )
-                                    }
+                            .background {
+                                GeometryReader { geometry in
+                                    Color.clear.preference(
+                                        key: CommentPositions.self,
+                                        value: [
+                                            comment.id: geometry.frame(in: .named("discussionScroll"))
+                                        ]
+                                    )
                                 }
-                            #endif
+                            }
                         }
-                    }
-                    #if os(iOS)
-                        .padding(.horizontal, -8)
-                    #endif
 
-                    if let errorMessage = errorMessage {
-                        Text(errorMessage)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                        Button("Retry Comments") {
-                            loadRequest += 1
-                        }
-                        .clickableCursor()
+                        discussionFooter
                     }
-
-                    if isLoading {
-                        ProgressView("Loading conversation…")
-                            .frame(maxWidth: .infinity)
-                    } else if hasMoreComments && errorMessage == nil {
-                        Button("Load More Comments") {
-                            loadRequest += 1
-                        }
-                        .clickableCursor()
-                    }
-                }
-                .frame(maxWidth: 760, alignment: .leading)
-                #if os(macOS)
+                    .frame(maxWidth: 760, alignment: .leading)
                     .padding(32)
-                #else
-                    .padding(16)
-                #endif
-                .padding(.bottom, 40)
-                .frame(maxWidth: .infinity)
-            }
-            #if os(macOS)
+                    .padding(.bottom, 40)
+                    .frame(maxWidth: .infinity)
+                }
                 .coordinateSpace(name: "discussionScroll")
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.containerSize.height
@@ -189,86 +251,82 @@ struct StoryDetail: View {
                         .padding(.bottom, 20)
                     }
                 }
-            #endif
-        }
-        .background(PlatformColors.textBackground)
-        .toolbar {
-            #if os(iOS)
-                if let articleURL = item.articleURL {
-                    Link(destination: articleURL) {
-                        Label("Open Article", systemImage: "safari")
-                    }
-                    .accessibilityLabel("Open article in browser")
-                }
-            #endif
-
-            Button {
-                appState.toggleSaved(item)
-            } label: {
-                Label(
-                    appState.isSaved(item) ? "Remove from Saved" : "Save Story",
-                    systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
-                )
             }
-            .clickableCursor()
-            .keyboardShortcut("d", modifiers: .command)
-
-            ShareLink(item: item.articleURL ?? item.discussionURL)
-                .clickableCursor()
-        }
-        .task(id: loadRequest) {
-            if loadsAutomatically && completedRequest != loadRequest {
-                await loadComments()
-            }
-        }
+        #endif
     }
 
     @MainActor
     private func loadComments() async {
         let attempt = loadRequest
         let request = UUID()
+
         activeRequest = request
         isLoading = true
         errorMessage = nil
-        let previousCount = comments.count
+
         defer {
             if activeRequest == request { isLoading = false }
         }
+
         do {
             let result = try await service.discussionPage(
-                item: item, offset: loadedCount, fetchMetadata: !hasLoadedMetadata)
+                item: item,
+                offset: loadedCount,
+                fetchMetadata: !hasLoadedMetadata
+            )
+            await threads.prepare(result.page.comments)
+
             guard activeRequest == request, loadRequest == attempt, !Task.isCancelled else {
                 return
             }
+
             item = result.item
             comments += result.page.comments
             loadedCount = result.page.nextOffset
             hasLoadedMetadata = true
             completedRequest = attempt
-            if advanceAfterLoading && comments.count > previousCount {
-                pendingCommentID = comments[previousCount].id
-            }
-            advanceAfterLoading = false
+
+            #if os(macOS)
+                if advanceAfterLoading { pendingCommentID = result.page.comments.first?.id }
+                advanceAfterLoading = false
+            #endif
         } catch {
             guard activeRequest == request, !Task.isCancelled else { return }
+
             errorMessage = error.localizedDescription
-            advanceAfterLoading = false
+
+            #if os(macOS)
+                advanceAfterLoading = false
+            #endif
         }
     }
 
-    @MainActor
-    private func jumpToNextComment() {
-        if let id = navigation.target(for: .next) {
-            pendingCommentID = id
-        } else if loadsAutomatically && hasMoreComments && !isLoading {
-            advanceAfterLoading = true
-            loadRequest += 1
+    #if os(macOS)
+        private var navigation: CommentNavigation {
+            CommentNavigation(
+                ids: comments.map(\.id),
+                frames: commentFrames,
+                viewportHeight: commentViewportHeight
+            )
         }
-    }
+
+        @MainActor
+        private func jumpToNextComment() {
+            if let id = navigation.target(for: .next) {
+                pendingCommentID = id
+            } else if loadsAutomatically && hasMoreComments && !isLoading {
+                advanceAfterLoading = true
+                loadRequest += 1
+            }
+        }
+    #endif
 }
 
 private struct StoryHeader: View {
     let item: Item
+    #if os(iOS)
+        let showProfile: (String) -> Void
+    #endif
     @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 30
     @ScaledMetric(relativeTo: .caption) private var metadataSize: CGFloat = 12
     @Environment(AppState.self) private var appState
@@ -335,8 +393,8 @@ private struct StoryHeader: View {
                     }
 
                     if let author = item.by {
-                        NavigationLink {
-                            UserDetailView(username: author)
+                        Button {
+                            showProfile(author)
                         } label: {
                             Label(author, systemImage: "person")
                         }
