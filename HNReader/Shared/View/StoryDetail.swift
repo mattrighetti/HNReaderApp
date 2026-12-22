@@ -327,103 +327,39 @@ private struct StoryHeader: View {
     #if os(iOS)
         let showProfile: (String) -> Void
     #endif
-    @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 30
-    @ScaledMetric(relativeTo: .caption) private var metadataSize: CGFloat = 12
     @Environment(AppState.self) private var appState
-
-    private struct MetadataLabelStyle: LabelStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            HStack(spacing: 3) {
-                configuration.icon.fontWeight(.bold)
-                configuration.title
-            }
-        }
-    }
-
-    private var score: some View {
-        Label("\(item.score ?? 0)", systemImage: "arrow.up")
-            .fontWeight(.semibold)
-            .accessibilityLabel("\(item.score ?? 0) points")
-    }
 
     @ViewBuilder
     private var submitter: some View {
-        #if os(macOS)
-            if let author = item.by {
-                NavigationLink {
-                    UserDetailView(username: author)
-                } label: {
-                    Text(author)
-                }
-                .clickableCursor()
-                .buttonStyle(.plain)
-                .accessibilityLabel("View \(author)’s profile")
-            } else {
-                Text("Unknown author")
+        if let author = item.by {
+            Group {
+                #if os(macOS)
+                    NavigationLink {
+                        UserDetailView(username: author)
+                    } label: {
+                        Text(author)
+                    }
+                    .clickableCursor()
+                #else
+                    Button {
+                        showProfile(author)
+                    } label: {
+                        Text(author)
+                    }
+                #endif
             }
-        #else
-            if let author = item.by {
-                Button {
-                    showProfile(author)
-                } label: {
-                    Label(author, systemImage: "person")
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("View \(author)’s profile")
-            } else {
-                Label("Unknown author", systemImage: "person")
-            }
-        #endif
-    }
-
-    @ViewBuilder
-    private var metadata: some View {
-        let showsUsername = appState.showsStoryUsername
-        let showsPoints = appState.showsStoryPoints
-        let time = item.timeStringRepresentation
-
-        if showsUsername || showsPoints || time != nil {
-            #if os(macOS)
-                HStack(spacing: 8) {
-                    if showsUsername { submitter }
-                    if let time {
-                        if showsUsername { Text("·") }
-                        Text("\(time) ago")
-                    }
-                    if showsPoints {
-                        if showsUsername || time != nil { Text("·") }
-                        score
-                    }
-                }
-            #else
-                HStack(spacing: 14) {
-                    if showsPoints { score }
-                    if let time {
-                        Label("\(time) ago", systemImage: "clock")
-                    }
-                    if showsUsername { submitter }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            #endif
+            .buttonStyle(.plain)
+            .accessibilityLabel("View \(author)’s profile")
+        } else {
+            Text("Unknown author")
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(item.urlHost?.uppercased() ?? "HACKER NEWS")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .tracking(1.5)
-                .foregroundStyle(Color.accentColor)
-
-            Text(item.title ?? "Untitled story")
-                .font(.storyTitle(size: titleSize))
-                .textSelection(.enabled)
-
-            metadata
-                .labelStyle(MetadataLabelStyle())
-                .font(.system(size: metadataSize, design: .monospaced))
-                .foregroundStyle(.secondary)
+            StoryHeading(item: item, style: .detail) {
+                submitter
+            }
 
             #if os(macOS)
                 HStack(spacing: 12) {
@@ -461,10 +397,6 @@ private struct DiscussionHeader: View {
                 Label("Discussion", systemImage: "bubble.left.and.bubble.right")
                     .font(.headline)
 
-                Text("\(item.descendants ?? 0)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
                 Spacer()
 
                 Button {
@@ -486,12 +418,7 @@ private struct DiscussionHeader: View {
             }
         #else
             HStack(spacing: 10) {
-                Label(
-                    "\(item.descendants ?? 0) comments",
-                    systemImage: "bubble.left.and.bubble.right"
-                )
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+                Label("Discussion", systemImage: "bubble.left.and.bubble.right")
 
                 Spacer()
 

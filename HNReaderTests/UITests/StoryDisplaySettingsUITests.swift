@@ -20,15 +20,18 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         func checkStory(username: Bool, points: Bool) {
             let row = app.cells["story.1"]
             XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertTrue(row.staticTexts["movq.de"].exists)
             XCTAssertEqual(row.staticTexts["movq"].exists, username)
-            XCTAssertEqual(row.staticTexts["34"].exists, points)
-            XCTAssertTrue(row.staticTexts["6"].exists)
+            XCTAssertEqual(row.staticTexts["34 points"].exists, points)
+            XCTAssertTrue(row.staticTexts["6 comments"].exists)
 
             row.tap()
-            XCTAssertTrue(app.staticTexts["6 comments"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.buttons["View movq’s profile"].exists, username)
-            XCTAssertEqual(app.staticTexts["34 points"].exists, points)
-            XCTAssertTrue(app.buttons["View alex’s profile"].exists)
+            let discussion = app.collectionViews["discussion.list"]
+            XCTAssertTrue(discussion.staticTexts["movq.de"].waitForExistence(timeout: 5))
+            XCTAssertEqual(discussion.staticTexts.matching(identifier: "6 comments").count, 1)
+            XCTAssertEqual(discussion.buttons["View movq’s profile"].exists, username)
+            XCTAssertEqual(discussion.staticTexts["34 points"].exists, points)
+            XCTAssertTrue(discussion.buttons["View alex’s profile"].exists)
             app.navigationBars.buttons.firstMatch.tap()
         }
 
