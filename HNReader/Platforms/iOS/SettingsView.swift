@@ -14,11 +14,19 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
     @State private var selectedName = UIApplication.shared.alternateIconName
 
     var body: some View {
+        @Bindable var appState = appState
+
         NavigationStack {
             Form {
+                Section("Story lists and details") {
+                    Toggle("Show submitter’s username", isOn: $appState.showsStoryUsername)
+                    Toggle("Show points", isOn: $appState.showsStoryPoints)
+                }
+
                 Section {
                     NavigationLink {
                         AppIconSettingsView()

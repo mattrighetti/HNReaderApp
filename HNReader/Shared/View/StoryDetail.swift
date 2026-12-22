@@ -346,6 +346,69 @@ private struct StoryHeader: View {
             .accessibilityLabel("\(item.score ?? 0) points")
     }
 
+    @ViewBuilder
+    private var submitter: some View {
+        #if os(macOS)
+            if let author = item.by {
+                NavigationLink {
+                    UserDetailView(username: author)
+                } label: {
+                    Text(author)
+                }
+                .clickableCursor()
+                .buttonStyle(.plain)
+                .accessibilityLabel("View \(author)’s profile")
+            } else {
+                Text("Unknown author")
+            }
+        #else
+            if let author = item.by {
+                Button {
+                    showProfile(author)
+                } label: {
+                    Label(author, systemImage: "person")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("View \(author)’s profile")
+            } else {
+                Label("Unknown author", systemImage: "person")
+            }
+        #endif
+    }
+
+    @ViewBuilder
+    private var metadata: some View {
+        let showsUsername = appState.showsStoryUsername
+        let showsPoints = appState.showsStoryPoints
+        let time = item.timeStringRepresentation
+
+        if showsUsername || showsPoints || time != nil {
+            #if os(macOS)
+                HStack(spacing: 8) {
+                    if showsUsername { submitter }
+                    if let time {
+                        if showsUsername { Text("·") }
+                        Text("\(time) ago")
+                    }
+                    if showsPoints {
+                        if showsUsername || time != nil { Text("·") }
+                        score
+                    }
+                }
+            #else
+                HStack(spacing: 14) {
+                    if showsPoints { score }
+                    if let time {
+                        Label("\(time) ago", systemImage: "clock")
+                    }
+                    if showsUsername { submitter }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            #endif
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(item.urlHost?.uppercased() ?? "HACKER NEWS")
@@ -357,59 +420,10 @@ private struct StoryHeader: View {
                 .font(.storyTitle(size: titleSize))
                 .textSelection(.enabled)
 
-            #if os(macOS)
-                HStack(spacing: 8) {
-                    if let author = item.by {
-                        NavigationLink {
-                            UserDetailView(username: author)
-                        } label: {
-                            Text(author)
-                        }
-                        .clickableCursor()
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("View \(author)’s profile")
-                    } else {
-                        Text("Unknown author")
-                    }
-
-                    if let time = item.timeStringRepresentation {
-                        Text("·")
-                        Text("\(time) ago")
-                    }
-
-                    Text("·")
-
-                    score
-                }
+            metadata
                 .labelStyle(MetadataLabelStyle())
                 .font(.system(size: metadataSize, design: .monospaced))
                 .foregroundStyle(.secondary)
-            #else
-                HStack(spacing: 14) {
-                    score
-
-                    if let time = item.timeStringRepresentation {
-                        Label("\(time) ago", systemImage: "clock")
-                    }
-
-                    if let author = item.by {
-                        Button {
-                            showProfile(author)
-                        } label: {
-                            Label(author, systemImage: "person")
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("View \(author)’s profile")
-                    } else {
-                        Label("Unknown author", systemImage: "person")
-                    }
-                }
-                .labelStyle(MetadataLabelStyle())
-                .font(.system(size: metadataSize, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            #endif
 
             #if os(macOS)
                 HStack(spacing: 12) {
