@@ -103,6 +103,7 @@
 		C9E9BD032674D095001B4E19 /* User.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E9BD022674D095001B4E19 /* User.swift */; };
 		CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */; };
 		CF4000000000000000000001 /* HNReaderTests/UITests/CommentImageExportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */; };
+		CF5000000000000000000001 /* HNReaderTests/UITests/StoryDisplaySettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5000000000000000000002 /* HNReaderTests/UITests/StoryDisplaySettingsUITests.swift */; };
 		D10000000000000000000021 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
 		D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
 		D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
@@ -196,6 +197,7 @@
 		CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/RendererTests/CommentImageRendererTests.swift; sourceTree = SOURCE_ROOT; };
 		CF3000000000000000000003 /* HNReaderiOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HNReaderiOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/CommentImageExportUITests.swift; sourceTree = SOURCE_ROOT; };
+		CF5000000000000000000002 /* HNReaderTests/UITests/StoryDisplaySettingsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNReaderTests/UITests/StoryDisplaySettingsUITests.swift; sourceTree = SOURCE_ROOT; };
 		CF4000000000000000000003 /* HNReaderiOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HNReaderiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D20000000000000000000021 /* SpaceGrotesk.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SpaceGrotesk.ttf; sourceTree = "<group>"; };
 		D20000000000000000000022 /* SpaceGrotesk-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SpaceGrotesk-OFL.txt"; sourceTree = "<group>"; };
@@ -400,6 +402,7 @@
 				CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */,
 				BFA900000000000000000003 /* HNReaderTests/UITests/StoryListViewControllerTests.swift */,
 				CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */,
+				CF5000000000000000000002 /* HNReaderTests/UITests/StoryDisplaySettingsUITests.swift */,
 				C9D0939026741BC0002CC786 /* Info.plist */,
 				33071AE1286F3A139C23E0A9 /* HNClientTests */,
 				330716F7289F75F50DB30273 /* UtilsTests */,
@@ -768,6 +771,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF4000000000000000000001 /* HNReaderTests/UITests/CommentImageExportUITests.swift in Sources */,
+				CF5000000000000000000001 /* HNReaderTests/UITests/StoryDisplaySettingsUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

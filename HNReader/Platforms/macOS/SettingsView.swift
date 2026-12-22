@@ -1,9 +1,13 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(AppState.self) private var appState
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             appHeader
+
+            storySettings
 
             project
 
@@ -39,6 +43,28 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .multilineTextAlignment(.center)
+    }
+
+    private var storySettings: some View {
+        @Bindable var appState = appState
+
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Story lists and details")
+                .font(.system(size: 12, weight: .semibold))
+
+            VStack(alignment: .leading, spacing: 12) {
+                Toggle("Show submitter’s username", isOn: $appState.showsStoryUsername)
+                Toggle("Show points", isOn: $appState.showsStoryPoints)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                Color(nsColor: .controlBackgroundColor),
+                in: RoundedRectangle(cornerRadius: 10)
+            )
+        }
     }
 
     private var project: some View {
@@ -129,15 +155,18 @@ struct SettingsView: View {
 #if DEBUG
 #Preview("Settings · System") {
     SettingsView()
+        .environment(PreviewData.appState())
 }
 
 #Preview("Settings · Light") {
     SettingsView()
+        .environment(PreviewData.appState())
         .preferredColorScheme(.light)
 }
 
 #Preview("Settings · Dark") {
     SettingsView()
+        .environment(PreviewData.appState())
         .preferredColorScheme(.dark)
 }
 #endif

@@ -5,6 +5,10 @@
 # HNReaderApp
 This is the public repository for HNReader, a native Hacker News reader for iOS and macOS.
 
+On both platforms, open **Settings → Story lists and details** to hide the
+submitter’s username, the story’s points, or both. Comment authors and counts
+stay visible.
+
 You can report any issue and suggest/request new features in the [issue](https://github.com/mattrighetti/HNReaderApp/issues) section, you can also use the [discussions](https://github.com/mattrighetti/HNReaderApp/discussions) section to chat with others and me about the application.
 
 The application is still in beta for the moment and needs optimizations. When the time come I will release it to AppStore and on `brew`.

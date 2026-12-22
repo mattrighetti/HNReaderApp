@@ -88,6 +88,32 @@ extension ItemTests {
     }
 
     @MainActor
+    func testStoryDisplaySettingsDefaultToVisibleAndPersistIndependently() throws {
+        let suite = "HNReaderTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let state = AppState(defaults: defaults)
+        XCTAssertTrue(state.showsStoryUsername)
+        XCTAssertTrue(state.showsStoryPoints)
+
+        state.showsStoryUsername = false
+        let usernameHidden = AppState(defaults: defaults)
+        XCTAssertFalse(usernameHidden.showsStoryUsername)
+        XCTAssertTrue(usernameHidden.showsStoryPoints)
+
+        usernameHidden.showsStoryPoints = false
+        let bothHidden = AppState(defaults: defaults)
+        XCTAssertFalse(bothHidden.showsStoryUsername)
+        XCTAssertFalse(bothHidden.showsStoryPoints)
+
+        bothHidden.showsStoryUsername = true
+        let pointsHidden = AppState(defaults: defaults)
+        XCTAssertTrue(pointsHidden.showsStoryUsername)
+        XCTAssertFalse(pointsHidden.showsStoryPoints)
+    }
+
+    @MainActor
     func testSavedStoriesAndReadStateSurviveRelaunch() throws {
         let suite = "HNReaderTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -7,6 +7,14 @@ final class AppState {
     private(set) var savedItems: [Item]
     private(set) var readIDs: Set<Int>
 
+    var showsStoryUsername: Bool {
+        didSet { defaults.set(showsStoryUsername, forKey: "showsStoryUsername") }
+    }
+
+    var showsStoryPoints: Bool {
+        didSet { defaults.set(showsStoryPoints, forKey: "showsStoryPoints") }
+    }
+
     #if os(iOS)
         struct StoryLink: Equatable {
             let id = UUID()
@@ -20,6 +28,9 @@ final class AppState {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        showsStoryUsername = defaults.object(forKey: "showsStoryUsername") as? Bool ?? true
+        showsStoryPoints = defaults.object(forKey: "showsStoryPoints") as? Bool ?? true
+
         // Keep the existing key for compatibility; Item stores stories and comments.
         savedItems =
             defaults.data(forKey: "savedStories")

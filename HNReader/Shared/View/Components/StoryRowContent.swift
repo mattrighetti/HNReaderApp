@@ -83,9 +83,11 @@ struct StoryRowContent: View {
 
     private var counts: some View {
         HStack(spacing: 14) {
-            HStack(spacing: 3) {
-                Image(systemName: "arrow.up")
-                Text("\(item.score ?? 0)")
+            if appState.showsStoryPoints {
+                HStack(spacing: 3) {
+                    Image(systemName: "arrow.up")
+                    Text("\(item.score ?? 0)")
+                }
             }
 
             HStack(spacing: 4) {
@@ -97,16 +99,22 @@ struct StoryRowContent: View {
         .imageScale(.small)
     }
 
+    @ViewBuilder
     private var byline: some View {
-        HStack(spacing: 4) {
-            Text(item.by ?? "unknown")
-                .truncationMode(.middle)
-            if let time = item.timeStringRepresentation {
-                Text("· \(time)")
-                    .fixedSize()
+        if appState.showsStoryUsername {
+            HStack(spacing: 4) {
+                Text(item.by ?? "unknown")
+                    .truncationMode(.middle)
+                if let time = item.timeStringRepresentation {
+                    Text("· \(time)")
+                        .fixedSize()
+                }
             }
+            .lineLimit(1)
+        } else if let time = item.timeStringRepresentation {
+            Text(time)
+                .fixedSize()
         }
-        .lineLimit(1)
     }
 }
 
