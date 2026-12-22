@@ -2,18 +2,32 @@ import CoreText
 import SwiftUI
 
 extension Font {
-    // Both story lists and detail headers use the same OpenType weight axis ("wght").
-    private static let storyTitleDescriptor: CTFontDescriptor? = {
+    private static let storyFace: CTFontDescriptor? = {
         guard let url = Bundle.main.url(forResource: "SpaceGrotesk", withExtension: "ttf"),
-            let faces = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
-            let face = faces.first
+            let faces = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]
         else { return nil }
-        return CTFontDescriptorCreateCopyWithVariation(face, 0x77676874 as NSNumber, 550)
+        return faces.first
     }()
+
+    private static let storyTitleDescriptor = storyDescriptor(weight: 550)
+    private static let storyMetadataDescriptor = storyDescriptor(weight: 450)
+
+    private static func storyDescriptor(weight: CGFloat) -> CTFontDescriptor? {
+        guard let storyFace else { return nil }
+        // Space Grotesk's OpenType weight axis ("wght").
+        return CTFontDescriptorCreateCopyWithVariation(storyFace, 0x77676874 as NSNumber, weight)
+    }
 
     static func storyTitle(size: CGFloat) -> Font {
         guard let descriptor = storyTitleDescriptor else {
             return .system(size: size, weight: .medium)
+        }
+        return Font(CTFontCreateWithFontDescriptor(descriptor, size, nil))
+    }
+
+    static func storyMetadata(size: CGFloat) -> Font {
+        guard let descriptor = storyMetadataDescriptor else {
+            return .system(size: size)
         }
         return Font(CTFontCreateWithFontDescriptor(descriptor, size, nil))
     }
