@@ -154,11 +154,12 @@ final class DiscussionCommentCell: UICollectionViewCell {
         appState: AppState,
         showProfile: @escaping (String) -> Void
     ) {
+        let item = entry.row.item
+        let needsAuthorUpdate = self.entry?.row.item != item || self.appState !== appState
         self.entry = entry
         self.appState = appState
         openProfile = showProfile
 
-        let item = entry.row.item
         let name = item.by ?? "Deleted user"
         let op = item.isByOriginalPoster(storyAuthor)
         accessibilityIdentifier = "comment.\(item.id)"
@@ -169,11 +170,11 @@ final class DiscussionCommentCell: UICollectionViewCell {
         avatar.backgroundColor = color.withAlphaComponent(0.13)
 
         opBadge.isHidden = !op
-        author.setTitle(name, for: .normal)
-        author.isEnabled = item.by != nil
+        if needsAuthorUpdate {
+            configureAuthor(item, name: name, appState: appState)
+        }
         author.accessibilityLabel = op ? "View \(name)’s profile, original poster" : "View \(name)’s profile"
         if item.by == nil { author.accessibilityLabel = name }
-        updateAuthorColor(item, appState: appState)
         timestamp.text = item.timeStringRepresentation.map { "· \($0)" }
 
         save.tintColor = entry.saved ? tintColor : .secondaryLabel
@@ -214,14 +215,23 @@ final class DiscussionCommentCell: UICollectionViewCell {
         setNeedsLayout()
     }
 
-    private func updateAuthorColor(_ item: Item, appState: AppState) {
+    private func configureAuthor(_ item: Item, name: String, appState: AppState) {
         authorTask?.cancel()
-        author.setTitleColor(.label, for: .normal)
-        author.accessibilityValue = nil
+        // The entire comment already fades in. Avoid a second crossfade on the system button.
+        UIView.performWithoutAnimation {
+            author.setTitle(name, for: .normal)
+            author.isEnabled = item.by != nil
+            author.setTitleColor(.label, for: .normal)
+            author.accessibilityValue = nil
+            author.layoutIfNeeded()
+        }
 
         authorTask = Task { [weak self] in
             guard await appState.isNewAuthor(item), !Task.isCancelled, let self else { return }
-            author.setTitleColor(.newAccount, for: .normal)
+            UIView.performWithoutAnimation {
+                self.author.setTitleColor(.newAccount, for: .normal)
+                self.author.layoutIfNeeded()
+            }
             author.accessibilityValue = "New account when posted"
         }
     }

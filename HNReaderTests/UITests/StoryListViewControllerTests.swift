@@ -16,19 +16,24 @@ final class StoryListViewControllerTests: XCTestCase {
         return window
     }
 
-    func testCommentCellOnlyHighlightsNewUsernameAndResetsOnReconfiguration() async throws {
+    func testCommentAuthorKeepsHighlightUntilCellDisplaysAnotherComment() async throws {
+        let host = UIViewController()
+        let window = try show(host)
+        defer { window.isHidden = true }
         let rows = CommentThreadStore().visibleRows(
             PreviewData.rootComments, previewThreads: PreviewData.threads, expandPreview: true)
         let cell = DiscussionCommentCell(frame: CGRect(x: 0, y: 0, width: 390, height: 140))
+        host.view.addSubview(cell)
         let appState = PreviewData.appState()
-        func configure(_ row: DiscussionRow) {
+        func configure(_ row: DiscussionRow, saved: Bool = false) {
             cell.configure(
-                DiscussionList.Entry(row, saved: false), storyAuthor: "alex",
+                DiscussionList.Entry(row, saved: saved), storyAuthor: "alex",
                 appState: appState, showProfile: { _ in })
+            cell.layoutIfNeeded()
         }
 
-        configure(try XCTUnwrap(rows.first { $0.item.by == "alex" && $0.depth > 0 && !$0.isFooter }))
-        cell.layoutIfNeeded()
+        let original = try XCTUnwrap(rows.first { $0.item.by == "alex" && $0.depth > 0 && !$0.isFooter })
+        configure(original)
         let author = try XCTUnwrap(cell.contentView.subviews.compactMap { $0 as? UIButton }
             .first { $0.accessibilityLabel == "View alex’s profile, original poster" })
         let badge = try XCTUnwrap(cell.contentView.subviews.compactMap { $0 as? UILabel }
@@ -42,7 +47,16 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(author.title(for: .normal), "alex")
         XCTAssertEqual(author.titleColor(for: .normal), .newAccount)
 
+        let title = try XCTUnwrap(author.titleLabel)
+        XCTAssertNil(title.layer.animation(forKey: "opacity"))
+
+        // Saving a visible comment should preserve the resolved account color.
+        configure(original, saved: true)
+        XCTAssertEqual(author.titleColor(for: .normal), .newAccount)
+        XCTAssertEqual(author.accessibilityValue, "New account when posted")
+
         configure(try XCTUnwrap(rows.first { $0.item.by == "taylor" }))
+        XCTAssertNil(title.layer.animation(forKey: "opacity"))
         XCTAssertEqual(author.title(for: .normal), "taylor")
         XCTAssertTrue(badge.isHidden)
         XCTAssertEqual(author.titleColor(for: .normal), .label)
