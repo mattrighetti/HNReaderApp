@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ReaderView: View {
-    enum AppTab: Hashable {
+    enum AppTab: CaseIterable, Hashable {
         case stories
         case search
         case saved
@@ -41,45 +41,7 @@ struct ReaderView: View {
     }
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            Tab("Stories", systemImage: "newspaper.fill", value: .stories) {
-                StoryFeedView(
-                    initialRows: initialRows,
-                    repository: repository,
-                    loadsAutomatically: loadsAutomatically,
-                    previewComments: previewComments,
-                    previewThreads: previewThreads,
-                    storyLink: $storyLink
-                )
-            }
-
-            Tab("Search", systemImage: "magnifyingglass", value: .search) {
-                NavigationStack {
-                    StorySearchView()
-                }
-            }
-
-            Tab("Saved", systemImage: "bookmark.fill", value: .saved) {
-                StoryFeedView(
-                    initialSelection: .saved,
-                    repository: repository,
-                    loadsAutomatically: loadsAutomatically,
-                    previewComments: previewComments,
-                    previewThreads: previewThreads
-                )
-            }
-
-            Tab("Profile", systemImage: "person.fill", value: .profile) {
-                NavigationStack {
-                    HNAccountView(
-                        account: profileAccount,
-                        previewUser: profileUser,
-                        loadsAutomatically: loadsAutomatically
-                    )
-                }
-            }
-        }
-        .tabViewStyle(.tabBarOnly)
+        ReaderTabContainer(selectedTab: $selectedTab, content: tabContent)
         .onChange(of: appState.incomingStoryLink, initial: true) { _, link in
             guard let link else { return }
             selectedTab = .stories
@@ -87,12 +49,127 @@ struct ReaderView: View {
             appState.incomingStoryLink = nil
         }
     }
+
+    @ViewBuilder
+    private func tabContent(_ tab: AppTab) -> some View {
+        switch tab {
+        case .stories:
+            StoryFeedView(
+                initialRows: initialRows,
+                repository: repository,
+                loadsAutomatically: loadsAutomatically,
+                previewComments: previewComments,
+                previewThreads: previewThreads,
+                storyLink: $storyLink
+            )
+        case .search:
+            NavigationStack {
+                StorySearchView()
+            }
+        case .saved:
+            StoryFeedView(
+                initialSelection: .saved,
+                repository: repository,
+                loadsAutomatically: loadsAutomatically,
+                previewComments: previewComments,
+                previewThreads: previewThreads
+            )
+        case .profile:
+            NavigationStack {
+                HNAccountView(
+                    account: profileAccount,
+                    previewUser: profileUser,
+                    loadsAutomatically: loadsAutomatically
+                )
+            }
+        }
+    }
+}
+
+private struct ReaderTabContainer<Content: View>: View {
+    typealias Tab = ReaderView.AppTab
+
+    @Binding var selectedTab: Tab
+    @ViewBuilder let content: (Tab) -> Content
+    @State private var visited: Set<Tab> = []
+
+    var body: some View {
+        // Mount each destination on first use and retain its navigation stack.
+        ZStack {
+            ForEach(Tab.allCases, id: \.self) { tab in
+                let active = tab == selectedTab
+                if active || visited.contains(tab) {
+                    content(tab)
+                        .opacity(active ? 1 : 0)
+                        .allowsHitTesting(active)
+                        .accessibilityHidden(!active)
+                }
+            }
+        }
+        .onChange(of: selectedTab, initial: true) { _, tab in
+            visited.insert(tab)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ReaderTabBar(selectedTab: $selectedTab)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+        }
+    }
+}
+
+private struct ReaderTabBar: View {
+    @Binding var selectedTab: ReaderView.AppTab
+
+    var body: some View {
+        HStack(spacing: 0) {
+            tabButton(.stories, label: "Stories", systemImage: "house")
+            tabButton(.search, label: "Search", systemImage: "magnifyingglass")
+            tabButton(.saved, label: "Saved", systemImage: "bookmark")
+            tabButton(.profile, label: "Profile", systemImage: "person")
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: 440)
+        .frame(height: 62)
+        .background {
+            Capsule(style: .continuous)
+                .fill(.thinMaterial)
+                .environment(\.colorScheme, .dark)
+                .overlay(Capsule().fill(.black.opacity(0.38)))
+        }
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+        }
+        .shadow(color: Color.black.opacity(0.16), radius: 10, y: 4)
+    }
+
+    private func tabButton(
+        _ tab: ReaderView.AppTab,
+        label: String,
+        systemImage: String
+    ) -> some View {
+        Button {
+            selectedTab = tab
+        } label: {
+            Image(systemName: systemImage)
+                .symbolVariant(selectedTab == tab ? .fill : .none)
+                .font(.system(size: 22, weight: selectedTab == tab ? .semibold : .regular))
+                .foregroundStyle(selectedTab == tab ? .white : .white.opacity(0.64))
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("reader.tab.\(tab)")
+        .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
+    }
 }
 
 #if DEBUG
     /// Full iOS home experience with local story data and working navigation.
     @MainActor
-    private struct HomeMockCanvas: View {
+    struct HomeMockCanvas: View {
         @State private var appState = PreviewData.appState()
 
         var body: some View {
