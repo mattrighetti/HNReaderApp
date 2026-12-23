@@ -23,16 +23,23 @@ extension NewsService {
         return current
     }
 
-    /// Return one atomic page, skipping batches that contain no visible comments.
+    static let commentPageSize = 20
+    typealias CommentProgress = @Sendable (_ index: Int, _ comment: Item, _ count: Int) async -> Void
+
+    /// Progress is relative to the first batch with visible comments. Only a
+    /// completed page advances the cursor, even when earlier batches were hidden.
     func commentPage(
-        ids: [Int], offset: Int, pageSize: Int = 20
+        ids: [Int], offset: Int, pageSize: Int = commentPageSize, onComment: CommentProgress? = nil
     ) async throws -> CommentPage {
         var cursor = offset
         var comments: [Item] = []
         repeat {
             let batch = Array(ids.dropFirst(cursor).prefix(pageSize))
             guard !batch.isEmpty else { break }
-            let items = try await items(ids: batch)
+            let items = try await items(ids: batch) { index, item in
+                guard item.isVisibleComment else { return }
+                await onComment?(index, item, batch.count)
+            }
             try Task.checkCancellation()
             let visible = items.filter(\.isVisibleComment)
             comments += visible
@@ -42,7 +49,7 @@ extension NewsService {
     }
 
     func discussionPage(
-        item snapshot: Item, offset: Int, fetchMetadata: Bool
+        item snapshot: Item, offset: Int, fetchMetadata: Bool, onComment: CommentProgress? = nil
     ) async throws -> DiscussionPage
     {
         let current: Item
@@ -56,7 +63,7 @@ extension NewsService {
             current = snapshot
         }
         let page = try await commentPage(
-            ids: current.kids ?? [], offset: offset)
+            ids: current.kids ?? [], offset: offset, onComment: onComment)
         try Task.checkCancellation()
         return DiscussionPage(item: current, page: page)
     }

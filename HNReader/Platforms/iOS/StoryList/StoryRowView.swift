@@ -6,7 +6,6 @@ struct StoryRowPlaceholder: View {
     let rank: Int
     let announcesLoading: Bool
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let titles = [
         "Building a small compiler from first principles in a weekend",
@@ -29,19 +28,10 @@ struct StoryRowPlaceholder: View {
         StoryHeading(item: sample, style: .row, rank: rank) {
             Text("username")
         }
-        .redacted(reason: .placeholder)
         .padding(.leading, 8)
         .padding(.trailing, 24)
         .padding(.vertical, horizontalSizeClass == .regular ? 12 : 10)
-        .phaseAnimator(reduceMotion ? [false] : [false, true]) { content, dimmed in
-            content.opacity(dimmed ? 0.72 : 1)
-        } animation: { _ in
-            .easeInOut(duration: 1.15)
-        }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading stories")
-        .accessibilityHidden(!announcesLoading)
+        .modifier(LoadingPlaceholder(label: announcesLoading ? "Loading stories" : nil))
     }
 }
 
