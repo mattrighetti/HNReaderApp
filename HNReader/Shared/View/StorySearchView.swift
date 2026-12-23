@@ -132,10 +132,14 @@ struct StorySearchView: View {
     #if os(iOS)
         private var pagination: StoryList.Pagination? {
             guard let nextPage, let request else { return nil }
+            let paginationPhase: StoryList.Pagination.Phase = switch phase {
+            case .idle, .loaded: .idle
+            case .loading: .loading
+            case .failed: .failed("Couldn’t load more search results.")
+            }
             return .init(
                 trigger: .automatic(revision: request.id, position: nextPage),
-                isLoading: phase == .loading,
-                errorMessage: phase == .failed ? "Couldn’t load more search results." : nil,
+                phase: paginationPhase,
                 loadMore: { requestPage(nextPage, for: request.criteria) }
             )
         }
