@@ -338,11 +338,11 @@ final class StoryListViewControllerTests: XCTestCase {
         let anchor = IndexPath(row: 24, section: 0)
         let screenY = table.rectForRow(at: anchor).minY - table.contentOffset.y
         list.loadingPageSize = FeedRepository.pageSize
-        list.pagination?.isLoading = true
+        list.pagination?.phase = .loading
         controller.update(list, appState: state)
         table.layoutIfNeeded()
         XCTAssertEqual(table.rectForRow(at: anchor).minY - table.contentOffset.y, screenY, accuracy: 1)
-        list.pagination?.isLoading = false
+        list.pagination?.phase = .idle
         controller.update(list, appState: state)
         await Task.yield()
         XCTAssertEqual(requests, 1)
@@ -522,7 +522,7 @@ final class StoryListViewControllerTests: XCTestCase {
         var selected: Item?
         var page = StoryList.Pagination(
             trigger: .automatic(revision: UUID(), position: 30, prefetchDistance: 6),
-            isLoading: true, loadMore: { XCTFail("Page already in flight") })
+            phase: .loading, loadMore: { XCTFail("Page already in flight") })
         func update(_ rows: [StoryRow]) {
             let list = StoryList(rows: rows, loadingPageSize: 2, pagination: page) { selected = $0 }
             controller.update(list, appState: state)
@@ -544,8 +544,7 @@ final class StoryListViewControllerTests: XCTestCase {
         controller.tableView(table, didSelectRowAt: ready)
         XCTAssertEqual(selected, arriving.item)
 
-        page.isLoading = false
-        page.errorMessage = "Offline"
+        page.phase = .failed("Offline")
         update([previous, arriving])
         XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
         XCTAssertEqual(table.cellForRow(at: pending)?.accessibilityIdentifier, "story.\(arriving.id)")
@@ -625,5 +624,67 @@ final class StoryListViewControllerTests: XCTestCase {
         controller.update(list(offset: 60), appState: state)
         await Task.yield()
         XCTAssertEqual(requests, 2)
+    }
+}
+
+@MainActor
+final class StoryFeedStateTests: XCTestCase {
+    func testInitialLoadPreservesRankAndPartialResultsOnFailure() {
+        var feed = StoryFeedState(page: FeedPage(), phase: .loading)
+        let rows = PreviewData.rows
+        feed.receive(rows[2], count: 3)
+        feed.receive(rows[0], count: 3)
+
+        XCTAssertEqual(feed.rows, [rows[0], rows[2]])
+        XCTAssertEqual(feed.loadingPageSize, 3)
+        XCTAssertNil(feed.beginPagination())
+
+        feed.fail("Offline")
+        XCTAssertEqual(feed.phase, .failed("Offline"))
+        XCTAssertEqual(feed.rows, [rows[0], rows[2]])
+        XCTAssertEqual(feed.loadingPageSize, 0)
+        XCTAssertNil(feed.beginPagination())
+    }
+
+    func testRefreshKeepsCachedPageAndBlocksPaginationUntilFinished() {
+        let items = Array(PreviewData.stories.prefix(3))
+        let page = FeedPage(ids: items.map(\.id), items: [items[0]], nextOffset: 1)
+        var feed = StoryFeedState(page: page, phase: .loading)
+        feed.receive(StoryRow(rank: 1, item: items[1]), count: 3)
+        XCTAssertEqual(feed.rows, page.rows)
+        XCTAssertNil(feed.beginPagination())
+
+        feed.fail("Offline")
+        XCTAssertEqual(feed.phase, .failed("Offline"))
+        XCTAssertEqual(feed.rows, page.rows)
+        XCTAssertEqual(feed.beginPagination()?.nextOffset, 1)
+    }
+
+    func testPaginationRetryReusesSlotsAndPreventsDuplicateLoads() {
+        let items = PreviewData.stories
+        // The second ID was consumed but produced no visible row.
+        let ids = [items[0].id, 999, items[1].id, items[2].id]
+        let page = FeedPage(ids: ids, items: [items[0]], nextOffset: 2)
+        var feed = StoryFeedState(page: page)
+        XCTAssertEqual(feed.beginPagination()?.nextOffset, 2)
+        XCTAssertEqual(feed.loadingPageSize, 2)
+        XCTAssertNil(feed.beginPagination())
+        let last = StoryRow(rank: 4, item: items[2])
+        feed.receive(last, count: 2)
+        feed.fail("Offline")
+        XCTAssertEqual(feed.phase, .paginationFailed("Offline"))
+        XCTAssertEqual(feed.rows, page.rows + [last])
+        XCTAssertEqual(feed.loadingPageSize, 0)
+
+        XCTAssertEqual(feed.beginPagination()?.nextOffset, 2)
+        XCTAssertEqual(feed.loadingPageSize, 2)
+        let third = StoryRow(rank: 3, item: items[1])
+        feed.receive(third, count: 2)
+        XCTAssertEqual(feed.rows, page.rows + [third, last])
+
+        feed = StoryFeedState(page: FeedPage(ids: ids, items: items, nextOffset: ids.count))
+        XCTAssertEqual(feed.rows, page.rows + [third, last])
+        XCTAssertEqual(feed.loadingPageSize, 0)
+        XCTAssertNil(feed.beginPagination())
     }
 }

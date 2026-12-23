@@ -11,21 +11,14 @@ struct StoryFeedView: View {
     private let previewComments: [Item]?
     private let previewThreads: [Int: [Item]]?
 
-    @State private var feed: FeedPage
-    // Only the page in flight needs empty slots for out-of-order results.
-    @State private var incomingRows: [StoryRow?] = []
-    @State private var isLoading = false
-    @State private var isLoadingMore = false
-    @State private var errorMessage: String?
-    @State private var paginationError: String?
+    @State private var feed: StoryFeedState
     @State private var revision = UUID()
     private let repository: FeedRepository
     @State private var unreadOnly = false
     @State private var selectedItem: Item?
     @State private var showsSettings = false
     @State private var showsLinkError = false
-    @State private var refreshTask: Task<Void, Never>?
-    @State private var paginationTask: Task<Void, Never>?
+    @State private var feedTask: Task<Void, Never>?
 
     init(
         initialSelection: AppState.SidebarSelection = .top,
@@ -43,19 +36,15 @@ struct StoryFeedView: View {
         self.loadsAutomatically = loadsAutomatically
         self.previewComments = previewComments
         self.previewThreads = previewThreads
-        _feed = State(initialValue: .preview(initialRows))
-        _isLoading = State(initialValue: loadsAutomatically && initialSelection.category != nil && initialRows.isEmpty)
+        let startsLoading = loadsAutomatically && initialSelection.category != nil && initialRows.isEmpty
+        _feed = State(initialValue: StoryFeedState(
+            page: .preview(initialRows), phase: startsLoading ? .loading : .loaded))
         _selectedItem = State(initialValue: initialSelectedItem)
         self.repository = repository
     }
 
     private var visibleRows: [StoryRow] {
-        let rows: [StoryRow]
-        if isSaved {
-            rows = StoryRow.ranked(appState.savedItems)
-        } else {
-            rows = feed.rows + incomingRows.compactMap { $0 }
-        }
+        let rows = isSaved ? StoryRow.ranked(appState.savedItems) : feed.rows
         guard unreadOnly else { return rows }
         let readIDs = appState.readIDs
         return rows.filter { !readIDs.contains($0.id) || $0.id == selectedItem?.id }
@@ -110,24 +99,18 @@ struct StoryFeedView: View {
         } message: {
             Text("The story couldn’t be loaded. Check the link and try again.")
         }
-        .onChange(of: selection) { _, _ in
-            cancelRequests()
-            selectedItem = nil
-        }
-        .onDisappear { cancelRequests() }
+        .onChange(of: selection) { _, _ in selectedItem = nil }
+        .onDisappear { feedTask?.cancel() }
         .task(id: selection) {
-            guard loadsAutomatically, !isSaved else { return }
+            guard loadsAutomatically, !isSaved, !Task.isCancelled else { return }
             unreadOnly = false
-
-            await loadFeed()
+            startLoad()
         }
         .task(id: storyLink) { [storyLink] in
             guard let storyLink else { return }
             await openStory(from: storyLink)
         }
     }
-
-    private var rowConfiguration: StoryRowConfiguration { isSaved ? .saved : .standard }
 
     /// Keep the text column readable on wider displays.
     private var listMaxWidth: CGFloat {
@@ -136,15 +119,15 @@ struct StoryFeedView: View {
 
     private var refreshAction: (() -> Void)? {
         guard loadsAutomatically, !isSaved else { return nil }
-        return { startRefresh() }
+        return { startLoad(forceRefresh: true) }
     }
 
     private var storyList: some View {
         StoryList(
             rows: visibleRows,
-            rowConfiguration: rowConfiguration,
+            rowConfiguration: isSaved ? .saved : .standard,
             status: listStatus,
-            loadingPageSize: incomingRows.count,
+            loadingPageSize: feed.loadingPageSize,
             pagination: pagination,
             onRefresh: refreshAction,
             onSelect: selectItem
@@ -189,8 +172,8 @@ struct StoryFeedView: View {
     }
 
     private var listStatus: StoryList.Status {
-        if let errorMessage { return .failed(errorMessage) }
-        if isLoading { return .loading }
+        if feed.phase == .loading { return .loading }
+        if case .failed(let message) = feed.phase { return .failed(message) }
         if isSaved {
             return .empty(
                 title: "No saved items", message: "Save a story or comment to keep it here for later.",
@@ -206,10 +189,15 @@ struct StoryFeedView: View {
     }
 
     private var pagination: StoryList.Pagination? {
-        guard !isSaved, feed.hasMore else { return nil }
+        guard !isSaved, feed.page.hasMore else { return nil }
+        let phase: StoryList.Pagination.Phase = switch feed.phase {
+        case .loadingMore: .loading
+        case .paginationFailed(let message): .failed(message)
+        default: .idle
+        }
         return .init(
-            trigger: .automatic(revision: revision, position: feed.nextOffset, prefetchDistance: 6),
-            isLoading: isLoadingMore, errorMessage: paginationError, loadMore: startPagination
+            trigger: .automatic(revision: revision, position: feed.page.nextOffset, prefetchDistance: 6),
+            phase: phase, loadMore: startPagination
         )
     }
 
@@ -245,97 +233,50 @@ struct StoryFeedView: View {
     }
 
     @MainActor
-    private func cancelRequests() {
-        refreshTask?.cancel()
-        paginationTask?.cancel()
-        refreshTask = nil
-        paginationTask = nil
-    }
+    private func startLoad(forceRefresh: Bool = false) {
+        guard let category = selection.category else { return }
 
-    @MainActor
-    private func startRefresh() {
-        cancelRequests()
-
-        refreshTask = Task { await loadFeed(forceRefresh: true) }
+        feedTask?.cancel()
+        revision = UUID()
+        feed = StoryFeedState(page: feed.page, phase: .loading)
+        feedTask = Task {
+            let cached = await repository.cached(category)
+            guard !Task.isCancelled, selection.category == category else { return }
+            feed = StoryFeedState(page: cached ?? FeedPage(), phase: .loading)
+            await request(category, forceRefresh: forceRefresh)
+        }
     }
 
     @MainActor
     private func startPagination() {
-        guard !isLoading, !isLoadingMore else { return }
+        guard loadsAutomatically, let category = selection.category,
+              let page = feed.beginPagination() else { return }
 
-        paginationTask?.cancel()
-        paginationTask = Task { await loadMore() }
+        feedTask = Task { await request(category, after: page) }
     }
 
     @MainActor
-    private func loadFeed(forceRefresh: Bool = false) async {
-        guard let category = selection.category, !Task.isCancelled else { return }
-
-        revision = UUID()
-        let request = revision
-
-        isLoading = true
-        incomingRows = []
-        isLoadingMore = false
-        errorMessage = nil
-        paginationError = nil
-        defer { if revision == request { isLoading = false } }
-
-        if let cached = await repository.cached(category) {
-            guard revision == request, !Task.isCancelled else { return }
-            feed = cached
-        } else {
-            guard revision == request, !Task.isCancelled else { return }
-            feed = FeedPage()
+    private func request(
+        _ category: HackerNews.API.Stories, after page: FeedPage? = nil, forceRefresh: Bool = false
+    ) async {
+        let current = revision
+        let onStory: FeedRepository.StoryProgress = { @MainActor row, count in
+            guard revision == current, selection.category == category, !Task.isCancelled else { return }
+            feed.receive(row, count: count)
         }
 
         do {
-            let result = try await repository.feed(category, forceRefresh: forceRefresh) { @MainActor row, count in
-                guard revision == request, selection.category == category, !Task.isCancelled else { return }
-                if incomingRows.isEmpty {
-                    incomingRows = Array(repeating: nil, count: count)
-                }
-                incomingRows[row.rank - 1] = row
+            let result: FeedPage
+            if let page {
+                result = try await repository.nextPage(after: page, category: category, onStory: onStory)
+            } else {
+                result = try await repository.feed(category, forceRefresh: forceRefresh, onStory: onStory)
             }
-            guard revision == request, selection.category == category, !Task.isCancelled else {
-                return
-            }
-            incomingRows = []
-            feed = result
+            guard revision == current, selection.category == category, !Task.isCancelled else { return }
+            feed = StoryFeedState(page: result)
         } catch {
-            guard revision == request, !Task.isCancelled else { return }
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    @MainActor
-    private func loadMore() async {
-        guard loadsAutomatically, !isLoading, !isLoadingMore, feed.hasMore,
-              let category = selection.category, !Task.isCancelled
-        else { return }
-
-        let request = revision
-        let offset = feed.nextOffset
-        if incomingRows.isEmpty {
-            incomingRows = Array(repeating: nil, count: min(FeedRepository.pageSize, feed.ids.count - offset))
-        }
-        isLoadingMore = true
-        paginationError = nil
-        defer { if revision == request { isLoadingMore = false } }
-
-        do {
-            let result = try await repository.nextPage(after: feed, category: category) { @MainActor row, _ in
-                guard revision == request, selection.category == category, !Task.isCancelled else { return }
-                incomingRows[row.rank - offset - 1] = row
-            }
-            guard revision == request, selection.category == category, !Task.isCancelled else {
-                return
-            }
-            incomingRows = []
-            feed = result
-        } catch {
-            guard revision == request, !Task.isCancelled else { return }
-            paginationError = error.localizedDescription
+            guard revision == current, selection.category == category, !Task.isCancelled else { return }
+            feed.fail(error.localizedDescription)
         }
     }
 }

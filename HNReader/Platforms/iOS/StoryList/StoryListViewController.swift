@@ -221,8 +221,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             changed.append(.status)
         }
         if let page = list.pagination, let old = previous?.pagination,
-           old.isLoading != page.isLoading || old.errorMessage != page.errorMessage
-           || old.trigger != page.trigger
+           old.phase != page.phase || old.trigger != page.trigger
         {
             changed.append(.pagination)
         }
@@ -302,7 +301,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         guard let list, list.status != .loading, let pagination = list.pagination,
               case let .automatic(_, _, distance) = pagination.trigger,
               !projected || distance > 0,
-              !pagination.isLoading, pagination.errorMessage == nil,
+              pagination.phase == .idle,
               requestedPage != pagination.trigger,
               let footer = dataSource.indexPath(for: .pagination)
         else { return nil }
@@ -359,13 +358,13 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     }
 
     @ViewBuilder private func paginationView(for pagination: StoryList.Pagination) -> some View {
-        if let error = pagination.errorMessage {
+        if case .failed(let error) = pagination.phase {
             VStack(spacing: 8) {
                 Text(error).font(.footnote).foregroundStyle(.secondary)
                 Button("Retry", action: { [weak self] in self?.requestPage() })
             }
             .frame(minHeight: 60)
-        } else if pagination.trigger == .manual && !pagination.isLoading {
+        } else if pagination.trigger == .manual && pagination.phase == .idle {
             Button("Load More", action: { [weak self] in self?.requestPage() })
                 .frame(minHeight: 60)
         } else {

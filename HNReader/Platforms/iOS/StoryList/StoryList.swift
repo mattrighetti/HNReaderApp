@@ -14,9 +14,14 @@ struct StoryList: UIViewControllerRepresentable {
             case manual
         }
 
+        enum Phase: Equatable {
+            case idle
+            case loading
+            case failed(String)
+        }
+
         let trigger: Trigger
-        var isLoading = false
-        var errorMessage: String?
+        var phase: Phase = .idle
         let loadMore: () -> Void
     }
 
@@ -39,7 +44,7 @@ struct StoryList: UIViewControllerRepresentable {
     }
 
     var reservedRanks: Range<Int> {
-        if let page = pagination, page.isLoading, page.errorMessage == nil {
+        if let page = pagination, page.phase == .loading {
             // Feed offsets include filtered and deleted stories, so counting
             // visible rows would give the next page the wrong starting rank.
             if loadingPageSize > 0, case let .automatic(_, offset, _) = page.trigger {
