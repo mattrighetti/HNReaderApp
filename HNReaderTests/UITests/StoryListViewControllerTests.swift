@@ -104,6 +104,46 @@ final class StoryListViewControllerTests: XCTestCase {
         }
     }
 
+    func testDiscussionFillsPendingSlotsWithoutMakingPlaceholdersInteractive() async throws {
+        let controller = DiscussionListController()
+        let window = try show(controller)
+        defer { window.isHidden = true }
+        let collection = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UICollectionView }.first)
+        let threads = CommentThreadStore()
+        let comments = PreviewData.rootComments
+        await threads.prepare(comments)
+        let entries = threads.visibleRows(comments).map { DiscussionList.Entry($0, saved: false) }
+        let appState = PreviewData.appState()
+        func update(_ rows: [DiscussionList.Entry?]) {
+            controller.update(DiscussionList(
+                rows: rows, threads: threads, story: PreviewData.stories[0], appState: appState,
+                header: AnyView(Text("Discussion")), footer: AnyView(EmptyView()),
+                showProfile: { _ in }, exportImage: { _ in }
+            ))
+            controller.view.layoutIfNeeded()
+            collection.layoutIfNeeded()
+        }
+        let first = IndexPath(item: 1, section: 0)
+        let second = IndexPath(item: 2, section: 0)
+        update([nil, nil, nil])
+        XCTAssertEqual(collection.numberOfItems(inSection: 0), 5)
+        XCTAssertNil(controller.collectionView(collection, contextMenuConfigurationForItemAt: first, point: .zero))
+        let height = try XCTUnwrap(collection.layoutAttributesForItem(at: first)).size.height
+        XCTAssertEqual(height, CommentPlaceholder.height(at: 0), accuracy: 1)
+
+        update([nil, entries[1], nil])
+        XCTAssertEqual(collection.cellForItem(at: first)?.accessibilityIdentifier, "commentPlaceholder.0")
+        XCTAssertEqual(collection.cellForItem(at: second)?.accessibilityIdentifier, "comment.\(comments[1].id)")
+        XCTAssertNotNil(controller.collectionView(collection, contextMenuConfigurationForItemAt: second, point: .zero))
+
+        update([entries[0], entries[1]])
+        XCTAssertEqual(collection.numberOfItems(inSection: 0), 4)
+        XCTAssertEqual(collection.cellForItem(at: first)?.accessibilityIdentifier, "comment.\(comments[0].id)")
+        update([entries[0], entries[1], nil])
+        XCTAssertEqual(collection.numberOfItems(inSection: 0), 5)
+        XCTAssertEqual(collection.cellForItem(at: first)?.accessibilityIdentifier, "comment.\(comments[0].id)")
+    }
+
     func testLongDiscussionKeepsItsPlaceWhenRepliesReturn() async throws {
         let threads = CommentThreadStore()
         let comments = try (1...80).map { id -> Item in

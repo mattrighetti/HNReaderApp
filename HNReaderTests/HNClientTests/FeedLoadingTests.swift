@@ -345,6 +345,30 @@ final class FeedLoadingTests: XCTestCase {
         XCTAssertEqual(result.page.comments.map(\.id), [2])
     }
 
+    func testDiscussionReportsVisibleCommentsInTheirPageSlotsBeforeCompletion() async throws {
+        let server = FeedTestServer()
+        defer { server.close() }
+        let service = NewsService(session: server.session)
+        let story = try decode(#"{"id":42,"kids":[100,101,102,103,104]}"#)
+        server.hold(["/v0/item/101.json"])
+        server.respond("/v0/item/102.json", json: #"{"id":102,"deleted":true}"#)
+        server.respond("/v0/item/103.json", json: #"{"id":103,"dead":true}"#)
+        let lastReady = expectation(description: "Last comment is readable while the first is pending")
+        let request = Task {
+            try await service.discussionPage(item: story, offset: 1, fetchMetadata: false) { index, item, count in
+                XCTAssertEqual(count, 4)
+                XCTAssertTrue([101, 104].contains(item.id))
+                XCTAssertEqual(index, item.id - 101)
+                if item.id == 104 { lastReady.fulfill() }
+            }
+        }
+        await fulfillment(of: [lastReady], timeout: 3)
+        server.releaseAll()
+        let result = try await request.value
+        XCTAssertEqual(result.page.comments.map(\.id), [101, 104])
+        XCTAssertEqual(result.page.nextOffset, 5)
+    }
+
     func testFailedCommentPageRetainsItsOffsetAndMetadata() async throws {
         let server = FeedTestServer()
         defer { server.close() }

@@ -235,6 +235,7 @@ final class DiscussionCommentCell: UICollectionViewCell {
         width: CGFloat,
         using measuringText: UITextView
     ) -> CGFloat {
+        if entry.loadingReplies { return CommentPlaceholder.height(at: 1) }
         // The reply footer needs room for both the error message and retry button.
         if entry.row.isFooter { return entry.error == nil ? 48 : 96 }
 
