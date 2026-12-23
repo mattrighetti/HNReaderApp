@@ -12,7 +12,7 @@ struct StoryFeedView: View {
     private let previewThreads: [Int: [Item]]?
 
     @State private var feed: FeedPage
-    // Ranks are reserved while an uncached first page arrives out of order.
+    // Only the page in flight needs empty slots for out-of-order results.
     @State private var incomingRows: [StoryRow?] = []
     @State private var isLoading = false
     @State private var isLoadingMore = false
@@ -54,7 +54,7 @@ struct StoryFeedView: View {
         if isSaved {
             rows = StoryRow.ranked(appState.savedItems)
         } else {
-            rows = incomingRows.isEmpty ? feed.rows : incomingRows.compactMap { $0 }
+            rows = feed.rows + incomingRows.compactMap { $0 }
         }
         guard unreadOnly else { return rows }
         let readIDs = appState.readIDs
@@ -315,15 +315,23 @@ struct StoryFeedView: View {
         else { return }
 
         let request = revision
+        let offset = feed.nextOffset
+        if incomingRows.isEmpty {
+            incomingRows = Array(repeating: nil, count: min(FeedRepository.pageSize, feed.ids.count - offset))
+        }
         isLoadingMore = true
         paginationError = nil
         defer { if revision == request { isLoadingMore = false } }
 
         do {
-            let result = try await repository.nextPage(after: feed, category: category)
+            let result = try await repository.nextPage(after: feed, category: category) { @MainActor row, _ in
+                guard revision == request, selection.category == category, !Task.isCancelled else { return }
+                incomingRows[row.rank - offset - 1] = row
+            }
             guard revision == request, selection.category == category, !Task.isCancelled else {
                 return
             }
+            incomingRows = []
             feed = result
         } catch {
             guard revision == request, !Task.isCancelled else { return }

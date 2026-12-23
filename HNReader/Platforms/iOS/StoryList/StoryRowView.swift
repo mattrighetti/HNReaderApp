@@ -4,6 +4,7 @@ import SwiftUI
 /// lookups or exposing a story menu for placeholder content.
 struct StoryRowPlaceholder: View {
     let rank: Int
+    let announcesLoading: Bool
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -40,7 +41,7 @@ struct StoryRowPlaceholder: View {
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading stories")
-        .accessibilityHidden(rank != 1)
+        .accessibilityHidden(!announcesLoading)
     }
 }
 

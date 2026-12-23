@@ -399,7 +399,7 @@ final class FeedLoadingTests: XCTestCase {
         }
     }
 
-    func testPagesAppearAtomicallyInGroupsOfThirty() async throws {
+    func testPagesAreCachedAtomicallyWhileNextPageReportsProgress() async throws {
         let server = FeedTestServer()
         defer { server.close() }
         server.respond(
@@ -420,14 +420,24 @@ final class FeedLoadingTests: XCTestCase {
         server.release("/v0/item/30.json")
         let first = try await firstTask.value
         XCTAssertEqual(first.rows.map(\.id), Array(1...30))
-        let secondTask = Task { try await repository.nextPage(after: first, category: .top) }
-        await fulfillment(of: [secondReady], timeout: 3)
+        let progress = expectation(description: "Next page reports rank 31 before rank 60 finishes")
+        let secondTask = Task {
+            try await repository.nextPage(after: first, category: .top) { row, count in
+                XCTAssertEqual(row.rank, row.id)
+                XCTAssertEqual(count, 30)
+                if row.id == 31 { progress.fulfill() }
+            }
+        }
+        await fulfillment(of: [secondReady, progress], timeout: 3)
         let cached = await repository.cached(.top)
         XCTAssertEqual(cached?.rows.map(\.id), Array(1...30))
         XCTAssertEqual(server.count("/v0/item/61.json"), 0)
         server.release("/v0/item/60.json")
         let second = try await secondTask.value
-        let third = try await repository.nextPage(after: second, category: .top)
+        let third = try await repository.nextPage(after: second, category: .top) { row, count in
+            XCTAssertEqual(row.rank, row.id)
+            XCTAssertEqual(count, 5)
+        }
         XCTAssertEqual(third.rows.map(\.id), Array(1...65))
         XCTAssertEqual(third.rows.map(\.rank), Array(1...65))
         XCTAssertFalse(third.hasMore)
