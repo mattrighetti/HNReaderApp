@@ -5,15 +5,22 @@ struct StoryRowView: View {
 
     let row: StoryRow
     var configuration = StoryRowConfiguration.standard
-    private var item: Item { row.item }
     var isSelected = false
     var isCompact = false
 
     @Environment(AppState.self) private var appState
 
+    private var item: Item { row.item }
+    private var isComment: Bool { item.type == .comment }
+    private var verticalInset: CGFloat { isCompact ? 6 : 9 }
+
+    private var rowIdentifier: String {
+        isComment ? "savedComment.\(item.id)" : "story.\(item.id)"
+    }
+
     var body: some View {
         Group {
-            if item.type == .comment {
+            if isComment {
                 savedComment
             } else {
                 StoryRowContent(
@@ -21,27 +28,40 @@ struct StoryRowView: View {
                 )
             }
         }
-        .padding(.vertical, isCompact ? 6 : 9)
+        .padding(.vertical, verticalInset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
         .clickableCursor()
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(
-            item.type == .comment ? "savedComment.\(item.id)" : "story.\(item.id)"
-        )
+        .accessibilityIdentifier(rowIdentifier)
         .frame(minHeight: Self.minimumHeight)
         .contextMenu { StoryRowMenu(item: item) }
     }
 
+    private var commentSpacing: CGFloat { isCompact ? 5 : 7 }
+    private var commentIconSize: CGFloat { isCompact ? 11 : 12 }
+    private var accessorySize: CGFloat { isCompact ? 10 : 12 }
+    private var metadataSize: CGFloat { isCompact ? 12 : 14 }
+    private var excerptSize: CGFloat { isCompact ? 13 : 15 }
+
+    // Keep the excerpt legible against the selection highlight, even when read.
+    private var excerptColor: Color {
+        if isSelected { return .white }
+        return appState.readIDs.contains(item.id) ? .secondary : .primary
+    }
+
+    private var secondaryColor: Color { isSelected ? .white.opacity(0.8) : .secondary }
+    private var commentIconColor: Color { isSelected ? .white.opacity(0.55) : .secondary }
+    private var bookmarkColor: Color { isSelected ? .white : .accentColor }
+    private var replyIconColor: Color { isSelected ? .white.opacity(0.65) : .secondary.opacity(0.8) }
+
     private var savedComment: some View {
-        let secondaryColor: Color = isSelected ? .white.opacity(0.8) : .secondary
-        let isRead = appState.readIDs.contains(item.id)
-        return VStack(alignment: .leading, spacing: isCompact ? 5 : 7) {
-            HStack(spacing: isCompact ? 5 : 7) {
+        VStack(alignment: .leading, spacing: commentSpacing) {
+            HStack(spacing: commentSpacing) {
                 Image(systemName: "bubble.left")
-                    .font(.system(size: isCompact ? 11 : 12, weight: .medium))
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.55) : Color.secondary)
+                    .font(.system(size: commentIconSize, weight: .medium))
+                    .foregroundStyle(commentIconColor)
                     .accessibilityHidden(true)
                 Text("Comment by \(item.by ?? "Deleted user")")
                     .lineLimit(1)
@@ -49,34 +69,34 @@ struct StoryRowView: View {
                 Spacer(minLength: 0)
                 if appState.isSaved(item) {
                     Image(systemName: "bookmark.fill")
-                        .font(.system(size: isCompact ? 10 : 12))
-                        .foregroundStyle(isSelected ? Color.white : Color.accentColor)
+                        .font(.system(size: accessorySize))
+                        .foregroundStyle(bookmarkColor)
                         .accessibilityLabel("Saved")
                 }
             }
-            .font(.system(size: isCompact ? 12 : 14, weight: .medium))
+            .font(.system(size: metadataSize, weight: .medium))
             .foregroundStyle(secondaryColor)
 
             SavedCommentExcerpt(item: item)
-                .font(.system(size: isCompact ? 13 : 15))
+                .font(.system(size: excerptSize))
                 .lineSpacing(1)
                 .lineLimit(3)
-                .foregroundStyle(isSelected ? Color.white : (isRead ? Color.secondary : Color.primary))
+                .foregroundStyle(excerptColor)
 
             Text(item.timeStringRepresentation.map { "\($0) ago" } ?? "")
                 .lineLimit(1)
 
             HStack(spacing: 3) {
                 Image(systemName: "bubble.left")
-                    .font(.system(size: isCompact ? 10 : 12, weight: .semibold))
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.65) : Color.secondary.opacity(0.8))
+                    .font(.system(size: accessorySize, weight: .semibold))
+                    .foregroundStyle(replyIconColor)
                 Text("\(item.kids?.count ?? 0)")
                     .fontWeight(.medium)
                     .monospacedDigit()
             }
             .fixedSize()
         }
-        .font(.system(size: isCompact ? 12 : 14))
+        .font(.system(size: metadataSize))
         .foregroundStyle(secondaryColor)
     }
 }

@@ -64,6 +64,25 @@ struct StoryDetail: View {
         _hasLoadedMetadata = State(initialValue: initialComments != nil)
     }
 
+    // A later page may still contain visible comments.
+    private var emptyDiscussionMessage: LocalizedStringKey? {
+        guard comments.isEmpty, !isLoading, errorMessage == nil,
+            hasLoadedMetadata || !loadsAutomatically, !hasMoreComments
+        else { return nil }
+
+        return (item.descendants ?? 0) > 0 ? "No visible comments." : "No comments yet."
+    }
+
+    private var canLoadMoreComments: Bool {
+        hasMoreComments && errorMessage == nil && !isLoading
+    }
+
+    private var saveLabel: some View {
+        appState.isSaved(item)
+            ? Label("Remove from Saved", systemImage: "bookmark.fill")
+            : Label("Save Story", systemImage: "bookmark")
+    }
+
     private var discussionHeader: some View {
         VStack(alignment: .leading, spacing: 24) {
             #if os(iOS)
@@ -82,15 +101,10 @@ struct StoryDetail: View {
 
             DiscussionHeader(item: item, threadsCollapsed: $threads.collapsed)
 
-            if comments.isEmpty && !isLoading && errorMessage == nil
-                && (hasLoadedMetadata || !loadsAutomatically) && !hasMoreComments
-            {
-                Text(
-                    (item.descendants ?? 0) > 0
-                        ? "No visible comments." : "No comments yet."
-                )
-                .foregroundStyle(.secondary)
-                .padding(.vertical)
+            if let emptyDiscussionMessage {
+                Text(emptyDiscussionMessage)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical)
             }
         }
     }
@@ -111,7 +125,7 @@ struct StoryDetail: View {
             if isLoading {
                 ProgressView("Loading conversation…")
                     .frame(maxWidth: .infinity)
-            } else if hasMoreComments && errorMessage == nil {
+            } else if canLoadMoreComments {
                 Button("Load More Comments") {
                     loadRequest += 1
                 }
@@ -137,10 +151,7 @@ struct StoryDetail: View {
                 Button {
                     appState.toggleSaved(item)
                 } label: {
-                    Label(
-                        appState.isSaved(item) ? "Remove from Saved" : "Save Story",
-                        systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
-                    )
+                    saveLabel
                 }
                 .clickableCursor()
                 .keyboardShortcut("d", modifiers: .command)
@@ -237,8 +248,8 @@ struct StoryDetail: View {
                 .overlay(alignment: .bottomTrailing) {
                     if !comments.isEmpty {
                         CommentJumpControls(
-                            canGoUp: navigation.target(for: .previous) != nil,
-                            canGoDown: navigation.target(for: .next) != nil || hasMoreComments,
+                            canGoUp: canJumpToPreviousComment,
+                            canGoDown: canJumpToNextComment,
                             isLoading: isLoading,
                             previous: {
                                 pendingCommentID = navigation.target(for: .previous)
@@ -302,6 +313,9 @@ struct StoryDetail: View {
     }
 
     #if os(macOS)
+        private var canJumpToPreviousComment: Bool { navigation.target(for: .previous) != nil }
+        private var canJumpToNextComment: Bool { navigation.target(for: .next) != nil || hasMoreComments }
+
         private var navigation: CommentNavigation {
             CommentNavigation(
                 ids: comments.map(\.id),
@@ -328,6 +342,18 @@ private struct StoryHeader: View {
         let showProfile: (String) -> Void
     #endif
     @Environment(AppState.self) private var appState
+
+    #if os(macOS)
+        private var articleTitle: LocalizedStringKey {
+            item.articleURL == nil ? "Open on Hacker News" : "Open Article"
+        }
+
+        private var saveLabel: some View {
+            appState.isSaved(item)
+                ? Label("Saved", systemImage: "bookmark.fill")
+                : Label("Save for Later", systemImage: "bookmark")
+        }
+    #endif
 
     @ViewBuilder
     private var submitter: some View {
@@ -364,10 +390,7 @@ private struct StoryHeader: View {
             #if os(macOS)
                 HStack(spacing: 12) {
                     Link(destination: item.articleURL ?? item.discussionURL) {
-                        Label(
-                            "Open \(item.articleURL == nil ? "on Hacker News" : "Article")",
-                            systemImage: "arrow.up.right"
-                        )
+                        Label(articleTitle, systemImage: "arrow.up.right")
                     }
                     .clickableCursor()
                     .buttonStyle(.borderedProminent)
@@ -375,10 +398,7 @@ private struct StoryHeader: View {
                     Button {
                         appState.toggleSaved(item)
                     } label: {
-                        Label(
-                            appState.isSaved(item) ? "Saved" : "Save for Later",
-                            systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
-                        )
+                        saveLabel
                     }
                     .clickableCursor()
                     .buttonStyle(.bordered)
@@ -391,6 +411,13 @@ private struct StoryHeader: View {
 private struct DiscussionHeader: View {
     let item: Item
     @Binding var threadsCollapsed: Bool
+
+    private var toggleTitle: LocalizedStringKey {
+        threadsCollapsed ? "Expand threads" : "Collapse threads"
+    }
+
+    private var toggleIcon: String { threadsCollapsed ? "chevron.down" : "chevron.up" }
+
     var body: some View {
         #if os(macOS)
             HStack {
@@ -402,10 +429,7 @@ private struct DiscussionHeader: View {
                 Button {
                     threadsCollapsed.toggle()
                 } label: {
-                    Label(
-                        threadsCollapsed ? "Expand threads" : "Collapse threads",
-                        systemImage: threadsCollapsed ? "chevron.down" : "chevron.up"
-                    )
+                    Label(toggleTitle, systemImage: toggleIcon)
                 }
                 .clickableCursor()
                 .buttonStyle(.plain)
@@ -425,12 +449,12 @@ private struct DiscussionHeader: View {
                 Button {
                     threadsCollapsed.toggle()
                 } label: {
-                    Image(systemName: threadsCollapsed ? "chevron.down" : "chevron.up")
+                    Image(systemName: toggleIcon)
                         .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(threadsCollapsed ? "Expand threads" : "Collapse threads")
+                .accessibilityLabel(toggleTitle)
 
                 Link(destination: item.discussionURL) {
                     Label("View on HN", systemImage: "arrow.up.right")

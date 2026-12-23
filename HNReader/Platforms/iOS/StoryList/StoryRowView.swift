@@ -7,50 +7,64 @@ struct StoryRowView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var item: Item { row.item }
+    private var isComment: Bool { item.type == .comment }
 
+    // Saved rows have no rank column, so align them with the heading on wide screens.
     private var leadingInset: CGFloat {
         configuration == .saved && horizontalSizeClass == .regular ? 20 : 8
     }
 
+    private var verticalInset: CGFloat {
+        if horizontalSizeClass == .regular { return 12 }
+        return isComment ? 8 : 10
+    }
+
+    private var excerptStyle: HierarchicalShapeStyle {
+        appState.readIDs.contains(item.id) ? .secondary : .primary
+    }
+
     var body: some View {
         Group {
-            if item.type == .comment {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "bubble.left")
-                            .accessibilityHidden(true)
-
-                        Text("Comment by \(item.by ?? "Deleted user")")
-                            .lineLimit(1)
-
-                        Spacer(minLength: 8)
-
-                        Image(systemName: "bookmark.fill")
-                            .accessibilityLabel("Saved")
-                    }
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
-
-                    SavedCommentExcerpt(item: item)
-                        .font(.system(size: 15, design: .rounded))
-                        .foregroundStyle(appState.readIDs.contains(item.id) ? .secondary : .primary)
-                        .lineLimit(4)
-
-                    Text(item.timeStringRepresentation ?? "")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            if isComment {
+                savedComment
             } else {
                 StoryRowContent(row: row, configuration: configuration)
-                    .contentShape(Rectangle())
             }
         }
+        .contentShape(Rectangle())
         .contextMenu { StoryRowMenu(item: item) }
         .padding(.leading, leadingInset)
         .padding(.trailing, 24)
-        .padding(.vertical, horizontalSizeClass == .regular ? 12 : (item.type == .comment ? 8 : 10))
+        .padding(.vertical, verticalInset)
+    }
+
+    private var savedComment: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "bubble.left")
+                    .accessibilityHidden(true)
+
+                Text("Comment by \(item.by ?? "Deleted user")")
+                    .lineLimit(1)
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "bookmark.fill")
+                    .accessibilityLabel("Saved")
+            }
+            .font(.system(size: 12, weight: .medium, design: .rounded))
+            .foregroundStyle(.secondary)
+
+            SavedCommentExcerpt(item: item)
+                .font(.system(size: 15, design: .rounded))
+                .foregroundStyle(excerptStyle)
+                .lineLimit(4)
+
+            Text(item.timeStringRepresentation ?? "")
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -7,6 +7,12 @@ struct SavedCommentDetail: View {
 
     @Environment(AppState.self) private var appState
 
+    private var saveLabel: some View {
+        appState.isSaved(item)
+            ? Label("Remove Comment from Saved", systemImage: "bookmark.fill")
+            : Label("Save Comment", systemImage: "bookmark")
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -22,11 +28,10 @@ struct SavedCommentDetail: View {
         }
         .background(PlatformColors.textBackground)
         .toolbar {
-            Button(
-                appState.isSaved(item) ? "Remove Comment from Saved" : "Save Comment",
-                systemImage: appState.isSaved(item) ? "bookmark.fill" : "bookmark"
-            ) {
+            Button {
                 appState.toggleSaved(item)
+            } label: {
+                saveLabel
             }
             .clickableCursor()
 

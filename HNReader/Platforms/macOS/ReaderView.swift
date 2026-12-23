@@ -46,9 +46,8 @@ import SwiftUI
             sidebarSelection ?? .top
         }
 
-        private var source: [Item] {
-            selection == .saved ? appState.savedItems : feed.items
-        }
+        private var isShowingSaved: Bool { selection == .saved }
+        private var source: [Item] { isShowingSaved ? appState.savedItems : feed.items }
 
         private var selectedItem: Item? {
             if selection == .search {
@@ -58,10 +57,7 @@ import SwiftUI
         }
 
         private var visibleRows: [StoryRow] {
-            let rows =
-                selection == .saved
-                ? StoryRow.ranked(appState.savedItems)
-                : feed.rows
+            let rows = isShowingSaved ? StoryRow.ranked(appState.savedItems) : feed.rows
 
             return rows.filter {
                 !unreadOnly || !appState.readIDs.contains($0.id) || $0.id == selectedID
@@ -108,6 +104,13 @@ import SwiftUI
             }
         }
 
+        // Saved items are local. Feed requests and errors belong to the previous selection.
+        private var isListLoading: Bool { !isShowingSaved && isLoading }
+        private var isListLoadingMore: Bool { !isShowingSaved && isLoadingMore }
+        private var hasMoreStories: Bool { !isShowingSaved && feed.hasMore }
+        private var listPaginationError: String? { isShowingSaved ? nil : paginationError }
+        private var listError: String? { isShowingSaved ? nil : errorMessage }
+
         private var readerColumns: some View {
             HSplitView {
                 Group {
@@ -120,12 +123,12 @@ import SwiftUI
                             nextOffset: feed.nextOffset,
                             selectedID: $selectedID,
                             title: selection.rawValue,
-                            isLoading: selection != .saved && isLoading,
-                            isLoadingMore: selection != .saved && isLoadingMore,
-                            hasMore: selection != .saved && feed.hasMore,
-                            paginationError: selection == .saved ? nil : paginationError,
-                            errorMessage: selection == .saved ? nil : errorMessage,
-                            isSaved: selection == .saved,
+                            isLoading: isListLoading,
+                            isLoadingMore: isListLoadingMore,
+                            hasMore: hasMoreStories,
+                            paginationError: listPaginationError,
+                            errorMessage: listError,
+                            isSaved: isShowingSaved,
                             unreadOnly: $unreadOnly,
                             refresh: refresh,
                             loadMore: {

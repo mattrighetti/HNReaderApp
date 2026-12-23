@@ -28,6 +28,18 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             }
         }
 
+        var selectionStyle: UITableViewCell.SelectionStyle {
+            itemID == nil ? .none : .default
+        }
+
+        var accessibilityIdentifier: String? {
+            switch self {
+            case .story(let id): "story.\(id)"
+            case .comment(let id): "savedComment.\(id)"
+            case .status, .pagination: nil
+            }
+        }
+
         var cellKind: CellKind {
             switch self {
             case .story: .story
@@ -98,12 +110,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             else { return UITableViewCell() }
 
             cell.itemID = id.itemID
-            cell.selectionStyle = id.itemID == nil ? .none : .default
-            cell.accessibilityIdentifier = switch id {
-            case .story(let itemID): "story.\(itemID)"
-            case .comment(let itemID): "savedComment.\(itemID)"
-            case .status, .pagination: nil
-            }
+            cell.selectionStyle = id.selectionStyle
+            cell.accessibilityIdentifier = id.accessibilityIdentifier
 
             switch id {
             case .story(let itemID), .comment(let itemID):
