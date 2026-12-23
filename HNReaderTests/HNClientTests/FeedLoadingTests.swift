@@ -367,6 +367,38 @@ final class FeedLoadingTests: XCTestCase {
         XCTAssertEqual(second.page.nextOffset, 25)
     }
 
+    func testUncachedFeedReportsCompletedStoriesInTheirOriginalSlots() async throws {
+        let server = FeedTestServer()
+        defer { server.close() }
+        server.respond("/v0/topstories.json", json: "[10,20,20,30,40,50]")
+        server.hold(["/v0/item/10.json"])
+        server.respond("/v0/item/20.json", json: "null")
+        server.respond("/v0/item/30.json", json: #"{"id":30,"deleted":true}"#)
+        server.respond("/v0/item/40.json", json: #"{"id":40,"dead":true}"#)
+        let repository = FeedRepository(service: NewsService(session: server.session))
+        let lastReady = expectation(description: "The last story is readable while the first is pending")
+        let request = Task {
+            try await repository.feed(.top) { row, count in
+                XCTAssertEqual(count, 5)
+                XCTAssertTrue([10, 50].contains(row.id))
+                XCTAssertEqual(row.rank, row.id / 10)
+                if row.id == 50 { lastReady.fulfill() }
+            }
+        }
+
+        await fulfillment(of: [lastReady], timeout: 3)
+        let partial = await repository.cached(.top)
+        XCTAssertNil(partial)
+        server.releaseAll()
+        let first = try await request.value
+        XCTAssertEqual(first.rows.map(\.rank), [1, 5])
+        XCTAssertEqual(server.count("/v0/item/20.json"), 1)
+
+        _ = try await repository.feed(.top, forceRefresh: true) { _, _ in
+            XCTFail("Refreshing a cached page must keep its rows visible")
+        }
+    }
+
     func testPagesAppearAtomicallyInGroupsOfThirty() async throws {
         let server = FeedTestServer()
         defer { server.close() }
