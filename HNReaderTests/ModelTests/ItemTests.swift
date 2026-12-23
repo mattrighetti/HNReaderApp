@@ -36,6 +36,15 @@ extension ItemTests {
         try JSONDecoder().decode(Item.self, from: Data(json.utf8))
     }
 
+    func testOriginalPosterRequiresMatchingVisibleAuthor() throws {
+        let comment = try decode(#"{"id":1,"type":"comment","by":"Alice"}"#)
+        XCTAssertTrue(comment.isByOriginalPoster("Alice"))
+        XCTAssertFalse(comment.isByOriginalPoster("alice"))
+        XCTAssertFalse(comment.isByOriginalPoster(nil))
+        XCTAssertFalse(try decode(#"{"id":2}"#).isByOriginalPoster(nil))
+        XCTAssertFalse(try decode(#"{"id":3,"deleted":true,"by":"Alice"}"#).isByOriginalPoster("Alice"))
+    }
+
     func testDiscussionIDFromHackerNewsLinks() throws {
         let item = try decode(#"{"id":8863,"type":"story"}"#)
         XCTAssertEqual(Item.discussionID(from: item.discussionURL), 8863)

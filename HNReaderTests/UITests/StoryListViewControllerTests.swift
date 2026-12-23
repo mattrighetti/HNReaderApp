@@ -17,7 +17,8 @@ final class StoryListViewControllerTests: XCTestCase {
     }
 
     func testCommentCellOnlyHighlightsNewUsernameAndResetsOnReconfiguration() async throws {
-        let rows = CommentThreadStore().visibleRows(PreviewData.rootComments)
+        let rows = CommentThreadStore().visibleRows(
+            PreviewData.rootComments, previewThreads: PreviewData.threads, expandPreview: true)
         let cell = DiscussionCommentCell(frame: CGRect(x: 0, y: 0, width: 390, height: 140))
         let appState = PreviewData.appState()
         func configure(_ row: DiscussionRow) {
@@ -26,21 +27,26 @@ final class StoryListViewControllerTests: XCTestCase {
                 appState: appState, showProfile: { _ in })
         }
 
-        configure(try XCTUnwrap(rows.first { $0.item.by == "alex" }))
+        configure(try XCTUnwrap(rows.first { $0.item.by == "alex" && $0.depth > 0 && !$0.isFooter }))
+        cell.layoutIfNeeded()
         let author = try XCTUnwrap(cell.contentView.subviews.compactMap { $0 as? UIButton }
-            .first { $0.accessibilityLabel == "View alex’s profile" })
+            .first { $0.accessibilityLabel == "View alex’s profile, original poster" })
+        let badge = try XCTUnwrap(cell.contentView.subviews.compactMap { $0 as? UILabel }
+            .first { $0.text == "OP" })
+        XCTAssertFalse(badge.isHidden)
+        XCTAssertGreaterThan(badge.frame.minX, author.frame.maxX)
         let highlighted = expectation(for: NSPredicate { _, _ in
             author.accessibilityValue == "New account when posted"
         }, evaluatedWith: author)
         await fulfillment(of: [highlighted], timeout: 2)
-        let title = try XCTUnwrap(author.attributedTitle(for: .normal))
-        XCTAssertEqual(title.string, "alex  OP")
-        XCTAssertEqual(title.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, .newAccount)
-        XCTAssertNil(title.attribute(.foregroundColor, at: 6, effectiveRange: nil))
+        XCTAssertEqual(author.title(for: .normal), "alex")
+        XCTAssertEqual(author.titleColor(for: .normal), .newAccount)
 
         configure(try XCTUnwrap(rows.first { $0.item.by == "taylor" }))
         XCTAssertEqual(author.title(for: .normal), "taylor")
-        XCTAssertNil(author.attributedTitle(for: .normal))
+        XCTAssertTrue(badge.isHidden)
+        XCTAssertEqual(author.titleColor(for: .normal), .label)
+        XCTAssertEqual(author.accessibilityLabel, "View taylor’s profile")
         XCTAssertNil(author.accessibilityValue)
     }
 

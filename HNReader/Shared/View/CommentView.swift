@@ -386,9 +386,8 @@ struct DiscussionCell: View {
         VStack(alignment: .leading, spacing: CommentThreadLayout.contentSpacing) {
             // Header
             HStack(spacing: 8) {
-                let authorIdentity = CommentAuthor(
-                    item: item, isOriginalPoster: item.by != nil && item.by == storyAuthor
-                )
+                let isOP = item.isByOriginalPoster(storyAuthor)
+                let authorIdentity = CommentAuthor(item: item, isOriginalPoster: isOP)
                 if let username = item.by {
                     NavigationLink {
                         UserDetailView(username: username)
@@ -398,7 +397,9 @@ struct DiscussionCell: View {
                     .clickableCursor()
                     .buttonStyle(.plain)
                     .foregroundStyle(.primary)
-                    .accessibilityLabel("View \(username)’s profile")
+                    .accessibilityLabel(
+                        isOP ? "View \(username)’s profile, original poster" : "View \(username)’s profile"
+                    )
                 } else {
                     authorIdentity
                 }
@@ -607,7 +608,7 @@ private struct CommentAuthor: View {
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .background(Color.accentColor.opacity(0.12), in: Capsule())
-                    .accessibilityLabel("Original poster")
+                    .fixedSize()
             }
         }
     }
