@@ -2,6 +2,26 @@ import XCTest
 
 @MainActor
 final class StoryDisplaySettingsUITests: XCTestCase {
+    func testTabsPreserveDiscussion() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reader-tabs-fixture"]
+        app.launch()
+
+        let row = app.cells["story.1"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let discussion = app.collectionViews["discussion.list"]
+        XCTAssertTrue(discussion.waitForExistence(timeout: 5))
+        for tab in ["search", "saved", "profile", "stories"] {
+            let button = app.buttons["reader.tab.\(tab)"]
+            button.tap()
+            XCTAssertTrue(button.isSelected)
+            XCTAssertTrue(discussion.wait(for: \.isHittable, toEqual: tab == "stories", timeout: 3), tab)
+            XCTAssertFalse(app.tabBars.firstMatch.exists)
+        }
+    }
+
     func testUsernameAndPointsInListAndDetail() {
         continueAfterFailure = false
         let app = XCUIApplication()
