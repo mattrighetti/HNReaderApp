@@ -40,6 +40,19 @@ final class DiscussionCommentCell: UICollectionViewCell {
         return button
     }()
 
+    private let opBadge: UILabel = {
+        let label = UILabel()
+        label.text = "OP"
+        label.font = .systemFont(ofSize: 9, weight: .bold)
+        label.textAlignment = .center
+        label.textColor = .tintColor
+        label.backgroundColor = UIColor.tintColor.withAlphaComponent(0.12)
+        label.layer.cornerRadius = 8
+        label.clipsToBounds = true
+        label.isAccessibilityElement = false
+        return label
+    }()
+
     private let timestamp = DiscussionCommentCell.metadataLabel
 
     private lazy var save = Self.makeActionButton { [weak self] _ in
@@ -107,7 +120,7 @@ final class DiscussionCommentCell: UICollectionViewCell {
 
         contentView.layer.addSublayer(lines)
 
-        for child in [avatar, author, timestamp, save, collapse, context, text, readMore, replies] {
+        for child in [avatar, author, opBadge, timestamp, save, collapse, context, text, readMore, replies] {
             contentView.addSubview(child)
         }
 
@@ -147,7 +160,7 @@ final class DiscussionCommentCell: UICollectionViewCell {
 
         let item = entry.row.item
         let name = item.by ?? "Deleted user"
-        let op = item.by != nil && item.by == storyAuthor
+        let op = item.isByOriginalPoster(storyAuthor)
         accessibilityIdentifier = "comment.\(item.id)"
 
         let color = UIColor(Metrics.avatarColor(for: name))
@@ -155,9 +168,12 @@ final class DiscussionCommentCell: UICollectionViewCell {
         avatar.textColor = color
         avatar.backgroundColor = color.withAlphaComponent(0.13)
 
-        configureAuthor(item, name: name, isOriginalPoster: op, appState: appState)
+        opBadge.isHidden = !op
+        author.setTitle(name, for: .normal)
         author.isEnabled = item.by != nil
-        author.accessibilityLabel = item.by == nil ? name : "View \(name)’s profile"
+        author.accessibilityLabel = op ? "View \(name)’s profile, original poster" : "View \(name)’s profile"
+        if item.by == nil { author.accessibilityLabel = name }
+        updateAuthorColor(item, appState: appState)
         timestamp.text = item.timeStringRepresentation.map { "· \($0)" }
 
         save.tintColor = entry.saved ? tintColor : .secondaryLabel
@@ -198,21 +214,14 @@ final class DiscussionCommentCell: UICollectionViewCell {
         setNeedsLayout()
     }
 
-    private func configureAuthor(_ item: Item, name: String, isOriginalPoster: Bool, appState: AppState) {
+    private func updateAuthorColor(_ item: Item, appState: AppState) {
         authorTask?.cancel()
-        let title = isOriginalPoster ? "\(name)  OP" : name
-        author.setAttributedTitle(nil, for: .normal)
-        author.setTitle(title, for: .normal)
+        author.setTitleColor(.label, for: .normal)
         author.accessibilityValue = nil
 
         authorTask = Task { [weak self] in
             guard await appState.isNewAuthor(item), !Task.isCancelled, let self else { return }
-            let highlighted = NSMutableAttributedString(string: title)
-            highlighted.addAttribute(
-                .foregroundColor, value: UIColor.newAccount,
-                range: NSRange(location: 0, length: name.utf16.count)
-            )
-            author.setAttributedTitle(highlighted, for: .normal)
+            author.setTitleColor(.newAccount, for: .normal)
             author.accessibilityValue = "New account when posted"
         }
     }
@@ -276,9 +285,11 @@ final class DiscussionCommentCell: UICollectionViewCell {
         let saveWidth = ceil(save.intrinsicContentSize.width) + 8
         save.frame = CGRect(x: collapse.frame.minX - saveWidth, y: top, width: saveWidth, height: h)
 
-        // Deep indentation leaves less space. Drop the timestamp first.
+        // Keep the OP badge visible even if a deeply nested name truncates.
         let authorX = avatar.frame.maxX + 8
-        let space = max(0, save.frame.minX - authorX - 4)
+        let badgeWidth = opBadge.isHidden ? 0 : ceil(opBadge.intrinsicContentSize.width) + 10
+        let badgeSpace = opBadge.isHidden ? 0 : badgeWidth + 6
+        let space = max(0, save.frame.minX - authorX - 4 - badgeSpace)
         let timeWidth = ceil(timestamp.intrinsicContentSize.width)
         timestamp.isHidden = space < timeWidth + 56
 
@@ -287,7 +298,8 @@ final class DiscussionCommentCell: UICollectionViewCell {
             timestamp.isHidden ? space : space - timeWidth - 8
         )
         author.frame = CGRect(x: authorX, y: top, width: authorWidth, height: h)
-        timestamp.frame = CGRect(x: author.frame.maxX + 8, y: top, width: max(0, timeWidth), height: h)
+        opBadge.frame = CGRect(x: author.frame.maxX + 6, y: top + (h - 16) / 2, width: badgeWidth, height: 16)
+        timestamp.frame = CGRect(x: author.frame.maxX + badgeSpace + 8, y: top, width: max(0, timeWidth), height: h)
 
         // The text fills the gap between the optional parent label and the action row.
         let left = x + Metrics.bodyIndent

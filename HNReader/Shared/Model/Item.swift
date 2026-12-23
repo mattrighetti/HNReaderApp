@@ -112,6 +112,11 @@ public struct Item: Codable, Identifiable, Hashable, Sendable {
     var isVisibleComment: Bool {
         deleted != true && dead != true
     }
+
+    func isByOriginalPoster(_ storyAuthor: String?) -> Bool {
+        guard let by, !by.isEmpty, isVisibleComment else { return false }
+        return by == storyAuthor
+    }
 }
 
 public enum ItemType: String, Codable, Sendable {
