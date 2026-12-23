@@ -121,7 +121,7 @@ struct StoryFeedView: View {
 
     private var rowConfiguration: StoryRowConfiguration { isSaved ? .saved : .standard }
 
-    // Keep the text column readable on wider displays.
+    /// Keep the text column readable on wider displays.
     private var listMaxWidth: CGFloat {
         horizontalSizeClass == .regular ? 900 : .infinity
     }
@@ -294,7 +294,7 @@ struct StoryFeedView: View {
     @MainActor
     private func loadMore() async {
         guard loadsAutomatically, !isLoading, !isLoadingMore, feed.hasMore,
-            let category = selection.category, !Task.isCancelled
+              let category = selection.category, !Task.isCancelled
         else { return }
 
         let request = revision

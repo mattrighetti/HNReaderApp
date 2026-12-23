@@ -45,7 +45,7 @@ struct StoryRowView: View {
     private var metadataSize: CGFloat { isCompact ? 12 : 14 }
     private var excerptSize: CGFloat { isCompact ? 13 : 15 }
 
-    // Keep the excerpt legible against the selection highlight, even when read.
+    /// Keep the excerpt legible against the selection highlight, even when read.
     private var excerptColor: Color {
         if isSelected { return .white }
         return appState.readIDs.contains(item.id) ? .secondary : .primary
@@ -102,76 +102,76 @@ struct StoryRowView: View {
 }
 
 #if DEBUG
-struct CompactStoryPreview: View {
-    @State private var appState: AppState
+    struct CompactStoryPreview: View {
+        @State private var appState: AppState
 
-    private let items: [Item]
-    private let selectedID: Int?
+        private let items: [Item]
+        private let selectedID: Int?
 
-    init(selectedID: Int? = nil, includesComment: Bool = false) {
-        self.selectedID = selectedID
+        init(selectedID: Int? = nil, includesComment: Bool = false) {
+            self.selectedID = selectedID
 
-        items = includesComment
-            ? Array(PreviewData.comments.prefix(1)) + Array(PreviewData.stories.prefix(2))
-            : PreviewData.stories
-        let state = PreviewData.appState()
-        if includesComment, let comment = PreviewData.comments.first {
-            state.toggleSaved(comment)
-            state.markRead(comment)
-        }
-        _appState = State(initialValue: state)
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(StoryRow.ranked(items)) { row in
-                StoryRowView(row: row, isSelected: row.id == selectedID, isCompact: true)
-                    .background(row.id == selectedID ? Color.accentColor : Color.clear)
+            items = includesComment
+                ? Array(PreviewData.comments.prefix(1)) + Array(PreviewData.stories.prefix(2))
+                : PreviewData.stories
+            let state = PreviewData.appState()
+            if includesComment, let comment = PreviewData.comments.first {
+                state.toggleSaved(comment)
+                state.markRead(comment)
             }
+            _appState = State(initialValue: state)
         }
-        .padding(.horizontal, 12)
-        .background(PlatformColors.controlBackground)
-        .environment(appState)
+
+        var body: some View {
+            VStack(spacing: 0) {
+                ForEach(StoryRow.ranked(items)) { row in
+                    StoryRowView(row: row, isSelected: row.id == selectedID, isCompact: true)
+                        .background(row.id == selectedID ? Color.accentColor : Color.clear)
+                }
+            }
+            .padding(.horizontal, 12)
+            .background(PlatformColors.controlBackground)
+            .environment(appState)
+        }
     }
-}
 
-#Preview("Compact stories · Light", traits: .fixedLayout(width: 520, height: 240)) {
-    CompactStoryPreview()
-        .preferredColorScheme(.light)
-}
+    #Preview("Compact stories · Light", traits: .fixedLayout(width: 520, height: 240)) {
+        CompactStoryPreview()
+            .preferredColorScheme(.light)
+    }
 
-#Preview("Compact stories · Dark", traits: .fixedLayout(width: 520, height: 240)) {
-    CompactStoryPreview()
-        .preferredColorScheme(.dark)
-}
+    #Preview("Compact stories · Dark", traits: .fixedLayout(width: 520, height: 240)) {
+        CompactStoryPreview()
+            .preferredColorScheme(.dark)
+    }
 
-#Preview("Compact stories · Narrow", traits: .fixedLayout(width: 312, height: 240)) {
-    CompactStoryPreview()
-        .preferredColorScheme(.dark)
-}
+    #Preview("Compact stories · Narrow", traits: .fixedLayout(width: 312, height: 240)) {
+        CompactStoryPreview()
+            .preferredColorScheme(.dark)
+    }
 
-#Preview("Compact stories · Selected", traits: .fixedLayout(width: 520, height: 240)) {
-    CompactStoryPreview(selectedID: 1)
-        .preferredColorScheme(.dark)
-}
+    #Preview("Compact stories · Selected", traits: .fixedLayout(width: 520, height: 240)) {
+        CompactStoryPreview(selectedID: 1)
+            .preferredColorScheme(.dark)
+    }
 
-#Preview("Compact stories · Wide", traits: .fixedLayout(width: 1200, height: 220)) {
-    CompactStoryPreview()
-        .preferredColorScheme(.dark)
-}
+    #Preview("Compact stories · Wide", traits: .fixedLayout(width: 1200, height: 220)) {
+        CompactStoryPreview()
+            .preferredColorScheme(.dark)
+    }
 
-#Preview("Saved stories and comments · Dark", traits: .fixedLayout(width: 520, height: 280)) {
-    CompactStoryPreview(includesComment: true)
-        .preferredColorScheme(.dark)
-}
+    #Preview("Saved stories and comments · Dark", traits: .fixedLayout(width: 520, height: 280)) {
+        CompactStoryPreview(includesComment: true)
+            .preferredColorScheme(.dark)
+    }
 
-#Preview("Saved stories and comments · Light", traits: .fixedLayout(width: 520, height: 280)) {
-    CompactStoryPreview(includesComment: true)
-        .preferredColorScheme(.light)
-}
+    #Preview("Saved stories and comments · Light", traits: .fixedLayout(width: 520, height: 280)) {
+        CompactStoryPreview(includesComment: true)
+            .preferredColorScheme(.light)
+    }
 
-#Preview("Saved comment · Selected", traits: .fixedLayout(width: 312, height: 280)) {
-    CompactStoryPreview(selectedID: PreviewData.comments.first?.id, includesComment: true)
-        .preferredColorScheme(.dark)
-}
+    #Preview("Saved comment · Selected", traits: .fixedLayout(width: 312, height: 280)) {
+        CompactStoryPreview(selectedID: PreviewData.comments.first?.id, includesComment: true)
+            .preferredColorScheme(.dark)
+    }
 #endif
