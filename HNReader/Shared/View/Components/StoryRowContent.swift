@@ -54,7 +54,7 @@ struct StoryHeading<Submitter: View>: View {
     @ScaledMetric(relativeTo: .caption2) private var sourceSize: CGFloat = 12
     @ScaledMetric(relativeTo: .caption) private var metadataSize: CGFloat = 13
 
-    // Compact rows use fixed sizes. Other headings follow Dynamic Type.
+    /// Compact rows use fixed sizes. Other headings follow Dynamic Type.
     private var titleFont: Font {
         switch style {
         case .compact: .storyTitle(size: 15)
@@ -76,7 +76,7 @@ struct StoryHeading<Submitter: View>: View {
         return Color(hue: 0.06, saturation: 0.88, brightness: colorScheme == .dark ? 1 : 0.73)
     }
 
-    // The detail toolbar already shows the saved state.
+    /// The detail toolbar already shows the saved state.
     private var showsBookmark: Bool {
         style != .detail && appState.isSaved(item)
     }

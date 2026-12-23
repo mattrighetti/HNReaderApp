@@ -9,7 +9,7 @@ struct StoryRowView: View {
     private var item: Item { row.item }
     private var isComment: Bool { item.type == .comment }
 
-    // Saved rows have no rank column, so align them with the heading on wide screens.
+    /// Saved rows have no rank column, so align them with the heading on wide screens.
     private var leadingInset: CGFloat {
         configuration == .saved && horizontalSizeClass == .regular ? 20 : 8
     }

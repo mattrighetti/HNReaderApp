@@ -23,7 +23,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
         var itemID: Int? {
             switch self {
-            case .story(let id), .comment(let id): id
+            case let .story(id), let .comment(id): id
             case .status, .pagination: nil
             }
         }
@@ -34,8 +34,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
         var accessibilityIdentifier: String? {
             switch self {
-            case .story(let id): "story.\(id)"
-            case .comment(let id): "savedComment.\(id)"
+            case let .story(id): "story.\(id)"
+            case let .comment(id): "savedComment.\(id)"
             case .status, .pagination: nil
             }
         }
@@ -78,6 +78,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         let contentSizeCategory: UIContentSizeCategory
         let height: CGFloat
     }
+
     private var rowMeasurements: [Int: RowMeasurement] = [:]
 
     override func viewDidLoad() {
@@ -104,9 +105,9 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         UITableViewDiffableDataSource<Int, RowID>(tableView: tableView) {
             [weak self] table, indexPath, id in
             guard let self, let list = self.list, let appState = self.appState,
-                let cell = table.dequeueReusableCell(
-                    withIdentifier: id.cellKind.rawValue, for: indexPath
-                ) as? ListCell
+                  let cell = table.dequeueReusableCell(
+                      withIdentifier: id.cellKind.rawValue, for: indexPath
+                  ) as? ListCell
             else { return UITableViewCell() }
 
             cell.itemID = id.itemID
@@ -114,7 +115,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             cell.accessibilityIdentifier = id.accessibilityIdentifier
 
             switch id {
-            case .story(let itemID), .comment(let itemID):
+            case let .story(itemID), let .comment(itemID):
                 guard let row = self.rowsByID[itemID] else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
                     StoryRowView(row: row, configuration: list.rowConfiguration).environment(appState)
@@ -200,8 +201,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             changed.append(.status)
         }
         if let page = list.pagination, let old = previous?.pagination,
-            old.isLoading != page.isLoading || old.errorMessage != page.errorMessage
-                || old.trigger != page.trigger
+           old.isLoading != page.isLoading || old.errorMessage != page.errorMessage
+           || old.trigger != page.trigger
         {
             changed.append(.pagination)
         }
@@ -222,21 +223,21 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
 
         guard let id = dataSource.itemIdentifier(for: indexPath)?.itemID,
-            let item = rowsByID[id]?.item
+              let item = rowsByID[id]?.item
         else { return }
 
         list?.onSelect(item)
     }
 
     func tableView(
-        _ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath
+        _: UITableView, willDisplay _: UITableViewCell, forRowAt _: IndexPath
     ) {
         schedulePaginationCheck()
     }
 
     func tableView(
-        _ tableView: UITableView, didEndDisplaying cell: UITableViewCell,
-        forRowAt indexPath: IndexPath
+        _: UITableView, didEndDisplaying cell: UITableViewCell,
+        forRowAt _: IndexPath
     ) {
         guard let itemID = (cell as? ListCell)?.itemID, rowsByID[itemID] != nil else { return }
 
@@ -252,8 +253,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     {
         guard let id = dataSource.itemIdentifier(for: indexPath)?.itemID else { return 60 }
         guard let measurement = rowMeasurements[id],
-            measurement.width == tableView.bounds.width,
-            measurement.contentSizeCategory == traitCollection.preferredContentSizeCategory
+              measurement.width == tableView.bounds.width,
+              measurement.contentSizeCategory == traitCollection.preferredContentSizeCategory
         else { return 88 }
         return measurement.height
     }
@@ -270,11 +271,11 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
     private func prefetchStart(projected: Bool) -> IndexPath? {
         guard let list, list.status != .loading, let pagination = list.pagination,
-            case let .automatic(_, _, distance) = pagination.trigger,
-            !projected || distance > 0,
-            !pagination.isLoading, pagination.errorMessage == nil,
-            requestedPage != pagination.trigger,
-            let footer = dataSource.indexPath(for: .pagination)
+              case let .automatic(_, _, distance) = pagination.trigger,
+              !projected || distance > 0,
+              !pagination.isLoading, pagination.errorMessage == nil,
+              requestedPage != pagination.trigger,
+              let footer = dataSource.indexPath(for: .pagination)
         else { return nil }
         return IndexPath(row: max(0, footer.row - distance), section: footer.section)
     }
@@ -287,7 +288,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             guard let self else { return }
             paginationCheckScheduled = false
             guard let start = prefetchStart(projected: false),
-                let last = tableView.indexPathsForVisibleRows?.last, last.row >= start.row
+                  let last = tableView.indexPathsForVisibleRows?.last, last.row >= start.row
             else { return }
             requestPage()
         }
@@ -313,7 +314,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
     @ViewBuilder private func statusView(for status: StoryList.Status) -> some View {
         switch status {
-        case .failed(let error):
+        case let .failed(error):
             ContentUnavailableView {
                 Label("Couldn’t load stories", systemImage: "wifi.exclamationmark")
             } description: {

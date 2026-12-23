@@ -6,7 +6,8 @@ import SwiftUI
             NavigationStack {
                 StoryDetail(
                     item: item, initialComments: PreviewData.rootComments,
-                    previewThreads: PreviewData.threads, loadsAutomatically: false)
+                    previewThreads: PreviewData.threads, loadsAutomatically: false
+                )
             }
             .environment(PreviewData.appState())
         }
@@ -58,16 +59,17 @@ struct StoryDetail: View {
         _item = State(initialValue: item)
         _comments = State(initialValue: (initialComments ?? []).filter(\.isVisibleComment))
         _isLoading = State(
-            initialValue: isLoading || (loadsAutomatically && initialComments == nil))
+            initialValue: isLoading || (loadsAutomatically && initialComments == nil)
+        )
         _errorMessage = State(initialValue: errorMessage)
         _loadedCount = State(initialValue: initialComments == nil ? 0 : item.kids?.count ?? 0)
         _hasLoadedMetadata = State(initialValue: initialComments != nil)
     }
 
-    // A later page may still contain visible comments.
+    /// A later page may still contain visible comments.
     private var emptyDiscussionMessage: LocalizedStringKey? {
         guard comments.isEmpty, !isLoading, errorMessage == nil,
-            hasLoadedMetadata || !loadsAutomatically, !hasMoreComments
+              hasLoadedMetadata || !loadsAutomatically, !hasMoreComments
         else { return nil }
 
         return (item.descendants ?? 0) > 0 ? "No visible comments." : "No comments yet."
@@ -211,7 +213,7 @@ struct StoryDetail: View {
                                     Color.clear.preference(
                                         key: CommentPositions.self,
                                         value: [
-                                            comment.id: geometry.frame(in: .named("discussionScroll"))
+                                            comment.id: geometry.frame(in: .named("discussionScroll")),
                                         ]
                                     )
                                 }
@@ -328,7 +330,7 @@ struct StoryDetail: View {
         private func jumpToNextComment() {
             if let id = navigation.target(for: .next) {
                 pendingCommentID = id
-            } else if loadsAutomatically && hasMoreComments && !isLoading {
+            } else if loadsAutomatically, hasMoreComments, !isLoading {
                 advanceAfterLoading = true
                 loadRequest += 1
             }
