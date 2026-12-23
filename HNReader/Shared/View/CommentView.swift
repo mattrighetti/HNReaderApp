@@ -485,7 +485,7 @@ struct DiscussionCell: View {
             }
 
             Link(destination: item.discussionURL) {
-                Label("Reply on Hacker News", systemImage: "arrowshape.turn.up.left")
+                Label("Reply", systemImage: "arrowshape.turn.up.left")
             }
 
             ShareLink(item: item.discussionURL) {
@@ -494,7 +494,7 @@ struct DiscussionCell: View {
 
             #if os(iOS)
                 if CommentImageSnapshot.canExport(item) {
-                    Button("Share as Image…", systemImage: "photo") {
+                    Button("Share as Image", systemImage: "photo") {
                         imageExport = CommentImageSnapshot(item: item, articleTitle: storyTitle)
                     }
                     .accessibilityIdentifier("comment.image.export.\(item.id)")
@@ -648,7 +648,7 @@ private struct CommentActions: View {
                 if row.replyCount > 0 { replyButton }
 
                 Link(destination: row.item.discussionURL) {
-                    Label("Reply on HN", systemImage: "arrowshape.turn.up.left")
+                    Label("Reply", systemImage: "arrowshape.turn.up.left")
                 }
                 .clickableCursor()
                 .help("Open this comment on Hacker News to reply")
