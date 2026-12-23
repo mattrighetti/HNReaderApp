@@ -113,10 +113,11 @@ struct NewsService: Sendable {
     }
 
     /// Fetch a whole page with at most eight requests in flight, preserving HN order.
-    /// Callers receive one result only after every item has finished.
+    /// Progress reports the original index, even when requests finish out of order.
     func items(
         ids: [Int],
-        forceRefresh: Bool = false
+        forceRefresh: Bool = false,
+        onItem: (@Sendable (Int, Item) async -> Void)? = nil
     ) async throws -> [Item] {
         try await withThrowingTaskGroup(of: (Int, Item?).self) { group in
             var nextIndex = 0
@@ -132,10 +133,6 @@ struct NewsService: Sendable {
 
             while let (index, item) = try await group.next() {
                 try Task.checkCancellation()
-                if let item {
-                    received[index] = item
-                }
-
                 // Refill before notifying the UI to keep networking moving.
                 if nextIndex < ids.count {
                     let next = nextIndex
@@ -149,6 +146,10 @@ struct NewsService: Sendable {
                     nextIndex += 1
                 }
 
+                if let item {
+                    received[index] = item
+                    await onItem?(index, item)
+                }
             }
 
             return received.keys.sorted().compactMap { received[$0] }

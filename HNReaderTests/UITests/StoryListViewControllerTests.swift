@@ -461,6 +461,51 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(selected, comment)
     }
 
+    func testLoadingRowsFillAtTheirRanksAndOnlyStoriesCanBeSelected() throws {
+        let controller = StoryListViewController()
+        let window = try show(controller)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(storyTable(in: controller.view))
+        let state = PreviewData.appState()
+        let rows = PreviewData.rows
+        let first = IndexPath(row: 0, section: 0)
+        let second = IndexPath(row: 1, section: 0)
+        var selected: Item?
+        var list = StoryList(rows: [], status: .loading) { selected = $0 }
+
+        func update(_ list: StoryList) {
+            controller.update(list, appState: state)
+            controller.view.layoutIfNeeded()
+            table.layoutIfNeeded()
+        }
+
+        update(list)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), FeedRepository.pageSize)
+        XCTAssertEqual(table.cellForRow(at: first)?.accessibilityIdentifier, "storyPlaceholder.1")
+        XCTAssertEqual(table.cellForRow(at: second)?.selectionStyle, UITableViewCell.SelectionStyle.none)
+
+        list = StoryList(rows: [rows[1]], status: .loading, loadingPageSize: 3) { selected = $0 }
+        update(list)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
+        XCTAssertEqual(table.cellForRow(at: first)?.accessibilityIdentifier, "storyPlaceholder.1")
+        XCTAssertEqual(table.cellForRow(at: second)?.accessibilityIdentifier, "story.\(rows[1].id)")
+        controller.tableView(table, didSelectRowAt: first)
+        XCTAssertNil(selected)
+        controller.tableView(table, didSelectRowAt: second)
+        XCTAssertEqual(selected, rows[1].item)
+
+        list.status = .failed("Offline")
+        update(list)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2, "Retry and the story that already loaded")
+        XCTAssertEqual(table.cellForRow(at: second)?.accessibilityIdentifier, "story.\(rows[1].id)")
+
+        update(StoryList(rows: rows, status: .loading) { _ in })
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows.count)
+        XCTAssertEqual(table.cellForRow(at: first)?.accessibilityIdentifier, "story.\(rows[0].id)")
+        update(StoryList(rows: rows) { _ in })
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows.count)
+    }
+
     func testRefreshErrorKeepsRowsSelectableAndRetryUsesLatestAction() throws {
         let controller = StoryListViewController()
         let window = try show(controller)

@@ -8,12 +8,13 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     }
 
     private enum CellKind: String, CaseIterable {
-        case story, comment, status, pagination
+        case story, comment, placeholder, status, pagination
     }
 
     private enum RowID: Hashable {
         case story(Int)
         case comment(Int)
+        case placeholder(Int)
         case status
         case pagination
 
@@ -24,7 +25,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         var itemID: Int? {
             switch self {
             case let .story(id), let .comment(id): id
-            case .status, .pagination: nil
+            case .placeholder, .status, .pagination: nil
             }
         }
 
@@ -36,6 +37,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             switch self {
             case let .story(id): "story.\(id)"
             case let .comment(id): "savedComment.\(id)"
+            case let .placeholder(rank): "storyPlaceholder.\(rank)"
             case .status, .pagination: nil
             }
         }
@@ -44,6 +46,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             switch self {
             case .story: .story
             case .comment: .comment
+            case .placeholder: .placeholder
             case .status: .status
             case .pagination: .pagination
             }
@@ -120,6 +123,10 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
                 cell.contentConfiguration = UIHostingConfiguration {
                     StoryRowView(row: row, configuration: list.rowConfiguration).environment(appState)
                 }.margins(.all, 0)
+            case let .placeholder(rank):
+                cell.contentConfiguration = UIHostingConfiguration {
+                    StoryRowPlaceholder(rank: rank).environment(appState)
+                }.margins(.all, 0)
             case .status:
                 guard let status = list.statusRow else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
@@ -177,13 +184,22 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         let rowsChanged = reconfigureAll || previous?.rows != list.rows
         var snapshot: NSDiffableDataSourceSnapshot<Int, RowID>
         var changed: [RowID] = []
-        let rebuild = rowsChanged || (previous?.statusRow == nil) != (list.statusRow == nil)
+        let rebuild = rowsChanged || previous?.reservedRanks != list.reservedRanks
+            || (previous?.statusRow == nil) != (list.statusRow == nil)
             || (previous?.pagination == nil) != (list.pagination == nil)
         if rebuild {
             snapshot = NSDiffableDataSourceSnapshot<Int, RowID>()
             snapshot.appendSections([0])
             if list.statusRow != nil { snapshot.appendItems([.status]) }
-            snapshot.appendItems(list.rows.map(RowID.init))
+            if list.reservedRanks > 0 {
+                var slots = (1...list.reservedRanks).map(RowID.placeholder)
+                for row in list.rows {
+                    slots[row.rank - 1] = RowID(row)
+                }
+                snapshot.appendItems(slots)
+            } else {
+                snapshot.appendItems(list.rows.map(RowID.init))
+            }
             if list.pagination != nil { snapshot.appendItems([.pagination]) }
         } else {
             snapshot = dataSource.snapshot()
@@ -230,8 +246,17 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     }
 
     func tableView(
-        _: UITableView, willDisplay _: UITableViewCell, forRowAt _: IndexPath
+        _: UITableView, willDisplay cell: UITableViewCell, forRowAt _: IndexPath
     ) {
+        if let list, list.reservedRanks > 0,
+            (cell as? ListCell)?.itemID != nil, !UIAccessibility.isReduceMotionEnabled
+        {
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 0.3
+            fade.toValue = 1
+            fade.duration = 0.18
+            cell.contentView.layer.add(fade, forKey: "storyReveal")
+        }
         schedulePaginationCheck()
     }
 
@@ -323,7 +348,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
                 Button("Try Again", action: { [weak self] in self?.refresh() })
             }
         case .loading:
-            ProgressView("Loading stories…")
+            EmptyView() // The snapshot reserves individual rows for the initial page.
         case let .empty(title, message, systemImage):
             ContentUnavailableView(title, systemImage: systemImage, description: Text(message))
         }
