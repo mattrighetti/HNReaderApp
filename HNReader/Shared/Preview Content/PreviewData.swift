@@ -158,7 +158,7 @@ enum PreviewData {
     ) -> AppState {
         let suite = "HNReader.Canvas.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
-        let state = AppState(defaults: defaults)
+        let state = AppState(defaults: defaults, isNewAuthor: { $0.by == "movq" || $0.by == "alex" })
 
         if let last = stories.last {
             state.markRead(last)

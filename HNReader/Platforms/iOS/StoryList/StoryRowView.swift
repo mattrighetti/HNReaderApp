@@ -44,7 +44,7 @@ struct StoryRowView: View {
                 Image(systemName: "bubble.left")
                     .accessibilityHidden(true)
 
-                Text("Comment by \(item.by ?? "Deleted user")")
+                AuthorName(item: item, fallback: "Deleted user", isSavedComment: true)
                     .lineLimit(1)
 
                 Spacer(minLength: 8)

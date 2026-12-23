@@ -7,6 +7,7 @@ final class DiscussionCommentCell: UICollectionViewCell {
     private typealias Metrics = CommentThreadLayout
 
     private var entry: DiscussionList.Entry?
+    private var authorTask: Task<Void, Never>?
     private var openProfile: ((String) -> Void)?
     private weak var appState: AppState?
 
@@ -126,6 +127,7 @@ final class DiscussionCommentCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
 
+        authorTask?.cancel()
         entry = nil
         openProfile = nil
         text.selectedRange = NSRange(location: 0, length: 0)
@@ -153,7 +155,7 @@ final class DiscussionCommentCell: UICollectionViewCell {
         avatar.textColor = color
         avatar.backgroundColor = color.withAlphaComponent(0.13)
 
-        author.setTitle(op ? "\(name)  OP" : name, for: .normal)
+        configureAuthor(item, name: name, isOriginalPoster: op, appState: appState)
         author.isEnabled = item.by != nil
         author.accessibilityLabel = item.by == nil ? name : "View \(name)’s profile"
         timestamp.text = item.timeStringRepresentation.map { "· \($0)" }
@@ -194,6 +196,25 @@ final class DiscussionCommentCell: UICollectionViewCell {
         replies.accessibilityIdentifier = "comment.replies.\(item.id)"
 
         setNeedsLayout()
+    }
+
+    private func configureAuthor(_ item: Item, name: String, isOriginalPoster: Bool, appState: AppState) {
+        authorTask?.cancel()
+        let title = isOriginalPoster ? "\(name)  OP" : name
+        author.setAttributedTitle(nil, for: .normal)
+        author.setTitle(title, for: .normal)
+        author.accessibilityValue = nil
+
+        authorTask = Task { [weak self] in
+            guard await appState.isNewAuthor(item), !Task.isCancelled, let self else { return }
+            let highlighted = NSMutableAttributedString(string: title)
+            highlighted.addAttribute(
+                .foregroundColor, value: UIColor.newAccount,
+                range: NSRange(location: 0, length: name.utf16.count)
+            )
+            author.setAttributedTitle(highlighted, for: .normal)
+            author.accessibilityValue = "New account when posted"
+        }
     }
 
     // MARK: - Measurement and layout

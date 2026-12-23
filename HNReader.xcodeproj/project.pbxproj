@@ -84,7 +84,9 @@
 		BAA300000000000000000002 /* StorySearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA300000000000000000003 /* StorySearchView.swift */; };
 		BAA400000000000000000001 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
 		BAA400000000000000000002 /* UpvotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA400000000000000000003 /* UpvotesView.swift */; };
+		BAA600000000000000000001 /* AuthorName.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA600000000000000000003 /* AuthorName.swift */; };
 		BAA500000000000000000001 /* StoryRowContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA500000000000000000003 /* StoryRowContent.swift */; };
+		BAA600000000000000000002 /* AuthorName.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA600000000000000000003 /* AuthorName.swift */; };
 		BAA500000000000000000002 /* StoryRowContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA500000000000000000003 /* StoryRowContent.swift */; };
 		BFA100000000000000000002 /* StoryFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA100000000000000000001 /* StoryFeedView.swift */; };
 		BFA300000000000000000002 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA300000000000000000001 /* ReaderView.swift */; };
@@ -173,6 +175,7 @@
 		BAA200000000000000000003 /* HNAccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HNAccountView.swift; sourceTree = "<group>"; };
 		BAA300000000000000000003 /* StorySearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorySearchView.swift; sourceTree = "<group>"; };
 		BAA400000000000000000003 /* UpvotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpvotesView.swift; sourceTree = "<group>"; };
+		BAA600000000000000000003 /* AuthorName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthorName.swift; sourceTree = "<group>"; };
 		BAA500000000000000000003 /* StoryRowContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryRowContent.swift; sourceTree = "<group>"; };
 		BFA100000000000000000001 /* StoryFeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryFeedView.swift; sourceTree = "<group>"; };
 		BFA300000000000000000001 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
@@ -341,6 +344,7 @@
 			isa = PBXGroup;
 			children = (
 				AB7000000000000000000002 /* ClickableCursor.swift */,
+				BAA600000000000000000003 /* AuthorName.swift */,
 				BAA500000000000000000003 /* StoryRowContent.swift */,
 				E20000000000000000000001 /* StoryTitleFont.swift */,
 				AF4000000000000000000001 /* CommentTextRenderer.swift */,
@@ -657,6 +661,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BAA200000000000000000002 /* HNAccountView.swift in Sources */,
+				BAA600000000000000000002 /* AuthorName.swift in Sources */,
 				BAA500000000000000000002 /* StoryRowContent.swift in Sources */,
 				BAA400000000000000000002 /* UpvotesView.swift in Sources */,
 				BAA100000000000000000002 /* HNAuthenticationClient.swift in Sources */,
@@ -701,6 +706,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BAA200000000000000000001 /* HNAccountView.swift in Sources */,
+				BAA600000000000000000001 /* AuthorName.swift in Sources */,
 				BAA500000000000000000001 /* StoryRowContent.swift in Sources */,
 				BAA400000000000000000001 /* UpvotesView.swift in Sources */,
 				BAA100000000000000000001 /* HNAuthenticationClient.swift in Sources */,

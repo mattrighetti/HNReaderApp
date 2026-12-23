@@ -382,16 +382,12 @@ struct DiscussionCell: View {
         }
     }
 
-    private var author: String {
-        item.by ?? "Deleted user"
-    }
-
     private var comment: some View {
         VStack(alignment: .leading, spacing: CommentThreadLayout.contentSpacing) {
             // Header
             HStack(spacing: 8) {
                 let authorIdentity = CommentAuthor(
-                    author: author, isOriginalPoster: item.by != nil && item.by == storyAuthor
+                    item: item, isOriginalPoster: item.by != nil && item.by == storyAuthor
                 )
                 if let username = item.by {
                     NavigationLink {
@@ -578,10 +574,11 @@ struct DiscussionCell: View {
 }
 
 private struct CommentAuthor: View {
-    let author: String
+    let item: Item
     let isOriginalPoster: Bool
 
     private var avatar: some View {
+        let author = item.by ?? "Deleted user"
         let color = CommentThreadLayout.avatarColor(for: author)
         return Text(String(author.prefix(1)).uppercased())
             .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -599,7 +596,7 @@ private struct CommentAuthor: View {
         HStack(spacing: 8) {
             avatar
 
-            Text(author)
+            AuthorName(item: item, fallback: "Deleted user")
                 .font(.system(size: CommentThreadLayout.headerFontSize, weight: .semibold))
                 .lineLimit(1)
 

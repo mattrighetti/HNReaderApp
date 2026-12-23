@@ -4,6 +4,63 @@ import XCTest
 @testable import HNReader
 
 final class FeedLoadingTests: XCTestCase {
+    func testNewAuthorUsesAccountAgeAtPostingAndSharesCreationDate() async throws {
+        let server = FeedTestServer()
+        defer { server.close() }
+        let service = NewsService(session: server.session)
+        let created = 1_600_000_000
+        let cutoff = created + 14 * 86400
+        server.respond("/v0/user/alice/created.json", json: String(created))
+
+        let story = try decode(#"{"id":1,"type":"story","by":"alice","time":\#(created)}"#)
+        let comment = try decode(#"{"id":2,"type":"comment","by":"alice","time":\#(cutoff - 1)}"#)
+        let later = try decode(#"{"id":3,"type":"comment","by":"alice","time":\#(cutoff)}"#)
+        async let first = service.isNewAuthor(of: story)
+        async let second = service.isNewAuthor(of: comment)
+        let results = await [first, second]
+        XCTAssertEqual(results, [true, true])
+        let afterCutoff = await service.isNewAuthor(of: later)
+        XCTAssertFalse(afterCutoff)
+        XCTAssertEqual(server.totalRequests, 1)
+        XCTAssertFalse(User.isNew(created: created, at: created - 1))
+    }
+
+    func testNewAuthorSkipsMissingDataAndRecoversFromLookupFailure() async throws {
+        let server = FeedTestServer()
+        defer { server.close() }
+        let service = NewsService(session: server.session)
+        for json in [
+            #"{"id":1,"time":100}"#, #"{"id":2,"by":"alice"}"#,
+            #"{"id":3,"time":100,"by":"alice","deleted":true}"#
+        ] {
+            let result = await service.isNewAuthor(of: try decode(json))
+            XCTAssertFalse(result)
+        }
+        XCTAssertEqual(server.totalRequests, 0)
+
+        let item = try decode(#"{"id":4,"time":100,"by":"alice"}"#)
+        let path = "/v0/user/alice/created.json"
+        server.respond(path, json: "null", status: 500)
+        let failed = await service.isNewAuthor(of: item)
+        XCTAssertFalse(failed)
+        server.respond(path, json: "90")
+        let recovered = await service.isNewAuthor(of: item)
+        XCTAssertTrue(recovered)
+        XCTAssertEqual(server.count(path), 2)
+    }
+
+    func testLoadedProfileSuppliesAccountCreationDate() async throws {
+        let server = FeedTestServer()
+        defer { server.close() }
+        let service = NewsService(session: server.session)
+        server.respond("/v0/user/alice.json", json: #"{"id":"alice","created":90,"karma":1}"#)
+        _ = try await service.user(id: "alice")
+        let item = try decode(#"{"id":1,"time":100,"by":"alice"}"#)
+        let result = await service.isNewAuthor(of: item)
+        XCTAssertTrue(result)
+        XCTAssertEqual(server.totalRequests, 1)
+    }
+
     func testStorySearchMapsHitsAndPaginatesWithoutFetchingFirebaseItems() async throws {
         let server = FeedTestServer()
         defer { server.close() }

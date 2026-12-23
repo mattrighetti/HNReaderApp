@@ -26,8 +26,14 @@ final class AppState {
 
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    let isNewAuthor: @Sendable (Item) async -> Bool
+
+    init(
+        defaults: UserDefaults = .standard,
+        isNewAuthor: @escaping @Sendable (Item) async -> Bool = { await NewsService.shared.isNewAuthor(of: $0) }
+    ) {
         self.defaults = defaults
+        self.isNewAuthor = isNewAuthor
         showsStoryUsername = defaults.object(forKey: "showsStoryUsername") as? Bool ?? true
         showsStoryPoints = defaults.object(forKey: "showsStoryPoints") as? Bool ?? true
 

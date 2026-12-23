@@ -23,7 +23,7 @@ struct StoryRowContent: View {
             rank: visibleRank,
             isSelected: isSelected
         ) {
-            Text(row.item.by ?? "unknown")
+            AuthorName(item: row.item, isSelected: isSelected)
         }
     }
 }

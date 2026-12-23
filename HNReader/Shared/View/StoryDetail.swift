@@ -365,14 +365,14 @@ private struct StoryHeader: View {
                     NavigationLink {
                         UserDetailView(username: author)
                     } label: {
-                        Text(author)
+                        AuthorName(item: item)
                     }
                     .clickableCursor()
                 #else
                     Button {
                         showProfile(author)
                     } label: {
-                        Text(author)
+                        AuthorName(item: item)
                     }
                 #endif
             }
