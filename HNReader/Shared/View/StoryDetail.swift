@@ -1,6 +1,15 @@
 import SwiftUI
 
 #if DEBUG
+    #if os(iOS)
+        #Preview("Loading discussion") {
+            NavigationStack {
+                StoryDetail(item: PreviewData.stories[0], loadsAutomatically: false, isLoading: true)
+            }
+            .environment(PreviewData.appState())
+        }
+    #endif
+
     #Preview("Discussion") {
         if let item = PreviewData.stories.first {
             NavigationStack {
@@ -31,6 +40,7 @@ struct StoryDetail: View {
     @Environment(AppState.self) private var appState
 
     #if os(iOS)
+        @State private var incomingComments: [Item?] = []
         @State private var profile: String?
         @State private var imageExport: CommentImageSnapshot?
     #else
@@ -124,10 +134,13 @@ struct StoryDetail: View {
                 .clickableCursor()
             }
 
-            if isLoading {
-                ProgressView("Loading conversation…")
-                    .frame(maxWidth: .infinity)
-            } else if canLoadMoreComments {
+            #if os(macOS)
+                if isLoading {
+                    ProgressView("Loading conversation…")
+                        .frame(maxWidth: .infinity)
+                }
+            #endif
+            if canLoadMoreComments {
                 Button("Load More Comments") {
                     loadRequest += 1
                 }
@@ -168,16 +181,39 @@ struct StoryDetail: View {
             }
     }
 
+    #if os(iOS)
+        private var discussionRows: [DiscussionRow?] {
+            var rows: [DiscussionRow?] = threads.visibleRows(comments, previewThreads: previewThreads)
+            if isLoading && incomingComments.isEmpty {
+                // Saved stories can lack child IDs until the metadata request returns.
+                let remaining = (item.kids?.count ?? item.descendants ?? 3) - loadedCount
+                let count = min(NewsService.commentPageSize, max(1, remaining))
+                return rows + Array(repeating: nil, count: count)
+            }
+            // A comment may already have expanded replies while another slot is pending.
+            for comment in incomingComments {
+                if let comment {
+                    rows += threads.visibleRows([comment])
+                } else if isLoading {
+                    rows.append(nil)
+                }
+            }
+            return rows
+        }
+    #endif
+
     @ViewBuilder
     private var discussion: some View {
         #if os(iOS)
-            let rows = threads.visibleRows(comments, previewThreads: previewThreads)
+            let rows = discussionRows
             let savedIDs = Set(appState.savedItems.map(\.id))
 
             // Read each row's observable state here so SwiftUI sends UIKit a
             // fresh snapshot when the user expands, collapses or saves a comment.
             DiscussionList(
-                rows: rows.map { DiscussionList.Entry($0, saved: savedIDs.contains($0.item.id)) },
+                rows: rows.map { row in
+                    row.map { DiscussionList.Entry($0, saved: savedIDs.contains($0.item.id)) }
+                },
                 threads: threads,
                 story: item,
                 appState: appState,
@@ -188,9 +224,9 @@ struct StoryDetail: View {
             )
             .navigationDestination(item: $profile) { UserDetailView(username: $0) }
             .sheet(item: $imageExport) { CommentImageExportView(snapshot: $0) }
-            .task(id: loadsAutomatically ? [] : rows.map(\.id)) {
+            .task(id: loadsAutomatically ? [] : rows.compactMap { $0?.id }) {
                 // Preview and test fixtures bypass the normal page preparation.
-                if !loadsAutomatically { await threads.prepare(rows.map(\.item)) }
+                if !loadsAutomatically { await threads.prepare(rows.compactMap { $0?.item }) }
             }
         #else
             ScrollViewReader { proxy in
@@ -281,19 +317,37 @@ struct StoryDetail: View {
             if activeRequest == request { isLoading = false }
         }
 
+        #if os(iOS)
+            incomingComments = []
+            let onComment: NewsService.CommentProgress = { @MainActor index, comment, count in
+                await threads.prepare([comment])
+                guard activeRequest == request, loadRequest == attempt, !Task.isCancelled else { return }
+                if incomingComments.isEmpty { incomingComments = Array(repeating: nil, count: count) }
+                incomingComments[index] = comment
+            }
+        #else
+            let onComment: NewsService.CommentProgress? = nil
+        #endif
+
         do {
             let result = try await service.discussionPage(
                 item: item,
                 offset: loadedCount,
-                fetchMetadata: !hasLoadedMetadata
+                fetchMetadata: !hasLoadedMetadata,
+                onComment: onComment
             )
-            await threads.prepare(result.page.comments)
+            #if os(macOS)
+                await threads.prepare(result.page.comments)
+            #endif
 
             guard activeRequest == request, loadRequest == attempt, !Task.isCancelled else {
                 return
             }
 
             item = result.item
+            #if os(iOS)
+                incomingComments = []
+            #endif
             comments += result.page.comments
             loadedCount = result.page.nextOffset
             hasLoadedMetadata = true

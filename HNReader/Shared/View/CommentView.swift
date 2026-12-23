@@ -141,6 +141,7 @@ final class CommentRowState {
     private var activeRequest: UUID?
 
     var isLoading: Bool { activeRequest != nil }
+    var showsReplyPlaceholder: Bool { isLoading || (nextOffset == 0 && errorMessage == nil) }
 
     private(set) var attributedText = NSAttributedString(string: "")
     @ObservationIgnored private var renderedHTML: String?
@@ -531,12 +532,17 @@ struct DiscussionCell: View {
 
     @ViewBuilder
     private var footer: some View {
-        if state.isLoading || (state.nextOffset == 0 && state.errorMessage == nil) {
-            ProgressView("Loading replies…")
-                .font(.system(size: CommentThreadLayout.metadataFontSize))
-                .controlSize(.small)
-                .padding(.leading, CommentThreadLayout.bodyIndent)
-                .padding(.vertical, 12)
+        if state.showsReplyPlaceholder {
+            #if os(iOS)
+                CommentPlaceholder(index: 1, label: "Loading replies")
+                    .padding(.leading, CommentThreadLayout.childIndent)
+            #else
+                ProgressView("Loading replies…")
+                    .font(.system(size: CommentThreadLayout.metadataFontSize))
+                    .controlSize(.small)
+                    .padding(.leading, CommentThreadLayout.bodyIndent)
+                    .padding(.vertical, 12)
+            #endif
         } else if let error = state.errorMessage {
             VStack(alignment: .leading, spacing: 6) {
                 Text(error)

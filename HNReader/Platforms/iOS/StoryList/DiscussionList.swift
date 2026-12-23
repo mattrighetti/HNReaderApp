@@ -15,6 +15,7 @@ struct DiscussionList: UIViewControllerRepresentable {
         let textExpanded: Bool
 
         let replyCount: Int
+        let loadingReplies: Bool
         let text: NSAttributedString
         let error: String?
 
@@ -28,6 +29,7 @@ struct DiscussionList: UIViewControllerRepresentable {
             textExpanded = row.state.textExpanded
 
             replyCount = row.replyCount
+            loadingReplies = row.isFooter && row.state.showsReplyPlaceholder
             text = row.state.attributedText
             error = row.state.errorMessage
         }
@@ -40,6 +42,7 @@ struct DiscussionList: UIViewControllerRepresentable {
                 && expanded == other.expanded
                 && textExpanded == other.textExpanded
                 && replyCount == other.replyCount
+                && loadingReplies == other.loadingReplies
                 && text === other.text
                 && row.lines == other.row.lines
                 && row.replyingTo == other.row.replyingTo
@@ -47,7 +50,8 @@ struct DiscussionList: UIViewControllerRepresentable {
         }
     }
 
-    let rows: [Entry]
+    // A nil entry reserves the position of a comment still being prepared.
+    let rows: [Entry?]
     let threads: CommentThreadStore
     let story: Item
     let appState: AppState
@@ -75,6 +79,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     private enum ID: Hashable {
         case header
         case row(DiscussionRow.ID)
+        case placeholder(Int)
         case footer
     }
 
@@ -95,7 +100,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
         collection.register(DiscussionCommentCell.self, forCellWithReuseIdentifier: "comment")
 
-        for kind in ["header", "footer", "more"] {
+        for kind in ["header", "footer", "more", "placeholder"] {
             collection.register(UICollectionViewCell.self, forCellWithReuseIdentifier: kind)
         }
 
@@ -110,6 +115,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
     private var list: DiscussionList?
     private var entries: [DiscussionRow.ID: DiscussionList.Entry] = [:]
+    private var revealing: Set<DiscussionRow.ID> = []
 
     // Expanding a thread shifts index paths. Cache by stable ID and clear
     // measurements whenever the available width or text size changes.
@@ -171,6 +177,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         loadViewIfNeeded()
 
         let previous = entries
+        let replacingPlaceholders = list?.rows.contains { $0 == nil || $0?.loadingReplies == true } == true
         let changedStory = list?.story != next.story
         list = next
 
@@ -190,19 +197,28 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
         // The snapshot sets the order. The cell provider reads the latest
         // entry for each ID, including rows whose position stayed the same.
-        entries = Dictionary(uniqueKeysWithValues: next.rows.map { ($0.row.id, $0) })
+        let ready = next.rows.compactMap { $0 }
+        entries = Dictionary(uniqueKeysWithValues: ready.map { ($0.row.id, $0) })
 
         var snapshot = NSDiffableDataSourceSnapshot<Int, ID>()
         snapshot.appendSections([0])
-        snapshot.appendItems([.header] + next.rows.map { .row($0.row.id) } + [.footer])
+        snapshot.appendItems([.header])
+        snapshot.appendItems(next.rows.enumerated().map { index, entry in
+            entry.map { .row($0.row.id) } ?? .placeholder(index)
+        })
+        snapshot.appendItems([.footer])
 
         // UIKit handles insertions and removals. Existing IDs need an explicit
         // update when their content changes, for example after "Read more".
         var changed: [ID] = []
+        revealing.removeAll()
 
-        for entry in next.rows {
+        for entry in ready {
             let id = entry.row.id
-            guard let old = previous[id] else { continue }
+            guard let old = previous[id] else {
+                if replacingPlaceholders && !entry.row.isFooter { revealing.insert(id) }
+                continue
+            }
 
             if changedStory || !entry.matches(old) {
                 heights[id] = nil
@@ -242,6 +258,16 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
             host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             cell.contentView.addSubview(host.view)
 
+            return cell
+
+        case .placeholder(let index):
+            let cell = collection.dequeueReusableCell(withReuseIdentifier: "placeholder", for: path)
+            let first = index == list.rows.firstIndex(where: { $0 == nil })
+            cell.accessibilityIdentifier = "commentPlaceholder.\(index)"
+            cell.contentConfiguration = UIHostingConfiguration {
+                CommentPlaceholder(index: index, label: first ? "Loading comments" : nil)
+            }
+            .margins(.all, 0)
             return cell
 
         case .row(let key):
@@ -284,6 +310,15 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     }
 
     func collectionView(
+        _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        if case .row(let id) = source.itemIdentifier(for: indexPath), revealing.remove(id) != nil {
+            cell.contentView.revealFromPlaceholder()
+        }
+    }
+
+    func collectionView(
         _ collectionView: UICollectionView,
         layout collectionViewLayout: UICollectionViewLayout,
         sizeForItemAt indexPath: IndexPath
@@ -302,6 +337,9 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         case .header, .footer:
             let host = id == .header ? header : footer
             height = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+
+        case .placeholder(let index):
+            height = CommentPlaceholder.height(at: index)
 
         case .row(let key):
             if let cached = heights[key] {

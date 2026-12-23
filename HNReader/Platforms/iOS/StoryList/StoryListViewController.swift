@@ -252,13 +252,9 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         _: UITableView, willDisplay cell: UITableViewCell, forRowAt _: IndexPath
     ) {
         if let list, let id = (cell as? ListCell)?.itemID, let row = rowsByID[id],
-            list.reservedRanks.contains(row.rank), !UIAccessibility.isReduceMotionEnabled
+            list.reservedRanks.contains(row.rank)
         {
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = 0.3
-            fade.toValue = 1
-            fade.duration = 0.18
-            cell.contentView.layer.add(fade, forKey: "storyReveal")
+            cell.contentView.revealFromPlaceholder()
         }
         schedulePaginationCheck()
     }
