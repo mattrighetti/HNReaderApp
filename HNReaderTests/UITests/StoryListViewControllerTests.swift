@@ -16,6 +16,34 @@ final class StoryListViewControllerTests: XCTestCase {
         return window
     }
 
+    func testCommentCellOnlyHighlightsNewUsernameAndResetsOnReconfiguration() async throws {
+        let rows = CommentThreadStore().visibleRows(PreviewData.rootComments)
+        let cell = DiscussionCommentCell(frame: CGRect(x: 0, y: 0, width: 390, height: 140))
+        let appState = PreviewData.appState()
+        func configure(_ row: DiscussionRow) {
+            cell.configure(
+                DiscussionList.Entry(row, saved: false), storyAuthor: "alex",
+                appState: appState, showProfile: { _ in })
+        }
+
+        configure(try XCTUnwrap(rows.first { $0.item.by == "alex" }))
+        let author = try XCTUnwrap(cell.contentView.subviews.compactMap { $0 as? UIButton }
+            .first { $0.accessibilityLabel == "View alex’s profile" })
+        let highlighted = expectation(for: NSPredicate { _, _ in
+            author.accessibilityValue == "New account when posted"
+        }, evaluatedWith: author)
+        await fulfillment(of: [highlighted], timeout: 2)
+        let title = try XCTUnwrap(author.attributedTitle(for: .normal))
+        XCTAssertEqual(title.string, "alex  OP")
+        XCTAssertEqual(title.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, .newAccount)
+        XCTAssertNil(title.attribute(.foregroundColor, at: 6, effectiveRange: nil))
+
+        configure(try XCTUnwrap(rows.first { $0.item.by == "taylor" }))
+        XCTAssertEqual(author.title(for: .normal), "taylor")
+        XCTAssertNil(author.attributedTitle(for: .normal))
+        XCTAssertNil(author.accessibilityValue)
+    }
+
     func testReusedCommentCellConnectsRepliesBeyondIndentLimit() throws {
         let limit = CommentThreadLayout.maximumIndentDepth
         let items = try (0...(limit + 3)).map { depth -> Item in

@@ -5,6 +5,7 @@ struct NewsService: Sendable {
 
     private let session: URLSession
     private let cache: ItemCache
+    private let creationDates = AccountCreationDates()
 
     init(
         session: URLSession = .shared,
@@ -65,8 +66,22 @@ struct NewsService: Sendable {
             forceRefresh: forceRefresh
         )
 
+        if let user { await creationDates.store(user.created, for: user.id) }
         try Task.checkCancellation()
         return user
+    }
+
+    /// Judge account age when the author posted, including in archived threads.
+    func isNewAuthor(of item: Item) async -> Bool {
+        guard let name = item.by, !name.isEmpty, let time = item.time, time > 0,
+            item.deleted != true, item.dead != true, !Task.isCancelled
+        else { return false }
+
+        let created = await creationDates.date(for: name) {
+            try? await fetch(url: HackerNews.API.User.created(name).urlString)
+        }
+        guard let created else { return false }
+        return User.isNew(created: created, at: time)
     }
 
     func cachedItem(id: Int) -> Item? {
@@ -138,5 +153,38 @@ struct NewsService: Sendable {
 
             return received.keys.sorted().compactMap { received[$0] }
         }
+    }
+}
+
+/// Creation dates are immutable. Share pending lookups across rows and keep
+/// only the timestamp, since full user profiles can include thousands of IDs.
+private actor AccountCreationDates {
+    private let dates = NSCache<NSString, NSNumber>()
+    private var pending: [String: Task<Int?, Never>] = [:]
+
+    init() {
+        dates.countLimit = 2000
+    }
+
+    func store(_ created: Int, for name: String) {
+        guard created > 0 else { return }
+        dates.setObject(NSNumber(value: created), forKey: name as NSString)
+    }
+
+    func date(for name: String, load: @escaping @Sendable () async -> Int?) async -> Int? {
+        // Give fast-scrolling rows a chance to disappear before starting a request.
+        if dates.object(forKey: name as NSString) == nil, pending[name] == nil {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return nil }
+        }
+        if let cached = dates.object(forKey: name as NSString) { return cached.intValue }
+        if let request = pending[name] { return await request.value }
+
+        let request = Task(priority: .utility, operation: load)
+        pending[name] = request
+        let created = await request.value
+        pending[name] = nil
+        if let created { store(created, for: name) }
+        return created
     }
 }

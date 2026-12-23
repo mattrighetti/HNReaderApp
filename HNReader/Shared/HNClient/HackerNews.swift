@@ -37,11 +37,14 @@ struct HackerNews {
         /// HackerNews User REST API methods
         enum User {
             case id(String)
+            case created(String)
             
             public var urlString: String {
                 switch self {
                 case .id(let userId):
                     return "\(HackerNews.endpoint)/user/\(userId).json"
+                case .created(let userId):
+                    return "\(HackerNews.endpoint)/user/\(userId)/created.json"
                 }
             }
         }

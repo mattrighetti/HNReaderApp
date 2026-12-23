@@ -170,11 +170,14 @@ struct UserDetailView: View {
     }
 
     private func profileHeader(_ user: User) -> some View {
-        VStack(spacing: 12) {
+        let isNew = User.isNew(created: user.created, at: Int(Date().timeIntervalSince1970))
+        return VStack(spacing: 12) {
             UserAvatar(username: user.id, size: 52, isProminent: true)
 
             VStack(spacing: 4) {
                 Text(user.id)
+                    .foregroundStyle(isNew ? Color.newAccount : Color.primary)
+                    .accessibilityValue(isNew ? "New account" : "")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .textSelection(.enabled)
 

@@ -63,7 +63,7 @@ struct StoryRowView: View {
                     .font(.system(size: commentIconSize, weight: .medium))
                     .foregroundStyle(commentIconColor)
                     .accessibilityHidden(true)
-                Text("Comment by \(item.by ?? "Deleted user")")
+                AuthorName(item: item, fallback: "Deleted user", isSelected: isSelected, isSavedComment: true)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: 0)

@@ -13,4 +13,9 @@ public struct User: Decodable, Sendable {
     public let karma: Int
     public let about: String?
     public let submitted: [Int]?
+
+    static func isNew(created: Int, at time: Int) -> Bool {
+        guard created > 0, time >= created else { return false }
+        return time - created < 14 * 24 * 60 * 60
+    }
 }
