@@ -8,6 +8,10 @@ struct StoryRowView: View {
 
     private var item: Item { row.item }
 
+    private var leadingInset: CGFloat {
+        configuration == .saved && horizontalSizeClass == .regular ? 20 : 8
+    }
+
     var body: some View {
         Group {
             if item.type == .comment {
@@ -44,7 +48,7 @@ struct StoryRowView: View {
             }
         }
         .contextMenu { StoryRowMenu(item: item) }
-        .padding(.leading, 8)
+        .padding(.leading, leadingInset)
         .padding(.trailing, 24)
         .padding(.vertical, horizontalSizeClass == .regular ? 12 : (item.type == .comment ? 8 : 10))
     }
