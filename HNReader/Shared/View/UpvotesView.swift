@@ -100,8 +100,9 @@ struct UpvotesView: View {
         private var storyPagination: StoryList.Pagination? {
             guard selectedContent.nextPage != nil else { return nil }
             return .init(
-                trigger: .manual, isLoading: isLoading,
-                errorMessage: selectedContent.errorMessage,
+                trigger: .manual,
+                phase: selectedContent.errorMessage.map(StoryList.Pagination.Phase.failed)
+                    ?? (isLoading ? .loading : .idle),
                 loadMore: { startLoad() }
             )
         }
