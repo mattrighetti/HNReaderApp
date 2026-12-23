@@ -13,11 +13,14 @@ struct StoryRowContent: View {
     var isSelected = false
     var isCompact = false
 
+    private var headingStyle: StoryHeadingStyle { isCompact ? .compact : .row }
+    private var visibleRank: Int? { configuration.showsRank ? row.rank : nil }
+
     var body: some View {
         StoryHeading(
             item: row.item,
-            style: isCompact ? .compact : .row,
-            rank: configuration.showsRank ? row.rank : nil,
+            style: headingStyle,
+            rank: visibleRank,
             isSelected: isSelected
         ) {
             Text(row.item.by ?? "unknown")
@@ -25,13 +28,21 @@ struct StoryRowContent: View {
     }
 }
 
-struct StoryHeading<Submitter: View>: View {
-    enum Style {
-        case compact, row, detail
-    }
+enum StoryHeadingStyle {
+    case compact, row, detail
 
+    var spacing: CGFloat {
+        switch self {
+        case .compact: 4
+        case .row: 5
+        case .detail: 10
+        }
+    }
+}
+
+struct StoryHeading<Submitter: View>: View {
     let item: Item
-    let style: Style
+    let style: StoryHeadingStyle
     var rank: Int?
     var isSelected = false
     @ViewBuilder var submitter: () -> Submitter
@@ -43,16 +54,31 @@ struct StoryHeading<Submitter: View>: View {
     @ScaledMetric(relativeTo: .caption2) private var sourceSize: CGFloat = 12
     @ScaledMetric(relativeTo: .caption) private var metadataSize: CGFloat = 13
 
-    private var spacing: CGFloat {
+    // Compact rows use fixed sizes. Other headings follow Dynamic Type.
+    private var titleFont: Font {
         switch style {
-        case .compact: 4
-        case .row: 5
-        case .detail: 10
+        case .compact: .storyTitle(size: 15)
+        case .row: .storyTitle(size: titleSize)
+        case .detail: .storyTitle(size: detailTitleSize)
         }
     }
 
-    private var orange: Color {
-        Color(hue: 0.06, saturation: 0.88, brightness: colorScheme == .dark ? 1 : 0.73)
+    private var sourceFont: Font {
+        .storyMetadata(size: style == .compact ? 11 : sourceSize)
+    }
+
+    private var metadataFont: Font {
+        .storyMetadata(size: style == .compact ? 12 : metadataSize)
+    }
+
+    private var sourceColor: Color {
+        if isSelected { return .white }
+        return Color(hue: 0.06, saturation: 0.88, brightness: colorScheme == .dark ? 1 : 0.73)
+    }
+
+    // The detail toolbar already shows the saved state.
+    private var showsBookmark: Bool {
+        style != .detail && appState.isSaved(item)
     }
 
     private var titleColor: Color {
@@ -73,69 +99,74 @@ struct StoryHeading<Submitter: View>: View {
                     .frame(minWidth: metadataSize * 1.25, alignment: .trailing)
             }
 
-            VStack(alignment: .leading, spacing: spacing) {
+            VStack(alignment: .leading, spacing: style.spacing) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(item.urlHost ?? "news.ycombinator.com")
-                        .foregroundStyle(isSelected ? .white : orange)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if style != .detail && appState.isSaved(item) {
+                    if showsBookmark {
                         Image(systemName: "bookmark.fill")
-                            .foregroundStyle(isSelected ? .white : orange)
                             .accessibilityLabel("Saved")
                     }
                 }
+                .foregroundStyle(sourceColor)
 
-                let title = Text(item.title ?? "Untitled story")
-                if style == .detail {
-                    title
-                        .font(.storyTitle(size: detailTitleSize))
-                        .textSelection(.enabled)
-                } else {
-                    title
-                        .font(.storyTitle(size: style == .compact ? 15 : titleSize))
-                        .foregroundStyle(titleColor)
-                        .lineSpacing(1)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                title
 
                 metadata
-                    .font(.storyMetadata(size: style == .compact ? 12 : metadataSize))
+                    .font(metadataFont)
                     .foregroundStyle(secondaryColor)
             }
         }
-        .font(.storyMetadata(size: style == .compact ? 11 : sourceSize))
+        .font(sourceFont)
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        let text = Text(item.title ?? "Untitled story").font(titleFont)
+        if style == .detail {
+            text.textSelection(.enabled)
+        } else {
+            text
+                .foregroundStyle(titleColor)
+                .lineSpacing(1)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var metadata: some View {
-        let showsUsername = appState.showsStoryUsername
-        let time = item.timeStringRepresentation
-        let hasByline = showsUsername || time != nil
-
-        let byline = HStack(spacing: 5) {
-            if showsUsername {
-                submitter().truncationMode(.middle)
-            }
-            if let time {
-                if showsUsername { Text("·") }
-                Text(time).fixedSize()
-            }
-        }
-
-        return ViewThatFits(in: .horizontal) {
+        // Keep counts first and wrap the whole byline when space is tight.
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: 14) {
                 counts
-                if hasByline { byline }
+                byline
             }
             VStack(alignment: .leading, spacing: 4) {
                 counts
-                if hasByline { byline }
+                byline
             }
         }
         .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var byline: some View {
+        let showsUsername = appState.showsStoryUsername
+        let time = item.timeStringRepresentation
+        if showsUsername || time != nil {
+            HStack(spacing: 5) {
+                if showsUsername {
+                    submitter().truncationMode(.middle)
+                }
+                if let time {
+                    if showsUsername { Text("·") }
+                    Text(time).fixedSize()
+                }
+            }
+        }
     }
 
     private var counts: some View {
@@ -187,15 +218,19 @@ struct StoryRowMenu: View {
         return saved ? "Remove from Saved" : "Save for Later"
     }
 
+    private var articleDestination: URL? {
+        guard item.type != .comment else { return nil }
+        return item.articleURL ?? item.discussionURL
+    }
+
     var body: some View {
-        let articleURL = item.type == .comment ? nil : item.articleURL
         Button(saveTitle, systemImage: "bookmark") {
             appState.toggleSaved(item)
         }
-        if item.type != .comment {
-            Link("Open Article", destination: articleURL ?? item.discussionURL)
+        if let articleDestination {
+            Link("Open Article", destination: articleDestination)
         }
         Link("Open Discussion", destination: item.discussionURL)
-        ShareLink(item: articleURL ?? item.discussionURL)
+        ShareLink(item: articleDestination ?? item.discussionURL)
     }
 }

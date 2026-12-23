@@ -119,16 +119,28 @@ struct StoryFeedView: View {
         }
     }
 
+    private var rowConfiguration: StoryRowConfiguration { isSaved ? .saved : .standard }
+
+    // Keep the text column readable on wider displays.
+    private var listMaxWidth: CGFloat {
+        horizontalSizeClass == .regular ? 900 : .infinity
+    }
+
+    private var refreshAction: (() -> Void)? {
+        guard loadsAutomatically, !isSaved else { return nil }
+        return { startRefresh() }
+    }
+
     private var storyList: some View {
         StoryList(
             rows: visibleRows,
-            rowConfiguration: isSaved ? .saved : .standard,
+            rowConfiguration: rowConfiguration,
             status: listStatus,
             pagination: pagination,
-            onRefresh: loadsAutomatically && !isSaved ? { startRefresh() } : nil,
+            onRefresh: refreshAction,
             onSelect: selectItem
         )
-        .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
+        .frame(maxWidth: listMaxWidth)
         .frame(maxWidth: .infinity)
         .background(Color(.systemBackground).ignoresSafeArea())
     }

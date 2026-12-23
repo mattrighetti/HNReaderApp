@@ -27,6 +27,20 @@ struct StoryList: View {
     let refresh: () async -> Void
     let loadMore: () async -> Void
 
+    private var rowConfiguration: StoryRowConfiguration { isSaved ? .saved : .standard }
+    private var showsInitialProgress: Bool { rows.isEmpty && isLoading }
+    private var showsEmptyState: Bool { rows.isEmpty && errorMessage == nil && !isLoading }
+
+    private var unreadHelp: LocalizedStringKey {
+        isSaved ? "Show only saved items you haven’t read" : "Show only stories you haven’t read"
+    }
+
+    private var emptyStateIcon: String { isSaved ? "bookmark" : "newspaper" }
+
+    private var loadMoreTitle: LocalizedStringKey {
+        paginationError == nil ? "Load more stories" : "Retry loading stories"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if let errorMessage {
@@ -48,13 +62,13 @@ struct StoryList: View {
                 .padding()
             }
 
-            if isLoading && rows.isEmpty {
+            if showsInitialProgress {
                 Spacer()
 
                 ProgressView("Gathering stories…")
 
                 Spacer()
-            } else if rows.isEmpty && errorMessage == nil {
+            } else if showsEmptyState {
                 emptyState
 
                 if canLoadMore {
@@ -65,7 +79,7 @@ struct StoryList: View {
                     ForEach(rows) { row in
                         StoryRowView(
                             row: row,
-                            configuration: isSaved ? .saved : .standard,
+                            configuration: rowConfiguration,
                             isSelected: selectedID == row.id,
                             isCompact: true
                         )
@@ -95,10 +109,7 @@ struct StoryList: View {
             }
             .clickableCursor()
             .toggleStyle(.button)
-            .help(
-                isSaved
-                    ? "Show only saved items you haven’t read"
-                    : "Show only stories you haven’t read")
+            .help(unreadHelp)
 
             if !isSaved {
                 Button {
@@ -117,7 +128,7 @@ struct StoryList: View {
 
     private var emptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: isSaved ? "bookmark" : "newspaper")
+            Image(systemName: emptyStateIcon)
                 .font(.system(size: 28, weight: .regular))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
@@ -178,7 +189,7 @@ struct StoryList: View {
                 ProgressView("Loading next 30 stories…")
                     .controlSize(.small)
             } else {
-                Button(paginationError == nil ? "Load more stories" : "Retry loading stories") {
+                Button(loadMoreTitle) {
                     Task {
                         await loadMore()
                     }
