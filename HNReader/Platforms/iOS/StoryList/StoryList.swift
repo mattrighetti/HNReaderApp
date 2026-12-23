@@ -25,6 +25,7 @@ struct StoryList: UIViewControllerRepresentable {
     let rows: [StoryRow]
     var rowConfiguration = StoryRowConfiguration.standard
     var status: Status?
+    var loadingPageSize = 0
     var pagination: Pagination?
     var onRefresh: (() -> Void)?
     let onSelect: (Item) -> Void
@@ -32,8 +33,17 @@ struct StoryList: UIViewControllerRepresentable {
     // Keep cached stories visible on refresh failure. An empty filtered page can
     // still advance through its pagination row without showing an empty state.
     var statusRow: Status? {
+        if status == .loading { return nil }
         if case .failed = status { return status }
         return rows.isEmpty && pagination == nil ? status : nil
+    }
+
+    /// Before the first response, reserve a page. Refreshing existing rows
+    /// doesn't need placeholders, even if the cached page is short.
+    var reservedRanks: Int {
+        guard status == .loading, pagination == nil else { return 0 }
+        if loadingPageSize > 0 { return loadingPageSize }
+        return rows.isEmpty ? FeedRepository.pageSize : 0
     }
 
     func makeUIViewController(context: Context) -> StoryListViewController {
@@ -70,3 +80,13 @@ struct StoryListDestination: View {
         .toolbar(.visible, for: .navigationBar)
     }
 }
+
+#if DEBUG
+    #Preview("Stories arriving out of order") {
+        StoryList(
+            rows: [PreviewData.rows[1]], status: .loading,
+            loadingPageSize: FeedRepository.pageSize, onSelect: { _ in }
+        )
+        .environment(PreviewData.appState())
+    }
+#endif

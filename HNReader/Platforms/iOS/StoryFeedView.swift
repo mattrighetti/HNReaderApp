@@ -12,6 +12,8 @@ struct StoryFeedView: View {
     private let previewThreads: [Int: [Item]]?
 
     @State private var feed: FeedPage
+    // Ranks are reserved while an uncached first page arrives out of order.
+    @State private var incomingRows: [StoryRow?] = []
     @State private var isLoading = false
     @State private var isLoadingMore = false
     @State private var errorMessage: String?
@@ -42,12 +44,18 @@ struct StoryFeedView: View {
         self.previewComments = previewComments
         self.previewThreads = previewThreads
         _feed = State(initialValue: .preview(initialRows))
+        _isLoading = State(initialValue: loadsAutomatically && initialSelection.category != nil && initialRows.isEmpty)
         _selectedItem = State(initialValue: initialSelectedItem)
         self.repository = repository
     }
 
     private var visibleRows: [StoryRow] {
-        let rows = isSaved ? StoryRow.ranked(appState.savedItems) : feed.rows
+        let rows: [StoryRow]
+        if isSaved {
+            rows = StoryRow.ranked(appState.savedItems)
+        } else {
+            rows = incomingRows.isEmpty ? feed.rows : incomingRows.compactMap { $0 }
+        }
         guard unreadOnly else { return rows }
         let readIDs = appState.readIDs
         return rows.filter { !readIDs.contains($0.id) || $0.id == selectedItem?.id }
@@ -136,6 +144,7 @@ struct StoryFeedView: View {
             rows: visibleRows,
             rowConfiguration: rowConfiguration,
             status: listStatus,
+            loadingPageSize: incomingRows.count,
             pagination: pagination,
             onRefresh: refreshAction,
             onSelect: selectItem
@@ -266,6 +275,7 @@ struct StoryFeedView: View {
         let request = revision
 
         isLoading = true
+        incomingRows = []
         isLoadingMore = false
         errorMessage = nil
         paginationError = nil
@@ -280,10 +290,17 @@ struct StoryFeedView: View {
         }
 
         do {
-            let result = try await repository.feed(category, forceRefresh: forceRefresh)
+            let result = try await repository.feed(category, forceRefresh: forceRefresh) { @MainActor row, count in
+                guard revision == request, selection.category == category, !Task.isCancelled else { return }
+                if incomingRows.isEmpty {
+                    incomingRows = Array(repeating: nil, count: count)
+                }
+                incomingRows[row.rank - 1] = row
+            }
             guard revision == request, selection.category == category, !Task.isCancelled else {
                 return
             }
+            incomingRows = []
             feed = result
         } catch {
             guard revision == request, !Task.isCancelled else { return }
