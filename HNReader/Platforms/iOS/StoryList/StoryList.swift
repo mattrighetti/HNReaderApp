@@ -38,12 +38,21 @@ struct StoryList: UIViewControllerRepresentable {
         return rows.isEmpty && pagination == nil ? status : nil
     }
 
-    /// Before the first response, reserve a page. Refreshing existing rows
-    /// doesn't need placeholders, even if the cached page is short.
-    var reservedRanks: Int {
-        guard status == .loading, pagination == nil else { return 0 }
-        if loadingPageSize > 0 { return loadingPageSize }
-        return rows.isEmpty ? FeedRepository.pageSize : 0
+    var reservedRanks: Range<Int> {
+        if let page = pagination, page.isLoading, page.errorMessage == nil {
+            // Feed offsets include filtered and deleted stories, so counting
+            // visible rows would give the next page the wrong starting rank.
+            if loadingPageSize > 0, case let .automatic(_, offset, _) = page.trigger {
+                let start = offset + 1
+                return start..<(start + loadingPageSize)
+            }
+            // Search and upvotes receive a whole page at once.
+            let start = (rows.last?.rank ?? 0) + 1
+            return start..<(start + 3)
+        }
+        guard status == .loading, pagination == nil else { return 0..<0 }
+        let count = loadingPageSize > 0 ? loadingPageSize : (rows.isEmpty ? FeedRepository.pageSize : 0)
+        return 1..<(1 + count)
     }
 
     func makeUIViewController(context: Context) -> StoryListViewController {

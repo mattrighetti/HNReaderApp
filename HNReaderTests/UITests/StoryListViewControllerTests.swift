@@ -335,8 +335,13 @@ final class StoryListViewControllerTests: XCTestCase {
         await fulfillment(of: [request], timeout: 3)
         XCTAssertNil(table.indexPathsForVisibleRows?.first { $0.row == 30 })
 
+        let anchor = IndexPath(row: 24, section: 0)
+        let screenY = table.rectForRow(at: anchor).minY - table.contentOffset.y
+        list.loadingPageSize = FeedRepository.pageSize
         list.pagination?.isLoading = true
         controller.update(list, appState: state)
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.rectForRow(at: anchor).minY - table.contentOffset.y, screenY, accuracy: 1)
         list.pagination?.isLoading = false
         controller.update(list, appState: state)
         await Task.yield()
@@ -504,6 +509,46 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(table.cellForRow(at: first)?.accessibilityIdentifier, "story.\(rows[0].id)")
         update(StoryList(rows: rows) { _ in })
         XCTAssertEqual(table.numberOfRows(inSection: 0), rows.count)
+    }
+
+    func testPaginationKeepsFilteredRowsAndFillsOnlyTheNextRanks() throws {
+        let controller = StoryListViewController()
+        let window = try show(controller)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(storyTable(in: controller.view))
+        let state = PreviewData.appState()
+        let previous = StoryRow(rank: 25, item: PreviewData.stories[0])
+        let arriving = StoryRow(rank: 32, item: PreviewData.stories[1])
+        var selected: Item?
+        var page = StoryList.Pagination(
+            trigger: .automatic(revision: UUID(), position: 30, prefetchDistance: 6),
+            isLoading: true, loadMore: { XCTFail("Page already in flight") })
+        func update(_ rows: [StoryRow]) {
+            let list = StoryList(rows: rows, loadingPageSize: 2, pagination: page) { selected = $0 }
+            controller.update(list, appState: state)
+            controller.view.layoutIfNeeded()
+            table.layoutIfNeeded()
+        }
+        let first = IndexPath(row: 0, section: 0)
+        let pending = IndexPath(row: 1, section: 0)
+        let ready = IndexPath(row: 2, section: 0)
+        update([previous])
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 4)
+        XCTAssertEqual(table.cellForRow(at: pending)?.accessibilityIdentifier, "storyPlaceholder.31")
+        XCTAssertEqual(table.cellForRow(at: ready)?.accessibilityIdentifier, "storyPlaceholder.32")
+        update([previous, arriving])
+        XCTAssertEqual(table.cellForRow(at: first)?.accessibilityIdentifier, "story.\(previous.id)")
+        XCTAssertEqual(table.cellForRow(at: ready)?.accessibilityIdentifier, "story.\(arriving.id)")
+        controller.tableView(table, didSelectRowAt: pending)
+        XCTAssertNil(selected)
+        controller.tableView(table, didSelectRowAt: ready)
+        XCTAssertEqual(selected, arriving.item)
+
+        page.isLoading = false
+        page.errorMessage = "Offline"
+        update([previous, arriving])
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 3)
+        XCTAssertEqual(table.cellForRow(at: pending)?.accessibilityIdentifier, "story.\(arriving.id)")
     }
 
     func testRefreshErrorKeepsRowsSelectableAndRetryUsesLatestAction() throws {
