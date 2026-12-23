@@ -125,7 +125,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
                 }.margins(.all, 0)
             case let .placeholder(rank):
                 cell.contentConfiguration = UIHostingConfiguration {
-                    StoryRowPlaceholder(rank: rank).environment(appState)
+                    StoryRowPlaceholder(rank: rank, announcesLoading: rank == list.reservedRanks.lowerBound)
+                        .environment(appState)
                 }.margins(.all, 0)
             case .status:
                 guard let status = list.statusRow else { return cell }
@@ -138,7 +139,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
                 guard let pagination = list.pagination else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
                     self.paginationView(for: pagination)
-                        .frame(maxWidth: .infinity, minHeight: 60)
+                        .frame(maxWidth: .infinity)
                 }.margins(.all, 0)
             }
 
@@ -191,14 +192,17 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             snapshot = NSDiffableDataSourceSnapshot<Int, RowID>()
             snapshot.appendSections([0])
             if list.statusRow != nil { snapshot.appendItems([.status]) }
-            if list.reservedRanks > 0 {
-                var slots = (1...list.reservedRanks).map(RowID.placeholder)
-                for row in list.rows {
-                    slots[row.rank - 1] = RowID(row)
+            let ranks = list.reservedRanks
+            if ranks.isEmpty {
+                snapshot.appendItems(list.rows.map(RowID.init))
+            } else {
+                let loaded = list.rows.prefix { $0.rank < ranks.lowerBound }
+                snapshot.appendItems(loaded.map(RowID.init))
+                var slots = ranks.map(RowID.placeholder)
+                for row in list.rows.dropFirst(loaded.count) {
+                    slots[row.rank - ranks.lowerBound] = RowID(row)
                 }
                 snapshot.appendItems(slots)
-            } else {
-                snapshot.appendItems(list.rows.map(RowID.init))
             }
             if list.pagination != nil { snapshot.appendItems([.pagination]) }
         } else {
@@ -248,8 +252,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     func tableView(
         _: UITableView, willDisplay cell: UITableViewCell, forRowAt _: IndexPath
     ) {
-        if let list, list.reservedRanks > 0,
-            (cell as? ListCell)?.itemID != nil, !UIAccessibility.isReduceMotionEnabled
+        if let list, let id = (cell as? ListCell)?.itemID, let row = rowsByID[id],
+            list.reservedRanks.contains(row.rank), !UIAccessibility.isReduceMotionEnabled
         {
             let fade = CABasicAnimation(keyPath: "opacity")
             fade.fromValue = 0.3
@@ -354,18 +358,19 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         }
     }
 
-    private func paginationView(for pagination: StoryList.Pagination) -> some View {
-        VStack(spacing: 8) {
-            if let error = pagination.errorMessage {
+    @ViewBuilder private func paginationView(for pagination: StoryList.Pagination) -> some View {
+        if let error = pagination.errorMessage {
+            VStack(spacing: 8) {
                 Text(error).font(.footnote).foregroundStyle(.secondary)
                 Button("Retry", action: { [weak self] in self?.requestPage() })
-            } else if pagination.isLoading {
-                ProgressView("Loading more stories…")
-            } else if pagination.trigger == .manual {
-                Button("Load More", action: { [weak self] in self?.requestPage() })
-            } else {
-                Text("More stories").font(.footnote).foregroundStyle(.secondary)
             }
+            .frame(minHeight: 60)
+        } else if pagination.trigger == .manual && !pagination.isLoading {
+            Button("Load More", action: { [weak self] in self?.requestPage() })
+                .frame(minHeight: 60)
+        } else {
+            // Keep the prefetch trigger in the table without a visible footer.
+            Color.clear.frame(height: 1).accessibilityHidden(true)
         }
     }
 }
