@@ -383,7 +383,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
                 },
 
                 UIAction(
-                    title: "Reply on Hacker News",
+                    title: "Reply",
                     image: UIImage(systemName: "arrowshape.turn.up.left")
                 ) { _ in
                     UIApplication.shared.open(url)
@@ -403,7 +403,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
             ]
 
             if CommentImageSnapshot.canExport(item) {
-                let export = UIAction(title: "Share as Image…", image: UIImage(systemName: "photo")) { _ in
+                let export = UIAction(title: "Share as Image", image: UIImage(systemName: "photo")) { _ in
                     list.exportImage(CommentImageSnapshot(item: item, articleTitle: list.story.title))
                 }
 
