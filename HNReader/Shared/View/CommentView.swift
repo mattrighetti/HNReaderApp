@@ -356,6 +356,11 @@ struct DiscussionCell: View {
 
     private var item: Item { row.item }
     private var state: CommentRowState { row.state }
+    private var authorAccessibilityLabel: String {
+        guard let username = item.by else { return "Deleted user" }
+        let suffix = item.isByOriginalPoster(storyAuthor) ? ", original poster" : ""
+        return "View \(username)’s profile\(suffix)"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -397,9 +402,7 @@ struct DiscussionCell: View {
                     .clickableCursor()
                     .buttonStyle(.plain)
                     .foregroundStyle(.primary)
-                    .accessibilityLabel(
-                        isOP ? "View \(username)’s profile, original poster" : "View \(username)’s profile"
-                    )
+                    .accessibilityLabel(authorAccessibilityLabel)
                 } else {
                     authorIdentity
                 }
