@@ -1,7 +1,8 @@
 struct StoryFeedState {
     enum Phase: Equatable {
         case loaded, loading, loadingMore
-        case failed(String), paginationFailed(String)
+        case failed(String)
+        case paginationFailed(String)
     }
 
     let page: FeedPage

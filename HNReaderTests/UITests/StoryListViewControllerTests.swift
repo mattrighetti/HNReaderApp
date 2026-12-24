@@ -34,15 +34,18 @@ final class StoryListViewControllerTests: XCTestCase {
 
         let original = try XCTUnwrap(rows.first { $0.item.by == "alex" && $0.depth > 0 && !$0.isFooter })
         configure(original)
-        let author = try XCTUnwrap(cell.contentView.subviews.compactMap { $0 as? UIButton }
-            .first { $0.accessibilityLabel == "View alex’s profile, original poster" })
-        let badge = try XCTUnwrap(cell.contentView.subviews.compactMap { $0 as? UILabel }
-            .first { $0.text == "OP" })
+        let author = try XCTUnwrap(
+            cell.contentView.subviews.compactMap { $0 as? UIButton }
+                .first { $0.accessibilityLabel == "View alex’s profile, original poster" })
+        let badge = try XCTUnwrap(
+            cell.contentView.subviews.compactMap { $0 as? UILabel }
+                .first { $0.text == "OP" })
         XCTAssertFalse(badge.isHidden)
         XCTAssertGreaterThan(badge.frame.minX, author.frame.maxX)
-        let highlighted = expectation(for: NSPredicate { _, _ in
-            author.accessibilityValue == "New account when posted"
-        }, evaluatedWith: author)
+        let highlighted = expectation(
+            for: NSPredicate { _, _ in
+                author.accessibilityValue == "New account when posted"
+            }, evaluatedWith: author)
         await fulfillment(of: [highlighted], timeout: 2)
         XCTAssertEqual(author.title(for: .normal), "alex")
         XCTAssertEqual(author.titleColor(for: .normal), .newAccount)
@@ -82,9 +85,10 @@ final class StoryListViewControllerTests: XCTestCase {
         let appState = PreviewData.appState()
         let cell = DiscussionCommentCell(frame: CGRect(x: 0, y: 0, width: 390, height: 140))
         func hasInk(x: CGFloat, y: CGFloat) throws -> Bool {
-            let pixel = try XCTUnwrap(CGContext(
-                data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            let pixel = try XCTUnwrap(
+                CGContext(
+                    data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             pixel.translateBy(x: 0.5 - x, y: 0.5 - y)
             cell.contentView.layer.render(in: pixel)
             return try XCTUnwrap(pixel.data).load(fromByteOffset: 3, as: UInt8.self) > 0
@@ -105,16 +109,20 @@ final class StoryListViewControllerTests: XCTestCase {
             let avatar = try XCTUnwrap(labels.first { $0.text == "R" })
             XCTAssertEqual(avatar.frame.midX, x)
             if row.depth <= limit {
-                XCTAssertTrue(stroke.contains(CGPoint(
-                    x: indent - 3, y: CommentThreadLayout.childAvatarCenterY)))
+                XCTAssertTrue(
+                    stroke.contains(
+                        CGPoint(
+                            x: indent - 3, y: CommentThreadLayout.childAvatarCenterY)))
             } else {
                 XCTAssertTrue(try hasInk(x: x, y: 4), "Missing incoming line at depth \(row.depth)")
-                XCTAssertTrue(labels.contains {
-                    !$0.isHidden && $0.text == "Replying to reader\(row.depth - 1)"
-                })
+                XCTAssertTrue(
+                    labels.contains {
+                        !$0.isHidden && $0.text == "Replying to reader\(row.depth - 1)"
+                    })
             }
-            XCTAssertEqual(try hasInk(x: x, y: 136), row.depth < items.count - 1,
-                           "Incorrect outgoing line at depth \(row.depth)")
+            XCTAssertEqual(
+                try hasInk(x: x, y: 136), row.depth < items.count - 1,
+                "Incorrect outgoing line at depth \(row.depth)")
         }
     }
 
@@ -129,11 +137,12 @@ final class StoryListViewControllerTests: XCTestCase {
         let entries = threads.visibleRows(comments).map { DiscussionList.Entry($0, saved: false) }
         let appState = PreviewData.appState()
         func update(_ rows: [DiscussionList.Entry?]) {
-            controller.update(DiscussionList(
-                rows: rows, threads: threads, story: PreviewData.stories[0], appState: appState,
-                header: AnyView(Text("Discussion")), footer: AnyView(EmptyView()),
-                showProfile: { _ in }, exportImage: { _ in }
-            ))
+            controller.update(
+                DiscussionList(
+                    rows: rows, threads: threads, story: PreviewData.stories[0], appState: appState,
+                    header: AnyView(Text("Discussion")), footer: AnyView(EmptyView()),
+                    showProfile: { _ in }, exportImage: { _ in }
+                ))
             controller.view.layoutIfNeeded()
             collection.layoutIfNeeded()
         }
@@ -187,8 +196,9 @@ final class StoryListViewControllerTests: XCTestCase {
         func descendants(_ view: UIView) -> [UIView] {
             [view] + view.subviews.flatMap { descendants($0) }
         }
-        let scroll = try XCTUnwrap(descendants(window).compactMap { $0 as? UICollectionView }
-            .first { $0.accessibilityIdentifier == "discussion.list" })
+        let scroll = try XCTUnwrap(
+            descendants(window).compactMap { $0 as? UICollectionView }
+                .first { $0.accessibilityIdentifier == "discussion.list" })
         XCTAssertEqual(scroll.numberOfItems(inSection: 0), 82)
         XCTAssertLessThan(scroll.visibleCells.count, 40)
         let originalHeight = scroll.contentSize.height
@@ -241,8 +251,9 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(scroll.contentSize.height, originalHeight, accuracy: 1)
 
         func tap(_ id: String) async throws {
-            let button = try XCTUnwrap(descendants(scroll).compactMap { $0 as? UIButton }
-                .first { $0.accessibilityIdentifier == id })
+            let button = try XCTUnwrap(
+                descendants(scroll).compactMap { $0 as? UIButton }
+                    .first { $0.accessibilityIdentifier == id })
             button.sendActions(for: .touchUpInside)
             try await Task.sleep(for: .milliseconds(100))
         }

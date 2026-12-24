@@ -37,8 +37,9 @@ struct StoryFeedView: View {
         self.previewComments = previewComments
         self.previewThreads = previewThreads
         let startsLoading = loadsAutomatically && initialSelection.category != nil && initialRows.isEmpty
-        _feed = State(initialValue: StoryFeedState(
-            page: .preview(initialRows), phase: startsLoading ? .loading : .loaded))
+        _feed = State(
+            initialValue: StoryFeedState(
+                page: .preview(initialRows), phase: startsLoading ? .loading : .loaded))
         _selectedItem = State(initialValue: initialSelectedItem)
         self.repository = repository
     }
@@ -183,7 +184,8 @@ struct StoryFeedView: View {
         }
         return .empty(
             title: unreadOnly ? "No unread stories" : "No stories yet",
-            message: unreadOnly ? "Turn off Unread only to see stories you’ve read."
+            message: unreadOnly
+                ? "Turn off Unread only to see stories you’ve read."
                 : "Pull down to refresh the feed.",
             systemImage: "newspaper"
         )
@@ -191,11 +193,12 @@ struct StoryFeedView: View {
 
     private var pagination: StoryList.Pagination? {
         guard !isSaved, feed.page.hasMore else { return nil }
-        let phase: StoryList.Pagination.Phase = switch feed.phase {
-        case .loadingMore: .loading
-        case .paginationFailed(let message): .failed(message)
-        default: .idle
-        }
+        let phase: StoryList.Pagination.Phase =
+            switch feed.phase {
+            case .loadingMore: .loading
+            case .paginationFailed(let message): .failed(message)
+            default: .idle
+            }
         return .init(
             trigger: .automatic(revision: revision, position: feed.page.nextOffset, prefetchDistance: 6),
             phase: phase, loadMore: startPagination
@@ -251,7 +254,8 @@ struct StoryFeedView: View {
     @MainActor
     private func startPagination() {
         guard loadsAutomatically, let category = selection.category,
-              let page = feed.beginPagination() else { return }
+            let page = feed.beginPagination()
+        else { return }
 
         feedTask = Task { await request(category, after: page) }
     }
