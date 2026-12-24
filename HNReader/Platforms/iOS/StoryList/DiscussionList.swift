@@ -95,6 +95,8 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         collection.translatesAutoresizingMaskIntoConstraints = false
         collection.backgroundColor = .clear
         collection.alwaysBounceVertical = true
+        collection.showsVerticalScrollIndicator = false
+        collection.showsHorizontalScrollIndicator = false
         collection.delegate = self
         collection.accessibilityIdentifier = "discussion.list"
 

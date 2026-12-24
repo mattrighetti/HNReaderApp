@@ -13,21 +13,24 @@ struct HNReaderiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("--comment-image-fixture") {
-                    CommentImageExportTestScene()
-                } else if ProcessInfo.processInfo.arguments.contains("--reader-tabs-fixture") {
-                    HomeMockCanvas()
-                } else if ProcessInfo.processInfo.arguments.contains("--story-list-fixture") {
-                    StoryListCanvas()
-                } else {
+            Group {
+                #if DEBUG
+                    if ProcessInfo.processInfo.arguments.contains("--comment-image-fixture") {
+                        CommentImageExportTestScene()
+                    } else if ProcessInfo.processInfo.arguments.contains("--reader-tabs-fixture") {
+                        HomeMockCanvas()
+                    } else if ProcessInfo.processInfo.arguments.contains("--story-list-fixture") {
+                        StoryListCanvas()
+                    } else {
+                        HomeView()
+                            .environment(appState)
+                    }
+                #else
                     HomeView()
                         .environment(appState)
-                }
-            #else
-                HomeView()
-                    .environment(appState)
-            #endif
+                #endif
+            }
+            .scrollIndicators(.hidden)
         }
     }
 }
