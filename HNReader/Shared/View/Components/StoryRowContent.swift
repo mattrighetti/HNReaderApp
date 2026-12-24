@@ -228,9 +228,13 @@ struct StoryRowMenu: View {
             appState.toggleSaved(item)
         }
         if let articleDestination {
-            Link("Open Article", destination: articleDestination)
+            Link(destination: articleDestination) {
+                Label("Open Article", systemImage: "safari")
+            }
         }
-        Link("Open Discussion", destination: item.discussionURL)
+        Link(destination: item.discussionURL) {
+            Label("Open Discussion", systemImage: "bubble.left.and.bubble.right")
+        }
         ShareLink(item: articleDestination ?? item.discussionURL)
     }
 }
