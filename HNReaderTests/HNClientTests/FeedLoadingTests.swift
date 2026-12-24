@@ -31,7 +31,7 @@ final class FeedLoadingTests: XCTestCase {
         let service = NewsService(session: server.session)
         for json in [
             #"{"id":1,"time":100}"#, #"{"id":2,"by":"alice"}"#,
-            #"{"id":3,"time":100,"by":"alice","deleted":true}"#
+            #"{"id":3,"time":100,"by":"alice","deleted":true}"#,
         ] {
             let result = await service.isNewAuthor(of: try decode(json))
             XCTAssertFalse(result)
@@ -64,30 +64,32 @@ final class FeedLoadingTests: XCTestCase {
     func testStorySearchMapsHitsAndPaginatesWithoutFetchingFirebaseItems() async throws {
         let server = FeedTestServer()
         defer { server.close() }
-        server.respond("/api/v1/search", json: """
-            {
-                "page": 1,
-                "nbPages": 3,
-                "hits": [
-                    {
-                        "objectID": "42",
-                        "title": "An article",
-                        "url": "https://example.com",
-                        "author": "alice",
-                        "created_at_i": 1234,
-                        "points": 9,
-                        "num_comments": 2
-                    },
-                    {
-                        "objectID": "43",
-                        "title": "Ask HN: A question",
-                        "url": null,
-                        "story_text": "A text post"
-                    },
-                    { "objectID": "invalid" }
-                ]
-            }
-            """)
+        server.respond(
+            "/api/v1/search",
+            json: """
+                {
+                    "page": 1,
+                    "nbPages": 3,
+                    "hits": [
+                        {
+                            "objectID": "42",
+                            "title": "An article",
+                            "url": "https://example.com",
+                            "author": "alice",
+                            "created_at_i": 1234,
+                            "points": 9,
+                            "num_comments": 2
+                        },
+                        {
+                            "objectID": "43",
+                            "title": "Ask HN: A question",
+                            "url": null,
+                            "story_text": "A text post"
+                        },
+                        { "objectID": "invalid" }
+                    ]
+                }
+                """)
         server.respond("/api/v1/search_by_date", json: #"{"page":0,"nbPages":1,"hits":[]}"#)
         let service = NewsService(session: server.session)
 
@@ -764,7 +766,7 @@ final class FeedLoadingTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let state = AppState(defaults: defaults)
-        first.items.forEach { state.markRead($0) }
+        for item in first.items { state.markRead(item) }
         let loaded = expectation(description: "Unread page requested")
         server.observe { if $0 == "/v0/item/40.json" { loaded.fulfill() } }
         let window = makeWindow(repository: repository, state: state, unreadOnly: true)

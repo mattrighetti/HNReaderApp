@@ -31,7 +31,7 @@ struct NewsService: Sendable {
 
         guard
             let response = response as? HTTPURLResponse,
-            (200 ..< 300).contains(response.statusCode)
+            (200..<300).contains(response.statusCode)
         else {
             throw URLError(.badServerResponse)
         }
@@ -123,7 +123,7 @@ struct NewsService: Sendable {
             var nextIndex = 0
             var received: [Int: Item] = [:]
 
-            for index in 0 ..< min(8, ids.count) {
+            for index in 0..<min(8, ids.count) {
                 group.addTask {
                     (index, try await item(id: ids[index], forceRefresh: forceRefresh))
                 }
