@@ -60,6 +60,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 88
         tableView.alwaysBounceVertical = true
+        tableView.showsVerticalScrollIndicator = false
+        tableView.showsHorizontalScrollIndicator = false
 
         for kind in CellKind.allCases {
             tableView.register(ListCell.self, forCellReuseIdentifier: kind.rawValue)
