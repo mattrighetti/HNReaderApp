@@ -205,9 +205,10 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         var snapshot = NSDiffableDataSourceSnapshot<Int, ID>()
         snapshot.appendSections([0])
         snapshot.appendItems([.header])
-        snapshot.appendItems(next.rows.enumerated().map { index, entry in
-            entry.map { .row($0.row.id) } ?? .placeholder(index)
-        })
+        snapshot.appendItems(
+            next.rows.enumerated().map { index, entry in
+                entry.map { .row($0.row.id) } ?? .placeholder(index)
+            })
         snapshot.appendItems([.footer])
 
         // UIKit handles insertions and removals. Existing IDs need an explicit
@@ -295,10 +296,11 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
                 return cell
             }
 
-            let cell = collection.dequeueReusableCell(
-                withReuseIdentifier: "comment",
-                for: path
-            ) as! DiscussionCommentCell
+            let cell =
+                collection.dequeueReusableCell(
+                    withReuseIdentifier: "comment",
+                    for: path
+                ) as! DiscussionCommentCell
 
             cell.configure(
                 entry,

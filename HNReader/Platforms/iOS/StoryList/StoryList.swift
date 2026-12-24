@@ -47,7 +47,7 @@ struct StoryList: UIViewControllerRepresentable {
         if let page = pagination, page.phase == .loading {
             // Feed offsets include filtered and deleted stories, so counting
             // visible rows would give the next page the wrong starting rank.
-            if loadingPageSize > 0, case let .automatic(_, offset, _) = page.trigger {
+            if loadingPageSize > 0, case .automatic(_, let offset, _) = page.trigger {
                 let start = offset + 1
                 return start..<(start + loadingPageSize)
             }

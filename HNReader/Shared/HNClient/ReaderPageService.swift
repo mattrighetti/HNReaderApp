@@ -50,8 +50,7 @@ extension NewsService {
 
     func discussionPage(
         item snapshot: Item, offset: Int, fetchMetadata: Bool, onComment: CommentProgress? = nil
-    ) async throws -> DiscussionPage
-    {
+    ) async throws -> DiscussionPage {
         let current: Item
         if fetchMetadata {
             // Feed and saved snapshots may predate the story's latest comment IDs.
