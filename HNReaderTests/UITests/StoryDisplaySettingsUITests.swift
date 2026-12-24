@@ -13,12 +13,20 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         row.tap()
         let discussion = app.collectionViews["discussion.list"]
         XCTAssertTrue(discussion.waitForExistence(timeout: 5))
-        for tab in ["search", "saved", "profile", "stories"] {
-            let button = app.buttons["reader.tab.\(tab)"]
+        let tabY = app.buttons["Stories"].frame.midY
+        XCTAssertGreaterThan(tabY, discussion.frame.midY)
+        for tab in ["Search", "Saved", "Profile", "Stories"] {
+            XCTAssertEqual(app.buttons.matching(identifier: tab).count, 1, tab)
+            let button = app.buttons[tab]
+            XCTAssertEqual(button.frame.midY, tabY, accuracy: 1)
             button.tap()
             XCTAssertTrue(button.isSelected)
-            XCTAssertTrue(discussion.wait(for: \.isHittable, toEqual: tab == "stories", timeout: 3), tab)
-            XCTAssertFalse(app.tabBars.firstMatch.exists)
+            if tab == "Stories" {
+                XCTAssertTrue(discussion.waitForExistence(timeout: 3))
+                XCTAssertTrue(discussion.isHittable)
+            } else {
+                XCTAssertTrue(discussion.waitForNonExistence(timeout: 3), tab)
+            }
         }
     }
 
