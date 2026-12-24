@@ -41,8 +41,9 @@ struct ReaderView: View {
     }
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            Tab("Stories", systemImage: "house", value: .stories) {
+        Group {
+            switch selectedTab {
+            case .stories:
                 StoryFeedView(
                     initialRows: initialRows,
                     repository: repository,
@@ -51,17 +52,11 @@ struct ReaderView: View {
                     previewThreads: previewThreads,
                     storyLink: $storyLink
                 )
-                .toolbarVisibility(.hidden, for: .tabBar)
-            }
-
-            Tab("Search", systemImage: "magnifyingglass", value: .search) {
+            case .search:
                 NavigationStack {
                     StorySearchView()
                 }
-                .toolbarVisibility(.hidden, for: .tabBar)
-            }
-
-            Tab("Saved", systemImage: "bookmark", value: .saved) {
+            case .saved:
                 StoryFeedView(
                     initialSelection: .saved,
                     repository: repository,
@@ -69,10 +64,7 @@ struct ReaderView: View {
                     previewComments: previewComments,
                     previewThreads: previewThreads
                 )
-                .toolbarVisibility(.hidden, for: .tabBar)
-            }
-
-            Tab("Profile", systemImage: "person", value: .profile) {
+            case .profile:
                 NavigationStack {
                     HNAccountView(
                         account: profileAccount,
@@ -80,10 +72,8 @@ struct ReaderView: View {
                         loadsAutomatically: loadsAutomatically
                     )
                 }
-                .toolbarVisibility(.hidden, for: .tabBar)
             }
         }
-        .tabViewStyle(.tabBarOnly)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ReaderTabBar(selectedTab: $selectedTab)
                 .padding(.horizontal, 20)
