@@ -135,6 +135,7 @@ struct StoryFeedView: View {
         .frame(maxWidth: listMaxWidth)
         .frame(maxWidth: .infinity)
         .background(Color(.systemBackground).ignoresSafeArea())
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
     private var storyPicker: some View {
