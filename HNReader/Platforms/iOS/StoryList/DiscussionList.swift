@@ -58,6 +58,7 @@ struct DiscussionList: UIViewControllerRepresentable {
 
     let header: AnyView
     let footer: AnyView
+    var loadMore: (() -> Void)?
 
     let showProfile: (String) -> Void
     let exportImage: (CommentImageSnapshot) -> Void
@@ -72,7 +73,7 @@ struct DiscussionList: UIViewControllerRepresentable {
 }
 
 /// One collection section holds the story header, comments in reading order
-/// and the control for loading the next page of top-level comments.
+/// and the retry footer.
 final class DiscussionListController: UIViewController, UICollectionViewDelegateFlowLayout {
     // Each thread's "More replies" control has its own row ID. The footer
     // below belongs to the entire discussion.
@@ -116,6 +117,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     }
 
     private var list: DiscussionList?
+    private var paginationCheckScheduled = false
     private var entries: [DiscussionRow.ID: DiscussionList.Entry] = [:]
     private var revealing: Set<DiscussionRow.ID> = []
 
@@ -238,6 +240,8 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
         // The hosted header or footer may have changed size even with identical row IDs.
         layout.invalidateLayout()
+        // A short page can finish loading without displaying any new cells.
+        schedulePaginationCheck()
     }
 
     // MARK: - Cell reuse and sizing
@@ -320,6 +324,50 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         if case .row(let id) = source.itemIdentifier(for: indexPath), revealing.remove(id) != nil {
             cell.contentView.revealFromPlaceholder()
         }
+        schedulePaginationCheck()
+    }
+
+    // MARK: - Top-level comment pagination
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        schedulePaginationCheck()
+    }
+
+    private func schedulePaginationCheck() {
+        // Defer SwiftUI state changes until the snapshot update has finished.
+        guard list?.loadMore != nil, !paginationCheckScheduled else { return }
+        paginationCheckScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            paginationCheckScheduled = false
+            prefetchComments(at: collection.contentOffset)
+        }
+    }
+
+    func scrollViewWillEndDragging(
+        _ scrollView: UIScrollView, withVelocity velocity: CGPoint,
+        targetContentOffset: UnsafeMutablePointer<CGPoint>
+    ) {
+        guard velocity.y > 0 else { return }
+        prefetchComments(at: targetContentOffset.pointee)
+    }
+
+    private func prefetchComments(at offset: CGPoint) {
+        guard viewIfLoaded?.window != nil, let loadMore = list?.loadMore,
+            let footer = source.indexPath(for: .footer)
+        else { return }
+
+        // Count displayed rows so expanded replies move the trigger down with the footer.
+        let start = IndexPath(item: max(1, footer.item - 6), section: footer.section)
+        let bottom = offset.y + collection.bounds.height
+        guard let frame = collection.layoutAttributesForItem(at: start)?.frame,
+            bottom >= frame.minY
+        else { return }
+
+        // A fast swipe and willDisplay can both request the same page before SwiftUI updates.
+        list?.loadMore = nil
+        loadMore()
     }
 
     func collectionView(
