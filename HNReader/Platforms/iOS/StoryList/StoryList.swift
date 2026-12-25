@@ -93,6 +93,7 @@ struct StoryListDestination: View {
         .id(item.id)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .toolbarVisibility(.hidden, for: .tabBar)
     }
 }
 
