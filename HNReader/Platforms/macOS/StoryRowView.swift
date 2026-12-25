@@ -111,7 +111,8 @@ struct StoryRowView: View {
         init(selectedID: Int? = nil, includesComment: Bool = false) {
             self.selectedID = selectedID
 
-            items = includesComment
+            items =
+                includesComment
                 ? Array(PreviewData.comments.prefix(1)) + Array(PreviewData.stories.prefix(2))
                 : PreviewData.stories
             let state = PreviewData.appState()

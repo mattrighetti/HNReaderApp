@@ -343,9 +343,10 @@ final class HNAuthenticationClientTests: XCTestCase {
             return [:]
         }
 
-        return Dictionary(uniqueKeysWithValues: items.compactMap { item in
-            item.value.map { (item.name, $0) }
-        })
+        return Dictionary(
+            uniqueKeysWithValues: items.compactMap { item in
+                item.value.map { (item.name, $0) }
+            })
     }
 
     private static func bodyData(in request: URLRequest) -> Data? {

@@ -186,15 +186,15 @@ struct HNAccountView: View {
                         text: $username,
                         prompt: Text("Your username").foregroundStyle(Color.secondary)
                     )
-                        .textContentType(.username)
-                        .autocorrectionDisabled()
-                        #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                        #endif
-                        .focused($focusedField, equals: .username)
-                        .submitLabel(.next)
-                        .onSubmit { focusedField = .password }
-                        .accessibilityLabel("Username")
+                    .textContentType(.username)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                    #endif
+                    .focused($focusedField, equals: .username)
+                    .submitLabel(.next)
+                    .onSubmit { focusedField = .password }
+                    .accessibilityLabel("Username")
                 }
 
                 accountField("Password", systemImage: "lock", field: .password) {
@@ -203,11 +203,11 @@ struct HNAccountView: View {
                         text: $password,
                         prompt: Text("Your password").foregroundStyle(Color.secondary)
                     )
-                        .textContentType(.password)
-                        .focused($focusedField, equals: .password)
-                        .submitLabel(.go)
-                        .onSubmit(submit)
-                        .accessibilityLabel("Password")
+                    .textContentType(.password)
+                    .focused($focusedField, equals: .password)
+                    .submitLabel(.go)
+                    .onSubmit(submit)
+                    .accessibilityLabel("Password")
                 }
             }
 

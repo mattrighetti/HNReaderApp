@@ -3,6 +3,7 @@
 //
 
 import XCTest
+
 @testable import HNReader
 
 class ItemTests: XCTestCase {
@@ -155,7 +156,9 @@ extension ItemTests {
         // Start with the existing on-disk format so upgrades keep saved stories.
         let story = try decode(#"{"id":42,"type":"story","title":"Keep this story"}"#)
         defaults.set(try JSONEncoder().encode([story]), forKey: "savedStories")
-        let comment = try decode(#"{"id":43,"type":"comment","by":"reader","parent":42,"text":"A useful <i>comment</i> &amp; its context.","kids":[44],"time":1700000000}"#)
+        let comment = try decode(
+            #"{"id":43,"type":"comment","by":"reader","parent":42,"text":"A useful <i>comment</i> &amp; its context.","kids":[44],"time":1700000000}"#
+        )
 
         let state = AppState(defaults: defaults)
         state.toggleSaved(comment)
@@ -166,8 +169,9 @@ extension ItemTests {
         XCTAssertEqual(restored.savedItems.first?.text, comment.text)
         XCTAssertEqual(restored.savedItems.first?.parent, story.id)
         XCTAssertEqual(restored.savedItems.first?.kids, [44])
-        XCTAssertEqual(restored.savedItems.first?.discussionURL.absoluteString,
-                       "https://news.ycombinator.com/item?id=43")
+        XCTAssertEqual(
+            restored.savedItems.first?.discussionURL.absoluteString,
+            "https://news.ycombinator.com/item?id=43")
 
         restored.toggleSaved(comment)
         XCTAssertEqual(AppState(defaults: defaults).savedItems, [story])

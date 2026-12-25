@@ -4,7 +4,10 @@ struct CommentImageStyle: Equatable, Hashable {
     static let logoAssetName = "IconPreviewOrange"
 
     enum Palette: String, CaseIterable, Identifiable {
-        case paper = "Paper", midnight = "Midnight", forest = "Forest", plum = "Plum"
+        case paper = "Paper"
+        case midnight = "Midnight"
+        case forest = "Forest"
+        case plum = "Plum"
 
         var id: Self { self }
 
@@ -44,7 +47,8 @@ struct CommentImageSnapshot: Identifiable {
 
     static func normalizedTitle(_ title: String?) -> String? {
         guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !title.isEmpty else { return nil }
+            !title.isEmpty
+        else { return nil }
         return title
     }
 

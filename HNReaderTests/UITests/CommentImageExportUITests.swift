@@ -101,8 +101,9 @@ final class CommentImageExportUITests: XCTestCase {
         app.collectionViews.firstMatch.swipeDown()
         let preview = app.images["comment.image.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
-        let label = NSPredicate(format: "label CONTAINS %@ AND NOT (label CONTAINS %@)",
-                                "Building tools people want", "fixture_reply")
+        let label = NSPredicate(
+            format: "label CONTAINS %@ AND NOT (label CONTAINS %@)",
+            "Building tools people want", "fixture_reply")
         expectation(for: label, evaluatedWith: preview)
         waitForExpectations(timeout: 10)
         XCTAssertTrue(app.buttons["Share Image"].isEnabled)

@@ -157,11 +157,11 @@ struct UserDetailView: View {
                     Text("Open on Hacker News")
                     Image(systemName: "arrow.up.right")
                 }
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(.white)
-                    .frame(height: 58)
-                    .background(Color(white: 0.20), in: Capsule())
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .foregroundStyle(.white)
+                .frame(height: 58)
+                .background(Color(white: 0.20), in: Capsule())
             }
         }
         .padding(.bottom, 8)
@@ -319,9 +319,9 @@ struct UserDetailView: View {
     }
 }
 
-private extension View {
+extension View {
     @ViewBuilder
-    func solidCard(cornerRadius: CGFloat) -> some View {
+    fileprivate func solidCard(cornerRadius: CGFloat) -> some View {
         background(
             PlatformColors.textBackground,
             in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -350,7 +350,10 @@ private struct UserAvatar: View {
             .frame(width: size, height: size)
             .background {
                 if isProminent {
-                    Circle().fill(LinearGradient(colors: [.orange, Color(red: 0.94, green: 0.35, blue: 0.06)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Circle().fill(
+                        LinearGradient(
+                            colors: [.orange, Color(red: 0.94, green: 0.35, blue: 0.06)], startPoint: .topLeading,
+                            endPoint: .bottomTrailing))
                 } else {
                     Circle().fill(color.opacity(0.13))
                 }

@@ -20,7 +20,7 @@ struct ConditionalRedactedModifier: ViewModifier {
 }
 
 extension View {
-    func redactIfNull(_ obj: Optional<Any>) -> some View {
+    func redactIfNull(_ obj: Any?) -> some View {
         switch obj {
         case .none:
             return self.modifier(ConditionalRedactedModifier(isRedacted: true))
