@@ -65,6 +65,7 @@ struct StoryList: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: StoryListViewController, context: Context) {
+        controller.additionalSafeAreaInsets.bottom = context.environment.readerTabBarInset
         controller.update(self, appState: appState)
     }
 }

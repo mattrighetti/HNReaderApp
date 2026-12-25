@@ -68,6 +68,7 @@ struct DiscussionList: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: DiscussionListController, context: Context) {
+        controller.additionalSafeAreaInsets.bottom = context.environment.readerTabBarInset
         controller.update(self)
     }
 }
@@ -171,7 +172,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
         // On wide screens the header's two 8-point insets leave a 760-point text column.
         let margin = max(8, (width - 776) / 2)
-        layout.sectionInset = UIEdgeInsets(top: 16, left: margin, bottom: 56, right: margin)
+        layout.sectionInset = UIEdgeInsets(top: 16, left: margin, bottom: 16, right: margin)
         layout.invalidateLayout()
     }
 

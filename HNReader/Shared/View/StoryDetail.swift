@@ -231,6 +231,7 @@ struct StoryDetail: View {
                 showProfile: { profile = $0 },
                 exportImage: { imageExport = $0 }
             )
+            .ignoresSafeArea(.container, edges: .bottom)
             .navigationDestination(item: $profile) { UserDetailView(username: $0) }
             .sheet(item: $imageExport) { CommentImageExportView(snapshot: $0) }
             .task(id: loadsAutomatically ? [] : rows.compactMap { $0?.id }) {

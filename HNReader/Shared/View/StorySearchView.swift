@@ -108,6 +108,7 @@ struct StorySearchView: View {
                 StoryList(rows: StoryRow.ranked(items), pagination: pagination) {
                     selectedItem = $0
                 }
+                .ignoresSafeArea(.container, edges: .bottom)
             #endif
         } else {
             switch phase {
