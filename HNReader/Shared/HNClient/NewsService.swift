@@ -120,31 +120,22 @@ struct NewsService: Sendable {
         onItem: (@Sendable (Int, Item) async -> Void)? = nil
     ) async throws -> [Item] {
         try await withThrowingTaskGroup(of: (Int, Item?).self) { group in
-            var nextIndex = 0
-            var received: [Int: Item] = [:]
+            var received = [Item?](repeating: nil, count: ids.count)
+            var pending = ids.indices.makeIterator()
 
-            for index in 0..<min(8, ids.count) {
+            func enqueueNext() {
+                guard let index = pending.next() else { return }
                 group.addTask {
                     (index, try await item(id: ids[index], forceRefresh: forceRefresh))
                 }
-
-                nextIndex += 1
             }
+
+            for _ in 0..<min(8, ids.count) { enqueueNext() }
 
             while let (index, item) = try await group.next() {
                 try Task.checkCancellation()
                 // Refill before notifying the UI to keep networking moving.
-                if nextIndex < ids.count {
-                    let next = nextIndex
-                    group.addTask {
-                        (
-                            next,
-                            try await self.item(id: ids[next], forceRefresh: forceRefresh)
-                        )
-                    }
-
-                    nextIndex += 1
-                }
+                enqueueNext()
 
                 if let item {
                     received[index] = item
@@ -152,7 +143,7 @@ struct NewsService: Sendable {
                 }
             }
 
-            return received.keys.sorted().compactMap { received[$0] }
+            return received.compactMap { $0 }
         }
     }
 }
