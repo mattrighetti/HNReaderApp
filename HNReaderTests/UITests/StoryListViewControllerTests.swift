@@ -167,6 +167,59 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(collection.cellForItem(at: first)?.accessibilityIdentifier, "comment.\(comments[0].id)")
     }
 
+    func testDiscussionPrefetchesOnceBeforeFooterAndOnFastSwipe() async throws {
+        let controller = DiscussionListController()
+        let window = try show(controller)
+        defer { window.isHidden = true }
+        let collection = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UICollectionView }.first)
+        let comments = try (1...40).map { id in
+            // Keep the last six rows offscreen initially even on a large iPad.
+            let data = Data(#"{"id":\#(id),"type":"comment","by":"reader","text":"One<p>Two<p>Three"}"#.utf8)
+            return try JSONDecoder().decode(Item.self, from: data)
+        }
+        let threads = CommentThreadStore()
+        await threads.prepare(comments)
+        let rows = threads.visibleRows(comments).map { DiscussionList.Entry($0, saved: false) }
+        let appState = PreviewData.appState()
+        var requests = 0
+        let first = expectation(description: "Prefetch before the footer appears")
+        func update(count: Int) {
+            controller.update(
+                DiscussionList(
+                    rows: Array(rows.prefix(count)), threads: threads, story: PreviewData.stories[0],
+                    appState: appState, header: AnyView(Text("Discussion")), footer: AnyView(EmptyView()),
+                    loadMore: {
+                        requests += 1
+                        if requests == 1 { first.fulfill() }
+                    },
+                    showProfile: { _ in }, exportImage: { _ in }
+                ))
+            controller.view.layoutIfNeeded()
+            collection.layoutIfNeeded()
+        }
+        update(count: 20)
+        await Task.yield()
+        XCTAssertEqual(requests, 0)
+        collection.scrollToItem(at: IndexPath(item: 16, section: 0), at: .bottom, animated: false)
+        collection.layoutIfNeeded()
+        await fulfillment(of: [first], timeout: 3)
+        XCTAssertFalse(collection.indexPathsForVisibleItems.contains(IndexPath(item: 21, section: 0)))
+
+        func flickToEnd() {
+            var target = CGPoint(x: 0, y: collection.contentSize.height - collection.bounds.height)
+            controller.scrollViewWillEndDragging(
+                collection, withVelocity: CGPoint(x: 0, y: 4), targetContentOffset: &target)
+        }
+        flickToEnd()
+        XCTAssertEqual(requests, 1)
+        update(count: 40)
+        await Task.yield()
+        XCTAssertEqual(requests, 1)
+        flickToEnd()
+        flickToEnd()
+        XCTAssertEqual(requests, 2)
+    }
+
     func testLongDiscussionKeepsItsPlaceWhenRepliesReturn() async throws {
         let threads = CommentThreadStore()
         let comments = try (1...80).map { id -> Item in

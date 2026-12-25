@@ -139,13 +139,13 @@ struct StoryDetail: View {
                     ProgressView("Loading conversation…")
                         .frame(maxWidth: .infinity)
                 }
-            #endif
-            if canLoadMoreComments {
-                Button("Load More Comments") {
-                    loadRequest += 1
+                if canLoadMoreComments {
+                    Button("Load More Comments") {
+                        loadRequest += 1
+                    }
+                    .clickableCursor()
                 }
-                .clickableCursor()
-            }
+            #endif
         }
         .padding(.top, 24)
     }
@@ -182,6 +182,14 @@ struct StoryDetail: View {
     }
 
     #if os(iOS)
+        private var loadMoreComments: (() -> Void)? {
+            // A request is pending as soon as its ID changes, even before the task starts.
+            guard loadsAutomatically, canLoadMoreComments, completedRequest == loadRequest else {
+                return nil
+            }
+            return { loadRequest += 1 }
+        }
+
         private var discussionRows: [DiscussionRow?] {
             var rows: [DiscussionRow?] = threads.visibleRows(comments, previewThreads: previewThreads)
             if isLoading && incomingComments.isEmpty {
@@ -219,6 +227,7 @@ struct StoryDetail: View {
                 appState: appState,
                 header: AnyView(discussionHeader.padding(.horizontal, 8).padding(.bottom, 24)),
                 footer: AnyView(discussionFooter.padding(.horizontal, 8)),
+                loadMore: loadMoreComments,
                 showProfile: { profile = $0 },
                 exportImage: { imageExport = $0 }
             )

@@ -81,13 +81,23 @@ struct UserCommentsView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                 } else if hasMoreComments && loadsAutomatically {
-                    Button("Load More Comments") {
-                        loadRequest += 1
-                    }
-                    .buttonStyle(.plain)
-                    .font(.subheadline.weight(.medium))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+                    #if os(iOS)
+                        Color.clear
+                            .frame(height: 1)
+                            .onScrollVisibilityChange { visible in
+                                guard visible, completedRequest == loadRequest else { return }
+                                loadRequest += 1
+                            }
+                            .id(nextOffset)
+                    #else
+                        Button("Load More Comments") {
+                            loadRequest += 1
+                        }
+                        .buttonStyle(.plain)
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                    #endif
                 }
             }
             .frame(maxWidth: 680, alignment: .leading)
