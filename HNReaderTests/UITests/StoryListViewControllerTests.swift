@@ -467,6 +467,27 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(control.endCount, initialEndCount)
     }
 
+    func testFeedAndDiscussionScrollBehindFloatingTabs() async throws {
+        let host = UIHostingController(rootView: HomeMockCanvas())
+        let window = try show(host)
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        let table = try XCTUnwrap(storyTable(in: host.view))
+        func checkBounds(_ scroll: UIScrollView) {
+            let frame = scroll.convert(scroll.bounds, to: window)
+            XCTAssertEqual(frame.maxY, window.bounds.maxY, accuracy: 1)
+            XCTAssertGreaterThanOrEqual(scroll.adjustedContentInset.bottom, window.safeAreaInsets.bottom + 68)
+        }
+        checkBounds(table)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        try await Task.sleep(for: .milliseconds(600))
+        func discussion(in view: UIView) -> UICollectionView? {
+            if view.accessibilityIdentifier == "discussion.list" { return view as? UICollectionView }
+            return view.subviews.lazy.compactMap { discussion(in: $0) }.first
+        }
+        checkBounds(try XCTUnwrap(discussion(in: host.view)))
+    }
+
     func testOpeningAnUpvotedStoryMarksItRead() async throws {
         let story = try XCTUnwrap(PreviewData.stories.first)
         let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)

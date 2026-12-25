@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    // UIKit lists extend under the tabs and only need clearance at the end of the scroll.
+    @Entry var readerTabBarInset: CGFloat = 0
+}
+
 struct ReaderView: View {
     enum AppTab: Hashable {
         case stories
@@ -74,10 +79,11 @@ struct ReaderView: View {
                 }
             }
         }
+        .environment(\.readerTabBarInset, ReaderTabBar.height + ReaderTabBar.bottomPadding)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ReaderTabBar(selectedTab: $selectedTab)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 8)
+                .padding(.bottom, ReaderTabBar.bottomPadding)
         }
         .onChange(of: appState.incomingStoryLink, initial: true) { _, link in
             guard let link else { return }
@@ -89,6 +95,9 @@ struct ReaderView: View {
 }
 
 private struct ReaderTabBar: View {
+    static let height: CGFloat = 60
+    static let bottomPadding: CGFloat = 8
+
     @Environment(\.colorScheme) private var colorScheme
     @Binding var selectedTab: ReaderView.AppTab
 
@@ -117,7 +126,7 @@ private struct ReaderTabBar: View {
                 .font(.system(size: 22, weight: selected ? .semibold : .regular))
                 .foregroundStyle(.primary.opacity(selected ? 1 : 0.7))
                 .frame(maxWidth: .infinity)
-                .frame(height: 60)
+                .frame(height: Self.height)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

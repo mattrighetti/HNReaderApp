@@ -62,6 +62,7 @@ struct UpvotesView: View {
                             onRefresh: loadsAutomatically ? { startLoad(reset: true) } : nil,
                             onSelect: { selectedStory = $0 }
                         )
+                        .ignoresSafeArea(.container, edges: .bottom)
                     } else {
                         scrollContent
                     }
