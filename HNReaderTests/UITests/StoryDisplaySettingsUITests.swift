@@ -10,12 +10,14 @@ final class StoryDisplaySettingsUITests: XCTestCase {
 
         let row = app.cells["story.1"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.tabBars.count, 0)
         row.tap()
         let discussion = app.collectionViews["discussion.list"]
         XCTAssertTrue(discussion.waitForExistence(timeout: 5))
         let tabY = app.buttons["Stories"].frame.midY
         XCTAssertGreaterThan(tabY, discussion.frame.midY)
         for tab in ["Search", "Saved", "Profile", "Stories"] {
+            XCTAssertEqual(app.tabBars.count, 0, "Only the floating tab bar should be visible")
             XCTAssertEqual(app.buttons.matching(identifier: tab).count, 1, tab)
             let button = app.buttons[tab]
             XCTAssertEqual(button.frame.midY, tabY, accuracy: 1)

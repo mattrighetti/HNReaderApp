@@ -6,11 +6,20 @@ extension EnvironmentValues {
 }
 
 struct ReaderView: View {
-    enum AppTab: Hashable {
+    enum AppTab: CaseIterable, Hashable {
         case stories
         case search
         case saved
         case profile
+
+        var label: Label<Text, Image> {
+            switch self {
+            case .stories: Label("Stories", systemImage: "house")
+            case .search: Label("Search", systemImage: "magnifyingglass")
+            case .saved: Label("Saved", systemImage: "bookmark")
+            case .profile: Label("Profile", systemImage: "person")
+            }
+        }
     }
 
     @Environment(AppState.self) private var appState
@@ -46,39 +55,18 @@ struct ReaderView: View {
     }
 
     var body: some View {
-        Group {
-            switch selectedTab {
-            case .stories:
-                StoryFeedView(
-                    initialRows: initialRows,
-                    repository: repository,
-                    loadsAutomatically: loadsAutomatically,
-                    previewComments: previewComments,
-                    previewThreads: previewThreads,
-                    storyLink: $storyLink
-                )
-            case .search:
-                NavigationStack {
-                    StorySearchView()
-                }
-            case .saved:
-                StoryFeedView(
-                    initialSelection: .saved,
-                    repository: repository,
-                    loadsAutomatically: loadsAutomatically,
-                    previewComments: previewComments,
-                    previewThreads: previewThreads
-                )
-            case .profile:
-                NavigationStack {
-                    HNAccountView(
-                        account: profileAccount,
-                        previewUser: profileUser,
-                        loadsAutomatically: loadsAutomatically
-                    )
+        // TabView retains each navigation stack. The floating bar owns selection.
+        TabView(selection: $selectedTab) {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                Tab(value: tab) {
+                    tabContent(tab)
+                        .toolbarVisibility(.hidden, for: .tabBar)
+                } label: {
+                    tab.label
                 }
             }
         }
+        .tabViewStyle(.tabBarOnly)
         .environment(\.readerTabBarInset, ReaderTabBar.height + ReaderTabBar.bottomPadding)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ReaderTabBar(selectedTab: $selectedTab)
@@ -92,6 +80,41 @@ struct ReaderView: View {
             appState.incomingStoryLink = nil
         }
     }
+
+    @ViewBuilder
+    private func tabContent(_ tab: AppTab) -> some View {
+        switch tab {
+        case .stories:
+            StoryFeedView(
+                initialRows: initialRows,
+                repository: repository,
+                loadsAutomatically: loadsAutomatically,
+                previewComments: previewComments,
+                previewThreads: previewThreads,
+                storyLink: $storyLink
+            )
+        case .search:
+            NavigationStack {
+                StorySearchView()
+            }
+        case .saved:
+            StoryFeedView(
+                initialSelection: .saved,
+                repository: repository,
+                loadsAutomatically: loadsAutomatically,
+                previewComments: previewComments,
+                previewThreads: previewThreads
+            )
+        case .profile:
+            NavigationStack {
+                HNAccountView(
+                    account: profileAccount,
+                    previewUser: profileUser,
+                    loadsAutomatically: loadsAutomatically
+                )
+            }
+        }
+    }
 }
 
 private struct ReaderTabBar: View {
@@ -103,24 +126,21 @@ private struct ReaderTabBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            tabButton(.stories, label: "Stories", systemImage: "house")
-            tabButton(.search, label: "Search", systemImage: "magnifyingglass")
-            tabButton(.saved, label: "Saved", systemImage: "bookmark")
-            tabButton(.profile, label: "Profile", systemImage: "person")
+            ForEach(ReaderView.AppTab.allCases, id: \.self) { tab in
+                tabButton(tab)
+            }
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: 420)
         .glassEffect(colorScheme == .dark ? .clear : .regular, in: Capsule())
     }
 
-    private func tabButton(
-        _ tab: ReaderView.AppTab, label: LocalizedStringKey, systemImage: String
-    ) -> some View {
+    private func tabButton(_ tab: ReaderView.AppTab) -> some View {
         let selected = selectedTab == tab
         return Button {
             selectedTab = tab
         } label: {
-            Label(label, systemImage: systemImage)
+            tab.label
                 .labelStyle(.iconOnly)
                 .symbolVariant(selected ? .fill : .none)
                 .font(.system(size: 22, weight: selected ? .semibold : .regular))
