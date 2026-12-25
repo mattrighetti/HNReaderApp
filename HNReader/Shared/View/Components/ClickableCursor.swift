@@ -1,6 +1,7 @@
 import SwiftUI
+
 #if os(macOS)
-import AppKit
+    import AppKit
 #endif
 
 extension View {
@@ -16,9 +17,9 @@ private struct ClickableCursor: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(macOS)
-        content.pointerStyle(enabled && isEnabled ? .link : nil)
+            content.pointerStyle(enabled && isEnabled ? .link : nil)
         #else
-        content
+            content
         #endif
     }
 }

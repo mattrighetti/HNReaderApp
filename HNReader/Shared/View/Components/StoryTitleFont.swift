@@ -15,7 +15,7 @@ extension Font {
     private static func storyDescriptor(weight: CGFloat) -> CTFontDescriptor? {
         guard let storyFace else { return nil }
         // Space Grotesk's OpenType weight axis ("wght").
-        return CTFontDescriptorCreateCopyWithVariation(storyFace, 0x77676874 as NSNumber, weight)
+        return CTFontDescriptorCreateCopyWithVariation(storyFace, 0x7767_6874 as NSNumber, weight)
     }
 
     static func storyTitle(size: CGFloat) -> Font {

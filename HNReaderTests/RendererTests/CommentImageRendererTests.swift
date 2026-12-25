@@ -1,5 +1,6 @@
-import XCTest
 import UIKit
+import XCTest
+
 @testable import HNReader
 
 @MainActor
@@ -141,19 +142,23 @@ final class CommentImageRendererTests: XCTestCase {
 
     func testTitleParticipatesInImageHeightLimit() async throws {
         let formatted = try await CommentImageRenderer.format(snapshot)
-        XCTAssertThrowsError(try CommentImageRenderer.render(
-            snapshot: snapshot, formatted: formatted, style: CommentImageStyle(includeArticleTitle: true),
-            articleTitle: String(repeating: "A long article title that wraps across lines. ", count: 100))) {
+        XCTAssertThrowsError(
+            try CommentImageRenderer.render(
+                snapshot: snapshot, formatted: formatted, style: CommentImageStyle(includeArticleTitle: true),
+                articleTitle: String(repeating: "A long article title that wraps across lines. ", count: 100))
+        ) {
             XCTAssertEqual($0 as? CommentImageRenderer.Failure, .tooLong)
         }
     }
 
     func testLongCodeURLsAndMultilingualTextWrap() async throws {
-        let snapshot = CommentImageSnapshot(id: 123, author: String(repeating: "reader", count: 12), html: """
-            <p>日本語のコメント。مرحبا بالعالم 👨‍👩‍👧‍👦</p>
-            <p>https://example.com/\(String(repeating: "longpath", count: 30))</p>
-            <pre><code>\(String(repeating: "long_identifier_", count: 25))</code></pre>
-            """)
+        let snapshot = CommentImageSnapshot(
+            id: 123, author: String(repeating: "reader", count: 12),
+            html: """
+                <p>日本語のコメント。مرحبا بالعالم 👨‍👩‍👧‍👦</p>
+                <p>https://example.com/\(String(repeating: "longpath", count: 30))</p>
+                <pre><code>\(String(repeating: "long_identifier_", count: 25))</code></pre>
+                """)
         let formatted = try await CommentImageRenderer.format(snapshot)
         let output = try CommentImageRenderer.render(snapshot: snapshot, formatted: formatted, style: .init())
         XCTAssertEqual(output.text, formatted.string)
@@ -175,14 +180,19 @@ final class CommentImageRendererTests: XCTestCase {
 
     func testPaletteInkContrast() {
         func luminance(_ color: UIColor) -> CGFloat {
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            var r: CGFloat = 0
+            var g: CGFloat = 0
+            var b: CGFloat = 0
+            var a: CGFloat = 0
             color.getRed(&r, green: &g, blue: &b, alpha: &a)
             func linear(_ c: CGFloat) -> CGFloat { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
             return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
         }
         for palette in CommentImageStyle.Palette.allCases {
-            let background = luminance(palette.background), foreground = luminance(palette.ink)
-            XCTAssertGreaterThanOrEqual((max(background, foreground) + 0.05) / (min(background, foreground) + 0.05), 4.5)
+            let background = luminance(palette.background)
+            let foreground = luminance(palette.ink)
+            XCTAssertGreaterThanOrEqual(
+                (max(background, foreground) + 0.05) / (min(background, foreground) + 0.05), 4.5)
         }
     }
 }

@@ -111,9 +111,10 @@ private struct AppIconSettingsView: View {
                     .accessibilityAddTraits(selectedName == icon.alternateName ? .isSelected : [])
                 }
             } footer: {
-                Text(UIApplication.shared.supportsAlternateIcons
-                     ? "Choose how HNReader looks on your Home Screen."
-                     : "Changing the app icon isn’t available on this device.")
+                Text(
+                    UIApplication.shared.supportsAlternateIcons
+                        ? "Choose how HNReader looks on your Home Screen."
+                        : "Changing the app icon isn’t available on this device.")
             }
         }
         .navigationTitle("App icon")
@@ -123,10 +124,13 @@ private struct AppIconSettingsView: View {
                 selectedName = UIApplication.shared.alternateIconName
             }
         }
-        .alert("Couldn’t change app icon", isPresented: Binding(
-            get: { iconError != nil },
-            set: { if !$0 { iconError = nil } }
-        )) {
+        .alert(
+            "Couldn’t change app icon",
+            isPresented: Binding(
+                get: { iconError != nil },
+                set: { if !$0 { iconError = nil } }
+            )
+        ) {
             Button("OK", role: .cancel) { iconError = nil }
         } message: {
             Text(iconError ?? "Please try again.")
@@ -136,8 +140,9 @@ private struct AppIconSettingsView: View {
     @MainActor
     private func select(_ icon: AppIconChoice) async {
         guard pendingChoice == nil,
-              UIApplication.shared.supportsAlternateIcons,
-              selectedName != icon.alternateName else { return }
+            UIApplication.shared.supportsAlternateIcons,
+            selectedName != icon.alternateName
+        else { return }
 
         pendingChoice = icon
         defer { pendingChoice = nil }

@@ -118,7 +118,7 @@ actor HNAuthenticationClient {
 
             await captureCookies(from: response)
 
-            guard (200 ..< 400).contains(response.statusCode) else {
+            guard (200..<400).contains(response.statusCode) else {
                 throw HNAuthenticationError.server(statusCode: response.statusCode)
             }
 
@@ -195,7 +195,7 @@ actor HNAuthenticationClient {
         }
         await captureCookies(from: response)
 
-        guard (200 ..< 300).contains(response.statusCode) else {
+        guard (200..<300).contains(response.statusCode) else {
             throw HNAuthenticationError.server(statusCode: response.statusCode)
         }
         guard let html = String(data: data, encoding: .utf8) else {
@@ -364,7 +364,8 @@ actor HNAuthenticationClient {
         }
 
         let normalizedHost = host.lowercased()
-        let normalizedCookieDomain = cookieDomain
+        let normalizedCookieDomain =
+            cookieDomain
             .trimmingCharacters(in: CharacterSet(charactersIn: "."))
             .lowercased()
         return normalizedHost == normalizedCookieDomain

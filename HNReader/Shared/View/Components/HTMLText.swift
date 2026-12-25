@@ -1,8 +1,9 @@
 import SwiftUI
+
 #if os(macOS)
-import AppKit
+    import AppKit
 #else
-import UIKit
+    import UIKit
 #endif
 
 /// Render HN's HTML as selectable, wrapping text with native links and theme colors.
@@ -58,7 +59,7 @@ struct HTMLText: View {
                 data: data,
                 options: [
                     .documentType: NSAttributedString.DocumentType.html,
-                    .characterEncoding: String.Encoding.utf8.rawValue
+                    .characterEncoding: String.Encoding.utf8.rawValue,
                 ],
                 documentAttributes: nil
             )
@@ -77,42 +78,46 @@ struct HTMLText: View {
         // Preserve emphasis, monospace, and links while using readable native sizing.
         value.enumerateAttribute(.font, in: range) { font, range, _ in
             #if os(macOS)
-            guard let font = font as? NSFont else {
-                return
-            }
+                guard let font = font as? NSFont else {
+                    return
+                }
 
-            let traits = NSFontManager.shared.traits(of: font)
-            let targetSize = traits.contains(.fixedPitchFontMask)
-                ? max(11, fontSize - 2)
-                : fontSize
-            let base = traits.contains(.fixedPitchFontMask)
-                ? NSFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
-                : NSFont.systemFont(ofSize: targetSize)
+                let traits = NSFontManager.shared.traits(of: font)
+                let targetSize =
+                    traits.contains(.fixedPitchFontMask)
+                    ? max(11, fontSize - 2)
+                    : fontSize
+                let base =
+                    traits.contains(.fixedPitchFontMask)
+                    ? NSFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
+                    : NSFont.systemFont(ofSize: targetSize)
 
-            value.addAttribute(
-                .font,
-                value: NSFontManager.shared.convert(base, toHaveTrait: traits),
-                range: range
-            )
+                value.addAttribute(
+                    .font,
+                    value: NSFontManager.shared.convert(base, toHaveTrait: traits),
+                    range: range
+                )
             #else
-            guard let font = font as? UIFont else {
-                return
-            }
+                guard let font = font as? UIFont else {
+                    return
+                }
 
-            let descriptor = font.fontDescriptor
-            let traits = descriptor.symbolicTraits
-            let targetSize = traits.contains(.traitMonoSpace)
-                ? max(11, fontSize - 2)
-                : fontSize
-            let base = traits.contains(.traitMonoSpace)
-                ? UIFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
-                : UIFont.systemFont(ofSize: targetSize)
-            let styledDescriptor = base.fontDescriptor.withSymbolicTraits(traits) ?? base.fontDescriptor
-            value.addAttribute(
-                .font,
-                value: UIFont(descriptor: styledDescriptor, size: targetSize),
-                range: range
-            )
+                let descriptor = font.fontDescriptor
+                let traits = descriptor.symbolicTraits
+                let targetSize =
+                    traits.contains(.traitMonoSpace)
+                    ? max(11, fontSize - 2)
+                    : fontSize
+                let base =
+                    traits.contains(.traitMonoSpace)
+                    ? UIFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
+                    : UIFont.systemFont(ofSize: targetSize)
+                let styledDescriptor = base.fontDescriptor.withSymbolicTraits(traits) ?? base.fontDescriptor
+                value.addAttribute(
+                    .font,
+                    value: UIFont(descriptor: styledDescriptor, size: targetSize),
+                    range: range
+                )
             #endif
         }
 
@@ -145,12 +150,14 @@ struct HTMLText: View {
 }
 
 #Preview("Rich text · Light", traits: .fixedLayout(width: 520, height: 280)) {
-    HTMLText(text: """
-    <p>Readable text with <b>emphasis</b>, <i>italics</i>, and
-    <a href="https://news.ycombinator.com">a selectable link</a>.</p>
-    <p>Paragraphs should wrap naturally in the discussion pane.</p>
-    <pre><code>let message = "Stay curious."</code></pre>
-    """)
+    HTMLText(
+        text: """
+            <p>Readable text with <b>emphasis</b>, <i>italics</i>, and
+            <a href="https://news.ycombinator.com">a selectable link</a>.</p>
+            <p>Paragraphs should wrap naturally in the discussion pane.</p>
+            <pre><code>let message = "Stay curious."</code></pre>
+            """
+    )
     .padding(20)
     .preferredColorScheme(.light)
 }

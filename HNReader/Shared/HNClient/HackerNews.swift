@@ -25,7 +25,7 @@ struct HackerNews {
                 components.queryItems = [
                     URLQueryItem(name: "query", value: query),
                     URLQueryItem(name: "tags", value: "story"),
-                    URLQueryItem(name: "page", value: String(page))
+                    URLQueryItem(name: "page", value: String(page)),
                 ]
                 // Form-style query decoding treats a literal plus as a space.
                 components.percentEncodedQuery = components.percentEncodedQuery?
@@ -38,7 +38,7 @@ struct HackerNews {
         enum User {
             case id(String)
             case created(String)
-            
+
             public var urlString: String {
                 switch self {
                 case .id(let userId):
@@ -57,7 +57,7 @@ struct HackerNews {
             case ask
             case job
             case show
-            
+
             public var urlString: String {
                 "\(HackerNews.endpoint)/\(self.rawValue)stories.json"
             }
@@ -66,7 +66,7 @@ struct HackerNews {
         /// HackerNews Item REST API methods
         enum Item {
             case id(Int)
-            
+
             public var urlString: String {
                 switch self {
                 case .id(let storyId):

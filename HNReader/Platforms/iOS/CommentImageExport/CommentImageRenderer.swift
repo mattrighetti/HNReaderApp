@@ -50,7 +50,8 @@ enum CommentImageRenderer {
         body.addAttribute(.foregroundColor, value: style.ink, range: fullRange)
         body.removeAttribute(.backgroundColor, range: fullRange)
         body.enumerateAttribute(.paragraphStyle, in: fullRange) { value, range, _ in
-            let paragraph = (value as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle
+            let paragraph =
+                (value as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle
                 ?? NSMutableParagraphStyle()
             paragraph.lineBreakMode = .byWordWrapping
             paragraph.tailIndent = 0
@@ -116,8 +117,9 @@ enum CommentImageRenderer {
                 UIBezierPath(roundedRect: logoRect, cornerRadius: 6).addClip()
                 logo.draw(in: logoRect)
                 context.cgContext.restoreGState()
-                branding.draw(at: CGPoint(
-                    x: inset + logoSize + 8, y: brandingY + (brandingHeight - branding.height) / 2))
+                branding.draw(
+                    at: CGPoint(
+                        x: inset + logoSize + 8, y: brandingY + (brandingHeight - branding.height) / 2))
             }
         }
         guard let image = UIImage(data: png, scale: scale) else { throw Failure.encoding }
@@ -127,9 +129,11 @@ enum CommentImageRenderer {
     private static func text(
         _ value: String, size: CGFloat, weight: UIFont.Weight = .regular, color: UIColor
     ) -> NSAttributedString {
-        NSAttributedString(string: value, attributes: [
-            .font: UIFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color,
-        ])
+        NSAttributedString(
+            string: value,
+            attributes: [
+                .font: UIFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color,
+            ])
     }
 
     private static func layout(_ text: NSAttributedString) -> TextLayout {
@@ -162,10 +166,12 @@ enum CommentImageRenderer {
                     let quoteGlyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
                     let bounds = manager.boundingRect(forGlyphRange: quoteGlyphs, in: container)
                     quoteColor.withAlphaComponent(0.7).setFill()
-                    UIBezierPath(roundedRect: CGRect(
-                        x: origin.x + 1, y: origin.y + bounds.minY + 1,
-                        width: 3, height: max(3, bounds.height - 2)
-                    ), cornerRadius: 1.5).fill()
+                    UIBezierPath(
+                        roundedRect: CGRect(
+                            x: origin.x + 1, y: origin.y + bounds.minY + 1,
+                            width: 3, height: max(3, bounds.height - 2)
+                        ), cornerRadius: 1.5
+                    ).fill()
                 }
             }
             manager.drawBackground(forGlyphRange: glyphs, at: origin)

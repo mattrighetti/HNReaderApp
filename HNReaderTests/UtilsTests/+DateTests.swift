@@ -3,18 +3,19 @@
 //
 
 import XCTest
+
 @testable import HNReader
 
 class DateTests: XCTestCase {
     func testElapsedTimeStringRepresentation() {
         let minuteTimeInterval = TimeInterval(60)
-        let hourTimeInterval = TimeInterval(minuteTimeInterval*60)
-        let dayTimeInterval = TimeInterval(24*hourTimeInterval)
-        let yearTimeInterval = TimeInterval(dayTimeInterval*365)
+        let hourTimeInterval = TimeInterval(minuteTimeInterval * 60)
+        let dayTimeInterval = TimeInterval(24 * hourTimeInterval)
+        let yearTimeInterval = TimeInterval(dayTimeInterval * 365)
         let yesterday = Date(timeIntervalSinceNow: -dayTimeInterval)
-        let halfHourAgo = Date(timeIntervalSinceNow: -(minuteTimeInterval*30))
+        let halfHourAgo = Date(timeIntervalSinceNow: -(minuteTimeInterval * 30))
         let hourAgo = Date(timeIntervalSinceNow: -hourTimeInterval)
-        let threeYearsAgo = Date(timeIntervalSinceNow: -(3*yearTimeInterval))
+        let threeYearsAgo = Date(timeIntervalSinceNow: -(3 * yearTimeInterval))
         let s1 = Date().timeElapsedStringRepresentation(since: yesterday)
         let s2 = Date().timeElapsedStringRepresentation(since: halfHourAgo)
         let s3 = Date().timeElapsedStringRepresentation(since: hourAgo)

@@ -153,20 +153,20 @@ struct SettingsView: View {
 }
 
 #if DEBUG
-#Preview("Settings · System") {
-    SettingsView()
-        .environment(PreviewData.appState())
-}
+    #Preview("Settings · System") {
+        SettingsView()
+            .environment(PreviewData.appState())
+    }
 
-#Preview("Settings · Light") {
-    SettingsView()
-        .environment(PreviewData.appState())
-        .preferredColorScheme(.light)
-}
+    #Preview("Settings · Light") {
+        SettingsView()
+            .environment(PreviewData.appState())
+            .preferredColorScheme(.light)
+    }
 
-#Preview("Settings · Dark") {
-    SettingsView()
-        .environment(PreviewData.appState())
-        .preferredColorScheme(.dark)
-}
+    #Preview("Settings · Dark") {
+        SettingsView()
+            .environment(PreviewData.appState())
+            .preferredColorScheme(.dark)
+    }
 #endif

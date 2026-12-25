@@ -3,6 +3,7 @@
 //
 
 import XCTest
+
 @testable import HNReader
 
 class HackerNewsTests: XCTestCase {
@@ -35,11 +36,13 @@ class HackerNewsTests: XCTestCase {
         XCTAssertEqual(components.scheme, "https")
         XCTAssertEqual(components.host, "hn.algolia.com")
         XCTAssertEqual(components.path, "/api/v1/search")
-        XCTAssertEqual(components.queryItems, [
-            URLQueryItem(name: "query", value: query),
-            URLQueryItem(name: "tags", value: "story"),
-            URLQueryItem(name: "page", value: "2")
-        ])
+        XCTAssertEqual(
+            components.queryItems,
+            [
+                URLQueryItem(name: "query", value: query),
+                URLQueryItem(name: "tags", value: "story"),
+                URLQueryItem(name: "page", value: "2"),
+            ])
         XCTAssertTrue(relevanceURL.contains("C%2B%2B"))
         XCTAssertEqual(URLComponents(string: newestURL)?.path, "/api/v1/search_by_date")
     }

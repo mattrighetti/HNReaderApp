@@ -22,15 +22,19 @@ struct InfoView: View {
                 .multilineTextAlignment(.center)
                 .padding(.vertical)
 
-            BgButton(text: "Rate HNReader", icon: "star", minSize: CGSize(width: 250, height: 50), action: {
-                if let url = URL(string: "https://apps.apple.com/it/app/id1572480416?action=write-review") {
-                    openURL(url)
-                }
-            })
+            BgButton(
+                text: "Rate HNReader", icon: "star", minSize: CGSize(width: 250, height: 50),
+                action: {
+                    if let url = URL(string: "https://apps.apple.com/it/app/id1572480416?action=write-review") {
+                        openURL(url)
+                    }
+                })
 
-            BgButton(text: "Open on GitHub", icon: "arrow.up.right", minSize: CGSize(width: 250, height: 50), action: {
-                openURL(AppInfo.repositoryURL)
-            })
+            BgButton(
+                text: "Open on GitHub", icon: "arrow.up.right", minSize: CGSize(width: 250, height: 50),
+                action: {
+                    openURL(AppInfo.repositoryURL)
+                })
         }
         .padding()
         .frame(width: 300)
