@@ -126,6 +126,53 @@ final class StoryListViewControllerTests: XCTestCase {
         }
     }
 
+    func testDiscussionStaysInOneColumnAfterFoldingAndUnfolding() async throws {
+        let controller = DiscussionListController()
+        controller.view.frame = CGRect(x: 0, y: 0, width: 867, height: 669)
+        let collection = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UICollectionView }.first)
+        let threads = CommentThreadStore()
+        let comments = PreviewData.rootComments
+        await threads.prepare(comments)
+        let rows = threads.visibleRows(comments).map { DiscussionList.Entry($0, saved: false) }
+        let list = DiscussionList(
+            rows: rows, threads: threads, story: PreviewData.stories[0], appState: PreviewData.appState(),
+            header: AnyView(Text("Discussion")), footer: AnyView(EmptyView()),
+            showProfile: { _ in }, exportImage: { _ in }
+        )
+        controller.update(list)
+        controller.view.layoutIfNeeded()
+
+        func frames() throws -> [CGRect] {
+            collection.layoutIfNeeded()
+            return try (0..<collection.numberOfItems(inSection: 0)).map { item in
+                let path = IndexPath(item: item, section: 0)
+                return try XCTUnwrap(collection.layoutAttributesForItem(at: path)).frame
+            }
+        }
+
+        let open = try frames()
+        XCTAssertEqual(open.count, rows.count + 2)
+
+        controller.view.bounds.size.width = 375
+        controller.view.layoutIfNeeded()
+        controller.update(list)
+        let folded = try frames()
+        XCTAssertEqual(folded[1].width, 359, accuracy: 1)
+        XCTAssertGreaterThan(folded[1].height, open[1].height)
+
+        // On unfold the collection can lay out before the next controller layout pass.
+        collection.bounds.size.width = 867
+        let reopened = try frames()
+        XCTAssertEqual(reopened, open)
+        for frame in reopened {
+            XCTAssertEqual(frame.width, 776, accuracy: 1)
+            XCTAssertEqual(frame.midX, collection.bounds.width / 2, accuracy: 1)
+        }
+        for (previous, next) in zip(reopened, reopened.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(next.minY, previous.maxY)
+        }
+    }
+
     func testDiscussionFillsPendingSlotsWithoutMakingPlaceholdersInteractive() async throws {
         let controller = DiscussionListController()
         let window = try show(controller)
