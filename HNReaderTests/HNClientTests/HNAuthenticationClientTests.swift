@@ -1,7 +1,6 @@
 import Darwin
-import XCTest
-
 @testable import HNReader
+import XCTest
 
 final class HNAuthenticationClientTests: XCTestCase {
     private var cookieStorage: HTTPCookieStorage!
@@ -226,13 +225,13 @@ final class HNAuthenticationClientTests: XCTestCase {
             return Self.response(
                 for: request,
                 body: """
-                    <table>
-                      <tr class='athing comtr' id='101'><td>First comment</td></tr>
-                      <tr id="ignored"><td>Not an item</td></tr>
-                      <tr id="202" class="athing comtr"><td>Second comment</td></tr>
-                    </table>
-                    <a href="upvoted?id=alice&amp;comments=t&amp;p=3" class="morelink">More</a>
-                    """
+                <table>
+                  <tr class='athing comtr' id='101'><td>First comment</td></tr>
+                  <tr id="ignored"><td>Not an item</td></tr>
+                  <tr id="202" class="athing comtr"><td>Second comment</td></tr>
+                </table>
+                <a href="upvoted?id=alice&amp;comments=t&amp;p=3" class="morelink">More</a>
+                """
             )
         }
 
@@ -346,7 +345,8 @@ final class HNAuthenticationClientTests: XCTestCase {
         return Dictionary(
             uniqueKeysWithValues: items.compactMap { item in
                 item.value.map { (item.name, $0) }
-            })
+            }
+        )
     }
 
     private static func bodyData(in request: URLRequest) -> Data? {
@@ -362,7 +362,7 @@ final class HNAuthenticationClientTests: XCTestCase {
         defer { stream.close() }
 
         var data = Data()
-        var buffer = [UInt8](repeating: 0, count: 1_024)
+        var buffer = [UInt8](repeating: 0, count: 1024)
         while true {
             let count = stream.read(&buffer, maxLength: buffer.count)
             guard count >= 0 else {
@@ -440,7 +440,7 @@ private final class RecordingCookieStorage: HTTPCookieStorage, @unchecked Sendab
 private final class HNAuthenticationTestProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var handler: ((URLRequest) -> (HTTPURLResponse, Data))?
 
-    override class func canInit(with request: URLRequest) -> Bool {
+    override class func canInit(with _: URLRequest) -> Bool {
         true
     }
 

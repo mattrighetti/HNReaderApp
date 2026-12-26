@@ -2,9 +2,8 @@
 // Created by Mattia Righetti on 13/06/21.
 //
 
-import XCTest
-
 @testable import HNReader
+import XCTest
 
 class DateTests: XCTestCase {
     func testElapsedTimeStringRepresentation() {

@@ -119,7 +119,7 @@ struct CommentImageExportView: View {
     private var previewAccessibilityLabel: String {
         var parts = ["Hacker News comment"]
         if renderedStyle?.includeArticleTitle == true,
-            let title = resolvedArticleTitle ?? snapshot.articleTitle
+           let title = resolvedArticleTitle ?? snapshot.articleTitle
         {
             parts.append(title)
         }
@@ -162,7 +162,8 @@ struct CommentImageExportView: View {
             }
             try Task.checkCancellation()
             let result = try CommentImageRenderer.render(
-                snapshot: snapshot, formatted: text, style: requestedStyle, articleTitle: title)
+                snapshot: snapshot, formatted: text, style: requestedStyle, articleTitle: title
+            )
             try Task.checkCancellation()
             output = result
             renderedStyle = requestedStyle
@@ -190,20 +191,22 @@ struct CommentImageExportView: View {
         snapshot: CommentImageSnapshot(
             id: 8863, author: "dhouston",
             html: """
-                <p>The best tools make sharing an idea feel effortless.</p>
-                <p>&gt; Make something people want.</p>
-                <p>Keep <i>the context</i>, credit the author, and link to the
-                <a href="https://news.ycombinator.com">conversation</a>.</p>
-                <pre><code>let idea = "Share the conversation"</code></pre>
-                """, articleTitle: "My YC app: Dropbox — Throw away your USB drive"
-        ))
+            <p>The best tools make sharing an idea feel effortless.</p>
+            <p>&gt; Make something people want.</p>
+            <p>Keep <i>the context</i>, credit the author, and link to the
+            <a href="https://news.ycombinator.com">conversation</a>.</p>
+            <pre><code>let idea = "Share the conversation"</code></pre>
+            """, articleTitle: "My YC app: Dropbox — Throw away your USB drive"
+        )
+    )
 }
 
 #Preview("Comment image · Too long") {
     CommentImageExportView(
         snapshot: CommentImageSnapshot(
             id: 8863, author: "reader", html: String(repeating: "<p>A longer conversation.</p>", count: 100)
-        ))
+        )
+    )
 }
 
 #if DEBUG
@@ -216,8 +219,8 @@ struct CommentImageExportView: View {
             let long = ProcessInfo.processInfo.arguments.contains("--comment-image-long")
             let text =
                 long
-                ? String(repeating: "<p>A longer conversation.</p>", count: 100)
-                : "<p>A thoughtful comment worth sharing.</p><p>&gt; Keep the context.</p><p>Credit <i>the author</i>.</p>"
+                    ? String(repeating: "<p>A longer conversation.</p>", count: 100)
+                    : "<p>A thoughtful comment worth sharing.</p><p>&gt; Keep the context.</p><p>Credit <i>the author</i>.</p>"
             let data = try! JSONSerialization.data(withJSONObject: [
                 "id": 8863, "type": "comment", "by": "fixture_author", "text": text, "kids": [8864],
             ])
@@ -229,7 +232,9 @@ struct CommentImageExportView: View {
                 Item.self,
                 from: Data(
                     #"{"id":8864,"type":"comment","by":"fixture_reply","text":"<p>A reply worth sharing too.</p>"}"#
-                        .utf8))
+                        .utf8
+                )
+            )
         }
 
         var body: some View {
@@ -319,10 +324,10 @@ struct CommentImageExportView: View {
         @ViewBuilder
         private func commentBlock(_ block: Block) -> some View {
             switch block {
-            case .paragraph(let text):
+            case let .paragraph(text):
                 Text(LocalizedStringKey(text))
                     .tint(ink)
-            case .quote(let text):
+            case let .quote(text):
                 Text(text)
                     .padding(.leading, 12)
                     .overlay(alignment: .leading) {
@@ -331,7 +336,7 @@ struct CommentImageExportView: View {
                             .frame(width: 3)
                             .padding(.vertical, 1)
                     }
-            case .code(let text):
+            case let .code(text):
                 Text(text)
                     .font(.system(size: 14, design: .monospaced))
             }
@@ -441,8 +446,7 @@ struct CommentImageExportView: View {
                     }
 
                     Section {
-                        Button {
-                        } label: {
+                        Button {} label: {
                             Label("Share Comment Link", systemImage: "square.and.arrow.up")
                         }
                     } footer: {

@@ -69,48 +69,48 @@ struct HNAccountView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
-            if account != nil {
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button(
-                            "Sign Out",
-                            systemImage: "rectangle.portrait.and.arrow.right",
-                            role: .destructive
-                        ) {
-                            showsLogoutConfirmation = true
+            .toolbar {
+                if account != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu {
+                            Button(
+                                "Sign Out",
+                                systemImage: "rectangle.portrait.and.arrow.right",
+                                role: .destructive
+                            ) {
+                                showsLogoutConfirmation = true
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
                         }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
+                        .accessibilityLabel("Account actions")
+                        .help("Account actions")
                     }
-                    .accessibilityLabel("Account actions")
-                    .help("Account actions")
                 }
             }
-        }
-        .task {
-            await restoreSession()
-        }
-        .task(id: signInRequest) {
-            guard signInRequest > 0 else { return }
-            await signIn()
-        }
-        .task(id: logoutRequest) {
-            guard logoutRequest > 0 else { return }
-            await logout()
-        }
-        .confirmationDialog(
-            "Sign out of Hacker News?",
-            isPresented: $showsLogoutConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Sign Out", role: .destructive) {
-                logoutRequest += 1
+            .task {
+                await restoreSession()
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You can sign in again at any time.")
-        }
+            .task(id: signInRequest) {
+                guard signInRequest > 0 else { return }
+                await signIn()
+            }
+            .task(id: logoutRequest) {
+                guard logoutRequest > 0 else { return }
+                await logout()
+            }
+            .confirmationDialog(
+                "Sign out of Hacker News?",
+                isPresented: $showsLogoutConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Sign Out", role: .destructive) {
+                    logoutRequest += 1
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("You can sign in again at any time.")
+            }
     }
 
     private var signInForm: some View {
@@ -191,10 +191,10 @@ struct HNAccountView: View {
                     #if os(iOS)
                         .textInputAutocapitalization(.never)
                     #endif
-                    .focused($focusedField, equals: .username)
-                    .submitLabel(.next)
-                    .onSubmit { focusedField = .password }
-                    .accessibilityLabel("Username")
+                        .focused($focusedField, equals: .username)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .password }
+                        .accessibilityLabel("Username")
                 }
 
                 accountField("Password", systemImage: "lock", field: .password) {
@@ -420,9 +420,9 @@ struct HNCommentContextView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .task(id: retryRequest) {
-            await loadContext()
-        }
+            .task(id: retryRequest) {
+                await loadContext()
+            }
     }
 
     @MainActor
@@ -450,9 +450,9 @@ struct HNCommentContextView: View {
         private let user = User(
             id: "mattrighetti",
             created: 1_480_896_000,
-            karma: 2_847,
+            karma: 2847,
             about: "iOS developer, reader, and occasional Hacker News commenter.",
-            submitted: Array(1...86)
+            submitted: Array(1 ... 86)
         )
 
         var body: some View {

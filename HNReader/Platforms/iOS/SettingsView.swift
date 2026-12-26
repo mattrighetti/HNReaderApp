@@ -114,7 +114,8 @@ private struct AppIconSettingsView: View {
                 Text(
                     UIApplication.shared.supportsAlternateIcons
                         ? "Choose how HNReader looks on your Home Screen."
-                        : "Changing the app icon isn’t available on this device.")
+                        : "Changing the app icon isn’t available on this device."
+                )
             }
         }
         .navigationTitle("App icon")
@@ -140,8 +141,8 @@ private struct AppIconSettingsView: View {
     @MainActor
     private func select(_ icon: AppIconChoice) async {
         guard pendingChoice == nil,
-            UIApplication.shared.supportsAlternateIcons,
-            selectedName != icon.alternateName
+              UIApplication.shared.supportsAlternateIcons,
+              selectedName != icon.alternateName
         else { return }
 
         pendingChoice = icon

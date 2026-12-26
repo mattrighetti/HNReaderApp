@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    // UIKit lists extend under the tabs and only need clearance at the end of the scroll.
+    /// UIKit lists extend under the tabs and only need clearance at the end of the scroll.
     @Entry var readerTabBarInset: CGFloat = 0
 }
 
@@ -124,7 +124,7 @@ private struct ReaderTabContainer<Content: View>: UIViewControllerRepresentable 
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIViewController(context: Context) -> UIPageViewController {
+    func makeUIViewController(context _: Context) -> UIPageViewController {
         // Page curl drops the feed and discussion safe-area insets on iPhone Duo.
         UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
     }

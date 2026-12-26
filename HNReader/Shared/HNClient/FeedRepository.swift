@@ -40,7 +40,7 @@ actor FeedRepository {
     ) async throws -> FeedPage {
         try Task.checkCancellation()
         if !forceRefresh, let cached = feeds[category],
-            now().timeIntervalSince(cached.fetchedAt) < lifetime
+           now().timeIntervalSince(cached.fetchedAt) < lifetime
         {
             return cached
         }
@@ -52,11 +52,13 @@ actor FeedRepository {
         let ids = response.filter { seen.insert($0).inserted }
         let batch = Array(ids.prefix(Self.pageSize))
         let items = try await loadBatch(
-            batch, offset: 0, forceRefresh: forceRefresh, onStory: feeds[category] == nil ? onStory : nil)
+            batch, offset: 0, forceRefresh: forceRefresh, onStory: feeds[category] == nil ? onStory : nil
+        )
         try Task.checkCancellation()
         let page = FeedPage(
             ids: ids, items: items, nextOffset: batch.count,
-            fetchedAt: now(), generation: generation)
+            fetchedAt: now(), generation: generation
+        )
         if generations[category] == generation { feeds[category] = page }
         return page
     }
@@ -72,9 +74,10 @@ actor FeedRepository {
         let result = FeedPage(
             ids: page.ids, items: page.items + items,
             nextOffset: page.nextOffset + batch.count,
-            fetchedAt: page.fetchedAt, generation: page.generation)
+            fetchedAt: page.fetchedAt, generation: page.generation
+        )
         if feeds[category]?.generation == page.generation,
-            (feeds[category]?.nextOffset ?? 0) <= result.nextOffset
+           (feeds[category]?.nextOffset ?? 0) <= result.nextOffset
         {
             feeds[category] = result
         }

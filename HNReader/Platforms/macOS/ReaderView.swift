@@ -202,7 +202,7 @@ import SwiftUI
         @MainActor
         private func loadMore() async {
             guard loadsAutomatically, !isLoading, !isLoadingMore, feed.hasMore,
-                let category = selection.category, !Task.isCancelled
+                  let category = selection.category, !Task.isCancelled
             else { return }
             let request = revision
             isLoadingMore = true

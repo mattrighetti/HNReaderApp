@@ -76,24 +76,24 @@ struct StorySearchView: View {
                 StoryListDestination(item: item)
             }
         #endif
-        .onChange(of: criteria) { _, criteria in
-            items = []
-            nextPage = nil
-            #if os(macOS)
-                selectedItem = nil
-            #endif
-            if criteria.query.isEmpty {
-                request = nil
-                phase = .idle
-            } else {
-                requestPage(0, for: criteria)
+            .onChange(of: criteria) { _, criteria in
+                items = []
+                nextPage = nil
+                #if os(macOS)
+                    selectedItem = nil
+                #endif
+                if criteria.query.isEmpty {
+                    request = nil
+                    phase = .idle
+                } else {
+                    requestPage(0, for: criteria)
+                }
             }
-        }
-        .task(id: request?.id) { [request] in
-            if let request, phase == .loading {
-                await load(request)
+            .task(id: request?.id) { [request] in
+                if let request, phase == .loading {
+                    await load(request)
+                }
             }
-        }
     }
 
     @ViewBuilder
@@ -188,7 +188,7 @@ struct StorySearchView: View {
     private func requestPage(_ page: Int, for criteria: Criteria) {
         if page > 0 {
             guard nextPage == page, phase != .loading, request?.criteria == criteria,
-                self.criteria == criteria
+                  self.criteria == criteria
             else { return }
         }
         request = Request(criteria: criteria, page: page)

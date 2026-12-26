@@ -1,8 +1,7 @@
+@testable import HNReader
 import SwiftUI
 import UIKit
 import XCTest
-
-@testable import HNReader
 
 @MainActor
 final class StoryListViewControllerTests: XCTestCase {
@@ -21,14 +20,16 @@ final class StoryListViewControllerTests: XCTestCase {
         let window = try show(host)
         defer { window.isHidden = true }
         let rows = CommentThreadStore().visibleRows(
-            PreviewData.rootComments, previewThreads: PreviewData.threads, expandPreview: true)
+            PreviewData.rootComments, previewThreads: PreviewData.threads, expandPreview: true
+        )
         let cell = DiscussionCommentCell(frame: CGRect(x: 0, y: 0, width: 390, height: 140))
         host.view.addSubview(cell)
         let appState = PreviewData.appState()
         func configure(_ row: DiscussionRow, saved: Bool = false) {
             cell.configure(
                 DiscussionList.Entry(row, saved: saved), storyAuthor: "alex",
-                appState: appState, showProfile: { _ in })
+                appState: appState, showProfile: { _ in }
+            )
             cell.layoutIfNeeded()
         }
 
@@ -36,16 +37,19 @@ final class StoryListViewControllerTests: XCTestCase {
         configure(original)
         let author = try XCTUnwrap(
             cell.contentView.subviews.compactMap { $0 as? UIButton }
-                .first { $0.accessibilityLabel == "View alex’s profile, original poster" })
+                .first { $0.accessibilityLabel == "View alex’s profile, original poster" }
+        )
         let badge = try XCTUnwrap(
             cell.contentView.subviews.compactMap { $0 as? UILabel }
-                .first { $0.text == "OP" })
+                .first { $0.text == "OP" }
+        )
         XCTAssertFalse(badge.isHidden)
         XCTAssertGreaterThan(badge.frame.minX, author.frame.maxX)
         let highlighted = expectation(
             for: NSPredicate { _, _ in
                 author.accessibilityValue == "New account when posted"
-            }, evaluatedWith: author)
+            }, evaluatedWith: author
+        )
         await fulfillment(of: [highlighted], timeout: 2)
         XCTAssertEqual(author.title(for: .normal), "alex")
         XCTAssertEqual(author.titleColor(for: .normal), .newAccount)
@@ -58,7 +62,7 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(author.titleColor(for: .normal), .newAccount)
         XCTAssertEqual(author.accessibilityValue, "New account when posted")
 
-        configure(try XCTUnwrap(rows.first { $0.item.by == "taylor" }))
+        try configure(XCTUnwrap(rows.first { $0.item.by == "taylor" }))
         XCTAssertNil(title.layer.animation(forKey: "opacity"))
         XCTAssertEqual(author.title(for: .normal), "taylor")
         XCTAssertTrue(badge.isHidden)
@@ -69,7 +73,7 @@ final class StoryListViewControllerTests: XCTestCase {
 
     func testReusedCommentCellConnectsRepliesBeyondIndentLimit() throws {
         let limit = CommentThreadLayout.maximumIndentDepth
-        let items = try (0...(limit + 3)).map { depth -> Item in
+        let items = try (0 ... (limit + 3)).map { depth -> Item in
             let data = try JSONSerialization.data(withJSONObject: [
                 "id": depth + 1, "type": "comment", "by": "reader\(depth)",
                 "kids": depth < limit + 3 ? [depth + 2] : [],
@@ -88,7 +92,9 @@ final class StoryListViewControllerTests: XCTestCase {
             let pixel = try XCTUnwrap(
                 CGContext(
                     data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+            )
             pixel.translateBy(x: 0.5 - x, y: 0.5 - y)
             cell.contentView.layer.render(in: pixel)
             return try XCTUnwrap(pixel.data).load(fromByteOffset: 3, as: UInt8.self) > 0
@@ -97,12 +103,14 @@ final class StoryListViewControllerTests: XCTestCase {
             cell.prepareForReuse()
             cell.configure(
                 DiscussionList.Entry(row, saved: false), storyAuthor: nil,
-                appState: appState, showProfile: { _ in })
+                appState: appState, showProfile: { _ in }
+            )
             cell.layoutIfNeeded()
             let layer = try XCTUnwrap(cell.contentView.layer.sublayers?.compactMap { $0 as? CAShapeLayer }.first)
             XCTAssertEqual(layer.frame, cell.contentView.bounds)
             let stroke = try XCTUnwrap(layer.path).copy(
-                strokingWithWidth: 2, lineCap: .butt, lineJoin: .round, miterLimit: 1)
+                strokingWithWidth: 2, lineCap: .butt, lineJoin: .round, miterLimit: 1
+            )
             let indent = CGFloat(min(row.depth, limit)) * CommentThreadLayout.childIndent
             let x = indent + CommentThreadLayout.spineX
             let labels = cell.contentView.subviews.compactMap { $0 as? UILabel }
@@ -112,17 +120,22 @@ final class StoryListViewControllerTests: XCTestCase {
                 XCTAssertTrue(
                     stroke.contains(
                         CGPoint(
-                            x: indent - 3, y: CommentThreadLayout.childAvatarCenterY)))
+                            x: indent - 3, y: CommentThreadLayout.childAvatarCenterY
+                        )
+                    )
+                )
             } else {
                 XCTAssertTrue(try hasInk(x: x, y: 4), "Missing incoming line at depth \(row.depth)")
                 XCTAssertTrue(
                     labels.contains {
                         !$0.isHidden && $0.text == "Replying to reader\(row.depth - 1)"
-                    })
+                    }
+                )
             }
             XCTAssertEqual(
                 try hasInk(x: x, y: 136), row.depth < items.count - 1,
-                "Incorrect outgoing line at depth \(row.depth)")
+                "Incorrect outgoing line at depth \(row.depth)"
+            )
         }
     }
 
@@ -144,7 +157,7 @@ final class StoryListViewControllerTests: XCTestCase {
 
         func frames() throws -> [CGRect] {
             collection.layoutIfNeeded()
-            return try (0..<collection.numberOfItems(inSection: 0)).map { item in
+            return try (0 ..< collection.numberOfItems(inSection: 0)).map { item in
                 let path = IndexPath(item: item, section: 0)
                 return try XCTUnwrap(collection.layoutAttributesForItem(at: path)).frame
             }
@@ -189,7 +202,8 @@ final class StoryListViewControllerTests: XCTestCase {
                     rows: rows, threads: threads, story: PreviewData.stories[0], appState: appState,
                     header: AnyView(Text("Discussion")), footer: AnyView(EmptyView()),
                     showProfile: { _ in }, exportImage: { _ in }
-                ))
+                )
+            )
             controller.view.layoutIfNeeded()
             collection.layoutIfNeeded()
         }
@@ -219,7 +233,7 @@ final class StoryListViewControllerTests: XCTestCase {
         let window = try show(controller)
         defer { window.isHidden = true }
         let collection = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UICollectionView }.first)
-        let comments = try (1...40).map { id in
+        let comments = try (1 ... 40).map { id in
             // Keep the last six rows offscreen initially even on a large iPad.
             let data = Data(#"{"id":\#(id),"type":"comment","by":"reader","text":"One<p>Two<p>Three"}"#.utf8)
             return try JSONDecoder().decode(Item.self, from: data)
@@ -240,7 +254,8 @@ final class StoryListViewControllerTests: XCTestCase {
                         if requests == 1 { first.fulfill() }
                     },
                     showProfile: { _ in }, exportImage: { _ in }
-                ))
+                )
+            )
             controller.view.layoutIfNeeded()
             collection.layoutIfNeeded()
         }
@@ -255,7 +270,8 @@ final class StoryListViewControllerTests: XCTestCase {
         func flickToEnd() {
             var target = CGPoint(x: 0, y: collection.contentSize.height - collection.bounds.height)
             controller.scrollViewWillEndDragging(
-                collection, withVelocity: CGPoint(x: 0, y: 4), targetContentOffset: &target)
+                collection, withVelocity: CGPoint(x: 0, y: 4), targetContentOffset: &target
+            )
         }
         flickToEnd()
         XCTAssertEqual(requests, 1)
@@ -269,22 +285,22 @@ final class StoryListViewControllerTests: XCTestCase {
 
     func testLongDiscussionKeepsItsPlaceWhenRepliesReturn() async throws {
         let threads = CommentThreadStore()
-        let comments = try (1...80).map { id -> Item in
+        let comments = try (1 ... 80).map { id -> Item in
             let data = try JSONSerialization.data(withJSONObject: [
                 "id": id, "type": "comment", "by": "reader",
                 "text": "Comment \(id) " + String(repeating: "Some longer text. ", count: id % 17),
-                "kids": id == 1 ? Array(2...41) : [],
+                "kids": id == 1 ? Array(2 ... 41) : [],
             ])
             return try JSONDecoder().decode(Item.self, from: data)
         }
         await threads.prepare(comments)
         let first = threads.state(for: comments[0])
-        first.replies = Array(comments[1...40])
+        first.replies = Array(comments[1 ... 40])
         first.nextOffset = 40
         first.repliesExpanded = true
         let appState = PreviewData.appState(includeSavedStories: false)
-        let detail = StoryDetail(
-            item: try XCTUnwrap(PreviewData.stories.first),
+        let detail = try StoryDetail(
+            item: XCTUnwrap(PreviewData.stories.first),
             initialComments: [comments[0]] + comments.dropFirst(41),
             threads: threads, loadsAutomatically: false
         ).environment(appState)
@@ -298,7 +314,8 @@ final class StoryListViewControllerTests: XCTestCase {
         }
         let scroll = try XCTUnwrap(
             descendants(window).compactMap { $0 as? UICollectionView }
-                .first { $0.accessibilityIdentifier == "discussion.list" })
+                .first { $0.accessibilityIdentifier == "discussion.list" }
+        )
         XCTAssertEqual(scroll.numberOfItems(inSection: 0), 82)
         XCTAssertLessThan(scroll.visibleCells.count, 40)
         let originalHeight = scroll.contentSize.height
@@ -308,7 +325,7 @@ final class StoryListViewControllerTests: XCTestCase {
                 .flatMap { descendants($0) }
                 .compactMap { view in
                     guard let text = view as? UITextView, !text.isHidden,
-                        text.convert(text.bounds, to: scroll).intersects(scroll.bounds)
+                          text.convert(text.bounds, to: scroll).intersects(scroll.bounds)
                     else { return nil }
                     return text.text
                 }
@@ -340,7 +357,7 @@ final class StoryListViewControllerTests: XCTestCase {
         // can move text under a stationary viewport.
         let step = scroll.bounds.height / 3
         var previous = original
-        for index in Array(1...12) + Array((0...11).reversed()) {
+        for index in Array(1 ... 12) + Array((0 ... 11).reversed()) {
             scroll.setContentOffset(CGPoint(x: 0, y: start + CGFloat(index) * step), animated: false)
             try await Task.sleep(for: .milliseconds(80))
             let current = visibleText()
@@ -353,7 +370,8 @@ final class StoryListViewControllerTests: XCTestCase {
         func tap(_ id: String) async throws {
             let button = try XCTUnwrap(
                 descendants(scroll).compactMap { $0 as? UIButton }
-                    .first { $0.accessibilityIdentifier == id })
+                    .first { $0.accessibilityIdentifier == id }
+            )
             button.sendActions(for: .touchUpInside)
             try await Task.sleep(for: .milliseconds(100))
         }
@@ -373,7 +391,7 @@ final class StoryListViewControllerTests: XCTestCase {
     }
 
     func testDiscussionResizesLongTextAndLoadsReplyPagesOnce() async throws {
-        let items = try (1...3).map { id -> Item in
+        let items = try (1 ... 3).map { id -> Item in
             let data = try JSONSerialization.data(withJSONObject: [
                 "id": id, "type": "comment", "by": "reader",
                 "text": id == 1 ? String(repeating: "A long comment. ", count: 100) : "Reply \(id)",
@@ -389,8 +407,8 @@ final class StoryListViewControllerTests: XCTestCase {
         }
         await store.prepare([items[0]])
         let state = store.state(for: items[0])
-        let detail = StoryDetail(
-            item: try XCTUnwrap(PreviewData.stories.first), initialComments: [items[0]],
+        let detail = try StoryDetail(
+            item: XCTUnwrap(PreviewData.stories.first), initialComments: [items[0]],
             threads: store, loadsAutomatically: false
         ).environment(PreviewData.appState())
         let window = try show(UIHostingController(rootView: NavigationStack { detail }))
@@ -462,7 +480,7 @@ final class StoryListViewControllerTests: XCTestCase {
         let window = try show(controller)
         defer { window.isHidden = true }
 
-        let rows = try (1...30).map { rank in
+        let rows = try (1 ... 30).map { rank in
             let data = Data(#"{"id":\#(rank),"type":"story","title":"Story"}"#.utf8)
             let item = try JSONDecoder().decode(Item.self, from: data)
             return StoryRow(rank: rank, item: item)
@@ -534,12 +552,12 @@ final class StoryListViewControllerTests: XCTestCase {
             if view.accessibilityIdentifier == "discussion.list" { return view as? UICollectionView }
             return view.subviews.lazy.compactMap { discussion(in: $0) }.first
         }
-        checkBounds(try XCTUnwrap(discussion(in: host.view)))
+        try checkBounds(XCTUnwrap(discussion(in: host.view)))
     }
 
     func testOpeningAnUpvotedStoryMarksItRead() async throws {
         let story = try XCTUnwrap(PreviewData.stories.first)
-        let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let state = try AppState(defaults: XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)))
         let host = UIHostingController(
             rootView: NavigationStack {
                 UpvotesView(username: "reader", initialSubmissions: [story], loadsAutomatically: false)
@@ -710,7 +728,8 @@ final class StoryListViewControllerTests: XCTestCase {
         var selected: Item?
         var page = StoryList.Pagination(
             trigger: .automatic(revision: UUID(), position: 30, prefetchDistance: 6),
-            phase: .loading, loadMore: { XCTFail("Page already in flight") })
+            phase: .loading, loadMore: { XCTFail("Page already in flight") }
+        )
         func update(_ rows: [StoryRow]) {
             let list = StoryList(rows: rows, loadingPageSize: 2, pagination: page) { selected = $0 }
             controller.update(list, appState: state)
@@ -782,7 +801,7 @@ final class StoryListViewControllerTests: XCTestCase {
         let next = expectation(description: "Continue past a fully filtered page")
         var requests = 0
         let revision = UUID()
-        let state = AppState(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let state = try AppState(defaults: XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)))
         func list(offset: Int) -> StoryList {
             let pagination = StoryList.Pagination(
                 trigger: .automatic(revision: revision, position: offset)

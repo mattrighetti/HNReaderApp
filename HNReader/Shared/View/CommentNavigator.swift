@@ -33,11 +33,11 @@ struct CommentNavigation {
         // A short final thread cannot always reach the top of the viewport.
         // Treat it as the end once it is fully visible below an earlier thread.
         if aboveTop != nil,
-            let viewportHeight,
-            let last = ids.last,
-            let frame = frames[last],
-            frame.minY >= 0,
-            frame.maxY <= viewportHeight
+           let viewportHeight,
+           let last = ids.last,
+           let frame = frames[last],
+           frame.minY >= 0,
+           frame.maxY <= viewportHeight
         {
             return ids.count - 1
         }

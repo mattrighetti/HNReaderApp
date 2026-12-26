@@ -2,24 +2,23 @@
 // Created by Mattia Righetti on 12/06/21.
 //
 
+@testable import HNReader
 import XCTest
 
-@testable import HNReader
-
 class HackerNewsTests: XCTestCase {
-    func testItemApiUrlStrings() throws {
+    func testItemApiUrlStrings() {
         let itemUrlExpected = "https://hacker-news.firebaseio.com/v0/item/39.json"
         let itemUrl = HackerNews.API.Item.id(39)
         XCTAssertEqual(itemUrlExpected, itemUrl.urlString)
     }
 
-    func testUserApiUrlString() throws {
+    func testUserApiUrlString() {
         let userUrlExpected = "https://hacker-news.firebaseio.com/v0/user/randomuser.json"
         let userUrl = HackerNews.API.User.id("randomuser")
         XCTAssertEqual(userUrlExpected, userUrl.urlString)
     }
 
-    func testStoriesApiUrlString() throws {
+    func testStoriesApiUrlString() {
         XCTAssertEqual("https://hacker-news.firebaseio.com/v0/topstories.json", HackerNews.API.Stories.top.urlString)
         XCTAssertEqual("https://hacker-news.firebaseio.com/v0/newstories.json", HackerNews.API.Stories.new.urlString)
         XCTAssertEqual("https://hacker-news.firebaseio.com/v0/beststories.json", HackerNews.API.Stories.best.urlString)
@@ -42,7 +41,8 @@ class HackerNewsTests: XCTestCase {
                 URLQueryItem(name: "query", value: query),
                 URLQueryItem(name: "tags", value: "story"),
                 URLQueryItem(name: "page", value: "2"),
-            ])
+            ]
+        )
         XCTAssertTrue(relevanceURL.contains("C%2B%2B"))
         XCTAssertEqual(URLComponents(string: newestURL)?.path, "/api/v1/search_by_date")
     }

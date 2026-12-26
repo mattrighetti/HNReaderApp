@@ -4,8 +4,8 @@
 
 import Foundation
 
-extension Date {
-    public func timeElapsedStringRepresentation(since: Date) -> String {
+public extension Date {
+    func timeElapsedStringRepresentation(since: Date) -> String {
         let elapsedTime = timeIntervalSince(since)
         let years = Int(floor(elapsedTime / 365 / 24 / 60 / 60))
         let days = Int(floor(elapsedTime / 24 / 60 / 60))

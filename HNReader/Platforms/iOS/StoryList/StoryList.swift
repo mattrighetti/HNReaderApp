@@ -35,8 +35,8 @@ struct StoryList: UIViewControllerRepresentable {
     var onRefresh: (() -> Void)?
     let onSelect: (Item) -> Void
 
-    // Keep cached stories visible on refresh failure. An empty filtered page can
-    // still advance through its pagination row without showing an empty state.
+    /// Keep cached stories visible on refresh failure. An empty filtered page can
+    /// still advance through its pagination row without showing an empty state.
     var statusRow: Status? {
         if status == .loading { return nil }
         if case .failed = status { return status }
@@ -47,20 +47,20 @@ struct StoryList: UIViewControllerRepresentable {
         if let page = pagination, page.phase == .loading {
             // Feed offsets include filtered and deleted stories, so counting
             // visible rows would give the next page the wrong starting rank.
-            if loadingPageSize > 0, case .automatic(_, let offset, _) = page.trigger {
+            if loadingPageSize > 0, case let .automatic(_, offset, _) = page.trigger {
                 let start = offset + 1
-                return start..<(start + loadingPageSize)
+                return start ..< (start + loadingPageSize)
             }
             // Search and upvotes receive a whole page at once.
             let start = (rows.last?.rank ?? 0) + 1
-            return start..<(start + 3)
+            return start ..< (start + 3)
         }
-        guard status == .loading, pagination == nil else { return 0..<0 }
+        guard status == .loading, pagination == nil else { return 0 ..< 0 }
         let count = loadingPageSize > 0 ? loadingPageSize : (rows.isEmpty ? FeedRepository.pageSize : 0)
-        return 1..<(1 + count)
+        return 1 ..< (1 + count)
     }
 
-    func makeUIViewController(context: Context) -> StoryListViewController {
+    func makeUIViewController(context _: Context) -> StoryListViewController {
         StoryListViewController()
     }
 
