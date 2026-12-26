@@ -55,19 +55,14 @@ struct ReaderView: View {
     }
 
     var body: some View {
-        // TabView retains each navigation stack. The floating bar owns selection.
-        TabView(selection: $selectedTab) {
-            ForEach(AppTab.allCases, id: \.self) { tab in
-                Tab(value: tab) {
-                    tabContent(tab)
-                        .toolbarVisibility(.hidden, for: .tabBar)
-                } label: {
-                    tab.label
-                }
-            }
+        ReaderTabContainer(selection: selectedTab) {
+            tabContent(selectedTab)
+                .environment(appState)
+                .environment(\.readerTabBarInset, ReaderTabBar.inset)
+                .safeAreaPadding(.bottom, ReaderTabBar.inset)
+                .scrollIndicators(.hidden)
         }
-        .tabViewStyle(.tabBarOnly)
-        .environment(\.readerTabBarInset, ReaderTabBar.height + ReaderTabBar.bottomPadding)
+        .ignoresSafeArea(.container, edges: .bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ReaderTabBar(selectedTab: $selectedTab)
                 .padding(.horizontal, 20)
@@ -117,9 +112,41 @@ struct ReaderView: View {
     }
 }
 
+/// Keep each navigation stack alive without installing a system tab bar.
+/// With no page data source, only the floating bar and deep links switch tabs.
+private struct ReaderTabContainer<Content: View>: UIViewControllerRepresentable {
+    let selection: ReaderView.AppTab
+    @ViewBuilder let content: () -> Content
+
+    final class Coordinator {
+        var hosts: [ReaderView.AppTab: UIHostingController<Content>] = [:]
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIViewController(context: Context) -> UIPageViewController {
+        // Page curl drops the feed and discussion safe-area insets on iPhone Duo.
+        UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
+    }
+
+    func updateUIViewController(_ controller: UIPageViewController, context: Context) {
+        let host: UIHostingController<Content>
+        if let existing = context.coordinator.hosts[selection] {
+            existing.rootView = content()
+            host = existing
+        } else {
+            host = UIHostingController(rootView: content())
+            context.coordinator.hosts[selection] = host
+        }
+        guard controller.viewControllers?.first !== host else { return }
+        controller.setViewControllers([host], direction: .forward, animated: false)
+    }
+}
+
 private struct ReaderTabBar: View {
     static let height: CGFloat = 60
     static let bottomPadding: CGFloat = 8
+    static let inset = height + bottomPadding
 
     @Environment(\.colorScheme) private var colorScheme
     @Binding var selectedTab: ReaderView.AppTab
