@@ -2,15 +2,14 @@
 // Created by Mattia Righetti on 13/06/21.
 //
 
-import XCTest
-
 @testable import HNReader
+import XCTest
 
 class ItemTests: XCTestCase {
     func testItemDateIntervalFormatter() {
         let yesterday = Date(timeIntervalSinceNow: -(60 * 60 * 24))
         let item1 = Item(
-            id: 213412,
+            id: 213_412,
             deleted: false,
             type: .story,
             by: nil,
@@ -155,7 +154,7 @@ extension ItemTests {
 
         // Start with the existing on-disk format so upgrades keep saved stories.
         let story = try decode(#"{"id":42,"type":"story","title":"Keep this story"}"#)
-        defaults.set(try JSONEncoder().encode([story]), forKey: "savedStories")
+        try defaults.set(JSONEncoder().encode([story]), forKey: "savedStories")
         let comment = try decode(
             #"{"id":43,"type":"comment","by":"reader","parent":42,"text":"A useful <i>comment</i> &amp; its context.","kids":[44],"time":1700000000}"#
         )
@@ -171,7 +170,8 @@ extension ItemTests {
         XCTAssertEqual(restored.savedItems.first?.kids, [44])
         XCTAssertEqual(
             restored.savedItems.first?.discussionURL.absoluteString,
-            "https://news.ycombinator.com/item?id=43")
+            "https://news.ycombinator.com/item?id=43"
+        )
 
         restored.toggleSaved(comment)
         XCTAssertEqual(AppState(defaults: defaults).savedItems, [story])

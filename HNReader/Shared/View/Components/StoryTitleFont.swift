@@ -4,7 +4,7 @@ import SwiftUI
 extension Font {
     private static let storyFace: CTFontDescriptor? = {
         guard let url = Bundle.main.url(forResource: "SpaceGrotesk", withExtension: "ttf"),
-            let faces = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]
+              let faces = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor]
         else { return nil }
         return faces.first
     }()

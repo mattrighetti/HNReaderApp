@@ -79,7 +79,7 @@ struct StoryDetail: View {
     /// A later page may still contain visible comments.
     private var emptyDiscussionMessage: LocalizedStringKey? {
         guard comments.isEmpty, !isLoading, errorMessage == nil,
-            hasLoadedMetadata || !loadsAutomatically, !hasMoreComments
+              hasLoadedMetadata || !loadsAutomatically, !hasMoreComments
         else { return nil }
 
         return (item.descendants ?? 0) > 0 ? "No visible comments." : "No comments yet."
@@ -259,7 +259,7 @@ struct StoryDetail: View {
                                     Color.clear.preference(
                                         key: CommentPositions.self,
                                         value: [
-                                            comment.id: geometry.frame(in: .named("discussionScroll"))
+                                            comment.id: geometry.frame(in: .named("discussionScroll")),
                                         ]
                                     )
                                 }

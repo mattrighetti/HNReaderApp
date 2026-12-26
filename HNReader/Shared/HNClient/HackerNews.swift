@@ -1,5 +1,5 @@
 //
-//  HackerNes.swift
+//  HackerNews.swift
 //  HNReader
 //
 //  Created by Mattia Righetti on 12/06/21.
@@ -8,8 +8,8 @@
 import Foundation
 
 /// HackerNews endpoint data structure
-struct HackerNews {
-    public static let endpoint = "https://hacker-news.firebaseio.com/v0"
+enum HackerNews {
+    static let endpoint = "https://hacker-news.firebaseio.com/v0"
 
     /// HackerNews REST API methods
     enum API {
@@ -39,11 +39,11 @@ struct HackerNews {
             case id(String)
             case created(String)
 
-            public var urlString: String {
+            var urlString: String {
                 switch self {
-                case .id(let userId):
+                case let .id(userId):
                     return "\(HackerNews.endpoint)/user/\(userId).json"
-                case .created(let userId):
+                case let .created(userId):
                     return "\(HackerNews.endpoint)/user/\(userId)/created.json"
                 }
             }
@@ -58,8 +58,8 @@ struct HackerNews {
             case job
             case show
 
-            public var urlString: String {
-                "\(HackerNews.endpoint)/\(self.rawValue)stories.json"
+            var urlString: String {
+                "\(HackerNews.endpoint)/\(rawValue)stories.json"
             }
         }
 
@@ -67,9 +67,9 @@ struct HackerNews {
         enum Item {
             case id(Int)
 
-            public var urlString: String {
+            var urlString: String {
                 switch self {
-                case .id(let storyId):
+                case let .id(storyId):
                     return "\(HackerNews.endpoint)/item/\(storyId).json"
                 }
             }

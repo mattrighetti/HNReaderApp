@@ -31,7 +31,7 @@ struct NewsService: Sendable {
 
         guard
             let response = response as? HTTPURLResponse,
-            (200..<300).contains(response.statusCode)
+            (200 ..< 300).contains(response.statusCode)
         else {
             throw URLError(.badServerResponse)
         }
@@ -74,7 +74,7 @@ struct NewsService: Sendable {
     /// Judge account age when the author posted, including in archived threads.
     func isNewAuthor(of item: Item) async -> Bool {
         guard let name = item.by, !name.isEmpty, let time = item.time, time > 0,
-            item.deleted != true, item.dead != true, !Task.isCancelled
+              item.deleted != true, item.dead != true, !Task.isCancelled
         else { return false }
 
         let created = await creationDates.date(for: name) {
@@ -126,11 +126,11 @@ struct NewsService: Sendable {
             func enqueueNext() {
                 guard let index = pending.next() else { return }
                 group.addTask {
-                    (index, try await item(id: ids[index], forceRefresh: forceRefresh))
+                    try (index, await item(id: ids[index], forceRefresh: forceRefresh))
                 }
             }
 
-            for _ in 0..<min(8, ids.count) { enqueueNext() }
+            for _ in 0 ..< min(8, ids.count) { enqueueNext() }
 
             while let (index, item) = try await group.next() {
                 try Task.checkCancellation()

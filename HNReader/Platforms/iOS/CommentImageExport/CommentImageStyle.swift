@@ -47,7 +47,7 @@ struct CommentImageSnapshot: Identifiable {
 
     static func normalizedTitle(_ title: String?) -> String? {
         guard let title = title?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !title.isEmpty
+              !title.isEmpty
         else { return nil }
         return title
     }

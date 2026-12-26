@@ -1,7 +1,6 @@
+@testable import HNReader
 import SwiftUI
 import XCTest
-
-@testable import HNReader
 
 final class FeedLoadingTests: XCTestCase {
     func testNewAuthorUsesAccountAgeAtPostingAndSharesCreationDate() async throws {
@@ -33,7 +32,7 @@ final class FeedLoadingTests: XCTestCase {
             #"{"id":1,"time":100}"#, #"{"id":2,"by":"alice"}"#,
             #"{"id":3,"time":100,"by":"alice","deleted":true}"#,
         ] {
-            let result = await service.isNewAuthor(of: try decode(json))
+            let result = try await service.isNewAuthor(of: decode(json))
             XCTAssertFalse(result)
         }
         XCTAssertEqual(server.totalRequests, 0)
@@ -67,29 +66,30 @@ final class FeedLoadingTests: XCTestCase {
         server.respond(
             "/api/v1/search",
             json: """
-                {
-                    "page": 1,
-                    "nbPages": 3,
-                    "hits": [
-                        {
-                            "objectID": "42",
-                            "title": "An article",
-                            "url": "https://example.com",
-                            "author": "alice",
-                            "created_at_i": 1234,
-                            "points": 9,
-                            "num_comments": 2
-                        },
-                        {
-                            "objectID": "43",
-                            "title": "Ask HN: A question",
-                            "url": null,
-                            "story_text": "A text post"
-                        },
-                        { "objectID": "invalid" }
-                    ]
-                }
-                """)
+            {
+                "page": 1,
+                "nbPages": 3,
+                "hits": [
+                    {
+                        "objectID": "42",
+                        "title": "An article",
+                        "url": "https://example.com",
+                        "author": "alice",
+                        "created_at_i": 1234,
+                        "points": 9,
+                        "num_comments": 2
+                    },
+                    {
+                        "objectID": "43",
+                        "title": "Ask HN: A question",
+                        "url": null,
+                        "story_text": "A text post"
+                    },
+                    { "objectID": "invalid" }
+                ]
+            }
+            """
+        )
         server.respond("/api/v1/search_by_date", json: #"{"page":0,"nbPages":1,"hits":[]}"#)
         let service = NewsService(session: server.session)
 
@@ -123,7 +123,7 @@ final class FeedLoadingTests: XCTestCase {
         firstEight.expectedFulfillmentCount = 8
 
         let ninth = expectation(description: "Next slot refills independently")
-        let initialPaths = Set((1...8).map { "/v0/item/\($0).json" })
+        let initialPaths = Set((1 ... 8).map { "/v0/item/\($0).json" })
 
         server.hold(initialPaths)
         server.observe { path in
@@ -138,7 +138,7 @@ final class FeedLoadingTests: XCTestCase {
 
         let service = NewsService(session: server.session)
         let task = Task {
-            try await service.items(ids: Array(1...12))
+            try await service.items(ids: Array(1 ... 12))
         }
 
         await fulfillment(of: [firstEight], timeout: 3)
@@ -150,7 +150,7 @@ final class FeedLoadingTests: XCTestCase {
         server.releaseAll()
         let result = try await task.value
 
-        XCTAssertEqual(result.map(\.id), Array(1...12))
+        XCTAssertEqual(result.map(\.id), Array(1 ... 12))
         XCTAssertEqual(server.totalRequests, 12)
     }
 
@@ -294,19 +294,23 @@ final class FeedLoadingTests: XCTestCase {
         let cached = try await service.item(id: 42)
         let snapshot = try XCTUnwrap(cached)
         server.respond(
-            path, json: #"{"id":42,"type":"story","kids":[101],"descendants":1}"#)
+            path, json: #"{"id":42,"type":"story","kids":[101],"descendants":1}"#
+        )
 
         let result = try await service.discussionPage(
-            item: snapshot, offset: 0, fetchMetadata: true)
+            item: snapshot, offset: 0, fetchMetadata: true
+        )
 
         XCTAssertEqual(result.item.descendants, 1)
         XCTAssertEqual(result.page.comments.map(\.id), [101])
         XCTAssertEqual(server.count(path), 2)
 
         server.respond(
-            path, json: #"{"id":42,"type":"story","kids":[102,101],"descendants":2}"#)
+            path, json: #"{"id":42,"type":"story","kids":[102,101],"descendants":2}"#
+        )
         let reopened = try await service.discussionPage(
-            item: snapshot, offset: 0, fetchMetadata: true)
+            item: snapshot, offset: 0, fetchMetadata: true
+        )
         XCTAssertEqual(reopened.page.comments.map(\.id), [102, 101])
         XCTAssertEqual(server.count(path), 3)
         XCTAssertEqual(server.count("/v0/item/101.json"), 1)
@@ -318,7 +322,8 @@ final class FeedLoadingTests: XCTestCase {
         let saved = try decode(#"{"id":42,"title":"Saved snapshot"}"#)
         server.respond(
             "/v0/item/42.json",
-            json: #"{"id":42,"title":"Current title","kids":[101,102],"descendants":2}"#)
+            json: #"{"id":42,"title":"Current title","kids":[101,102],"descendants":2}"#
+        )
         let service = NewsService(session: server.session)
         let result = try await service.discussionPage(item: saved, offset: 0, fetchMetadata: true)
         XCTAssertEqual(result.item.title, "Current title")
@@ -376,20 +381,23 @@ final class FeedLoadingTests: XCTestCase {
         defer { server.close() }
         let service = NewsService(session: server.session)
         let item = try decode(
-            "{\"id\":42,\"kids\":[\((1...25).map(String.init).joined(separator: ","))]}")
+            "{\"id\":42,\"kids\":[\((1 ... 25).map(String.init).joined(separator: ","))]}"
+        )
         let first = try await service.discussionPage(item: item, offset: 0, fetchMetadata: false)
         server.respond("/v0/item/25.json", json: "{}", status: 500)
         do {
             _ = try await service.discussionPage(
-                item: item, offset: first.page.nextOffset, fetchMetadata: false)
+                item: item, offset: first.page.nextOffset, fetchMetadata: false
+            )
             XCTFail("Page must fail atomically")
         } catch {}
-        XCTAssertEqual(first.page.comments.map(\.id), Array(1...20))
+        XCTAssertEqual(first.page.comments.map(\.id), Array(1 ... 20))
         XCTAssertEqual(first.page.nextOffset, 20)
         server.respond("/v0/item/25.json", json: #"{"id":25}"#)
         let second = try await service.discussionPage(
-            item: item, offset: first.page.nextOffset, fetchMetadata: false)
-        XCTAssertEqual(second.page.comments.map(\.id), Array(21...25))
+            item: item, offset: first.page.nextOffset, fetchMetadata: false
+        )
+        XCTAssertEqual(second.page.comments.map(\.id), Array(21 ... 25))
         XCTAssertEqual(second.page.nextOffset, 25)
     }
 
@@ -429,7 +437,8 @@ final class FeedLoadingTests: XCTestCase {
         let server = FeedTestServer()
         defer { server.close() }
         server.respond(
-            "/v0/topstories.json", json: "[\((1...65).map(String.init).joined(separator: ","))]")
+            "/v0/topstories.json", json: "[\((1 ... 65).map(String.init).joined(separator: ","))]"
+        )
         server.hold(["/v0/item/30.json", "/v0/item/60.json"])
         let firstReady = expectation(description: "First page waits")
         let secondReady = expectation(description: "Second page waits")
@@ -445,7 +454,7 @@ final class FeedLoadingTests: XCTestCase {
         XCTAssertEqual(server.count("/v0/item/31.json"), 0)
         server.release("/v0/item/30.json")
         let first = try await firstTask.value
-        XCTAssertEqual(first.rows.map(\.id), Array(1...30))
+        XCTAssertEqual(first.rows.map(\.id), Array(1 ... 30))
         let progress = expectation(description: "Next page reports rank 31 before rank 60 finishes")
         let secondTask = Task {
             try await repository.nextPage(after: first, category: .top) { row, count in
@@ -456,7 +465,7 @@ final class FeedLoadingTests: XCTestCase {
         }
         await fulfillment(of: [secondReady, progress], timeout: 3)
         let cached = await repository.cached(.top)
-        XCTAssertEqual(cached?.rows.map(\.id), Array(1...30))
+        XCTAssertEqual(cached?.rows.map(\.id), Array(1 ... 30))
         XCTAssertEqual(server.count("/v0/item/61.json"), 0)
         server.release("/v0/item/60.json")
         let second = try await secondTask.value
@@ -464,8 +473,8 @@ final class FeedLoadingTests: XCTestCase {
             XCTAssertEqual(row.rank, row.id)
             XCTAssertEqual(count, 5)
         }
-        XCTAssertEqual(third.rows.map(\.id), Array(1...65))
-        XCTAssertEqual(third.rows.map(\.rank), Array(1...65))
+        XCTAssertEqual(third.rows.map(\.id), Array(1 ... 65))
+        XCTAssertEqual(third.rows.map(\.rank), Array(1 ... 65))
         XCTAssertFalse(third.hasMore)
     }
 
@@ -479,7 +488,7 @@ final class FeedLoadingTests: XCTestCase {
         _ = try await repository.feed(.best)
         let requests = server.totalRequests
         let restored = try await repository.feed(.top)
-        XCTAssertEqual(restored.rows.map(\.id), Array(1...40))
+        XCTAssertEqual(restored.rows.map(\.id), Array(1 ... 40))
         XCTAssertFalse(restored.hasMore)
         XCTAssertEqual(server.totalRequests, requests)
         let refreshed = try await repository.feed(.top, forceRefresh: true)
@@ -499,11 +508,11 @@ final class FeedLoadingTests: XCTestCase {
             XCTFail("Expected page failure")
         } catch {}
         let cached = await repository.cached(.top)
-        XCTAssertEqual(cached?.rows.map(\.id), Array(1...30))
+        XCTAssertEqual(cached?.rows.map(\.id), Array(1 ... 30))
         XCTAssertTrue(first.hasMore)
         server.respond("/v0/item/35.json", json: #"{"id":35,"title":"Recovered"}"#)
         let retried = try await repository.nextPage(after: first, category: .top)
-        XCTAssertEqual(retried.rows.map(\.id), Array(1...40))
+        XCTAssertEqual(retried.rows.map(\.id), Array(1 ... 40))
         XCTAssertFalse(retried.hasMore)
     }
 
@@ -515,8 +524,8 @@ final class FeedLoadingTests: XCTestCase {
         let repository = FeedRepository(service: NewsService(session: server.session))
         let first = try await repository.feed(.top)
         let page = try await repository.nextPage(after: first, category: .top)
-        XCTAssertEqual(page.rows.map(\.id), [1] + Array(4...40))
-        XCTAssertEqual(page.rows.map(\.rank), [1] + Array(4...40))
+        XCTAssertEqual(page.rows.map(\.id), [1] + Array(4 ... 40))
+        XCTAssertEqual(page.rows.map(\.rank), [1] + Array(4 ... 40))
         XCTAssertFalse(page.hasMore)
     }
 
@@ -525,7 +534,8 @@ final class FeedLoadingTests: XCTestCase {
         defer { server.close() }
         let clock = FeedTestClock()
         let repository = FeedRepository(
-            service: NewsService(session: server.session), now: { clock.now })
+            service: NewsService(session: server.session), now: { clock.now }
+        )
         let first = try await repository.feed(.top)
         clock.advance(61)
         server.respond("/v0/topstories.json", json: "{}", status: 500)
@@ -591,10 +601,10 @@ final class FeedLoadingTests: XCTestCase {
         let server = FeedTestServer()
         defer { server.close() }
         let service = NewsService(session: server.session)
-        let ids = Array(1...31)
+        let ids = Array(1 ... 31)
         XCTAssertEqual(server.totalRequests, 0)
         let first = try await service.commentPage(ids: ids, offset: 0, pageSize: 15)
-        XCTAssertEqual(first.comments.map(\.id), Array(1...15))
+        XCTAssertEqual(first.comments.map(\.id), Array(1 ... 15))
         XCTAssertEqual(server.count("/v0/item/16.json"), 0)
         let second = try await service.commentPage(ids: ids, offset: first.nextOffset, pageSize: 15)
         let third = try await service.commentPage(ids: ids, offset: second.nextOffset, pageSize: 15)
@@ -642,15 +652,14 @@ final class FeedLoadingTests: XCTestCase {
     func testUserCommentsRetryIncludesCommentsFromTheEarlierSuccessfulBatch() async throws {
         let server = FeedTestServer()
         defer { server.close() }
-        for id in 1...40 {
+        for id in 1 ... 40 {
             server.respond(
                 "/v0/item/\(id).json",
-                json:
-                    "{\"id\":\(id),\"type\":\"\(id <= 5 ? "comment" : "story")\",\"by\":\"reader\"}"
+                json: "{\"id\":\(id),\"type\":\"\(id <= 5 ? "comment" : "story")\",\"by\":\"reader\"}"
             )
         }
         let service = NewsService(session: server.session)
-        let ids = Array(1...40)
+        let ids = Array(1 ... 40)
         server.respond("/v0/item/21.json", json: "{}", status: 500)
         do {
             _ = try await service.userCommentPage(username: "reader", submitted: ids, offset: 0)
@@ -658,8 +667,9 @@ final class FeedLoadingTests: XCTestCase {
         } catch {}
         server.respond("/v0/item/21.json", json: #"{"id":21,"type":"story","by":"reader"}"#)
         let result = try await service.userCommentPage(
-            username: "reader", submitted: ids, offset: 0)
-        XCTAssertEqual(result.page.comments.map(\.id), Array(1...5))
+            username: "reader", submitted: ids, offset: 0
+        )
+        XCTAssertEqual(result.page.comments.map(\.id), Array(1 ... 5))
         XCTAssertEqual(result.page.nextOffset, 40)
     }
 
@@ -668,10 +678,12 @@ final class FeedLoadingTests: XCTestCase {
         defer { server.close() }
         server.respond(
             "/v0/user/reader.json",
-            json: #"{"id":"reader","created":1,"karma":1,"submitted":[99,1]}"#)
+            json: #"{"id":"reader","created":1,"karma":1,"submitted":[99,1]}"#
+        )
         server.respond("/v0/item/99.json", json: #"{"id":99,"type":"comment","by":"reader"}"#)
         let result = try await NewsService(session: server.session).userCommentPage(
-            username: "reader", submitted: [1], offset: 1, forceRefresh: true)
+            username: "reader", submitted: [1], offset: 1, forceRefresh: true
+        )
         XCTAssertEqual(result.submitted, [99, 1])
         XCTAssertEqual(result.page.comments.map(\.id), [99])
         XCTAssertEqual(result.page.nextOffset, 2)
@@ -682,7 +694,8 @@ final class FeedLoadingTests: XCTestCase {
         let server = FeedTestServer()
         defer { server.close() }
         let result = try await NewsService(session: server.session).userCommentPage(
-            username: "reader", submitted: Array(1...200), offset: 0)
+            username: "reader", submitted: Array(1 ... 200), offset: 0
+        )
         XCTAssertTrue(result.page.comments.isEmpty)
         XCTAssertEqual(result.page.nextOffset, 80)
         XCTAssertEqual(server.totalRequests, 80)
@@ -698,7 +711,8 @@ final class FeedLoadingTests: XCTestCase {
         let service = NewsService(session: server.session)
         let task = Task {
             try await service.userCommentPage(
-                username: "reader", submitted: Array(1...40), offset: 0)
+                username: "reader", submitted: Array(1 ... 40), offset: 0
+            )
         }
         await fulfillment(of: [started], timeout: 3)
         task.cancel()
@@ -709,7 +723,8 @@ final class FeedLoadingTests: XCTestCase {
         server.observe { _ in }
         server.releaseAll()
         let result = try await service.userCommentPage(
-            username: "reader", submitted: Array(1...40), offset: 0)
+            username: "reader", submitted: Array(1 ... 40), offset: 0
+        )
         XCTAssertEqual(result.page.comments.map(\.id), [1])
         XCTAssertEqual(result.page.nextOffset, 40)
     }
@@ -729,7 +744,8 @@ final class FeedLoadingTests: XCTestCase {
         let server = FeedTestServer()
         defer { server.close() }
         server.respond(
-            "/v0/topstories.json", json: "[\((1...65).map(String.init).joined(separator: ","))]")
+            "/v0/topstories.json", json: "[\((1 ... 65).map(String.init).joined(separator: ","))]"
+        )
         let repository = FeedRepository(service: NewsService(session: server.session))
         _ = try await repository.feed(.top)
         let second = expectation(description: "Second page requested")
@@ -743,7 +759,7 @@ final class FeedLoadingTests: XCTestCase {
         window.makeKeyAndOrderFront(nil)
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(server.count("/v0/item/31.json"), 0)
-        let scroll = try XCTUnwrap(Self.tableScrollView(in: try XCTUnwrap(window.contentView)))
+        let scroll = try XCTUnwrap(try Self.tableScrollView(in: XCTUnwrap(window.contentView)))
         Self.scrollToBottom(scroll)
         await fulfillment(of: [second], timeout: 3)
         try await Task.sleep(for: .milliseconds(150))
@@ -763,7 +779,7 @@ final class FeedLoadingTests: XCTestCase {
         let repository = FeedRepository(service: NewsService(session: server.session))
         let first = try await repository.feed(.top)
         let suite = "HNReaderTests.Unread.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let state = AppState(defaults: defaults)
         for item in first.items { state.markRead(item) }
@@ -775,7 +791,7 @@ final class FeedLoadingTests: XCTestCase {
         await fulfillment(of: [loaded], timeout: 3)
         try await Task.sleep(for: .milliseconds(100))
         let cached = await repository.cached(.top)
-        XCTAssertEqual(cached?.rows.filter { $0.id > 30 }.map(\.id), Array(31...40))
+        XCTAssertEqual(cached?.rows.filter { $0.id > 30 }.map(\.id), Array(31 ... 40))
     }
 
     @MainActor
@@ -783,15 +799,16 @@ final class FeedLoadingTests: XCTestCase {
         let server = FeedTestServer()
         defer { server.close() }
         server.respond(
-            "/v0/topstories.json", json: "[\((1...65).map(String.init).joined(separator: ","))]")
+            "/v0/topstories.json", json: "[\((1 ... 65).map(String.init).joined(separator: ","))]"
+        )
         let repository = FeedRepository(service: NewsService(session: server.session))
         _ = try await repository.feed(.top)
         let suite = "HNReaderTests.UnreadPages.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let state = AppState(defaults: defaults)
-        for id in 1...60 {
-            state.markRead(try decode("{\"id\":\(id)}"))
+        for id in 1 ... 60 {
+            try state.markRead(decode("{\"id\":\(id)}"))
         }
         let loaded = expectation(description: "Unread third page requested")
         server.observe { if $0 == "/v0/item/65.json" { loaded.fulfill() } }
@@ -809,8 +826,9 @@ final class FeedLoadingTests: XCTestCase {
         let server = FeedTestServer()
         defer { server.close() }
         server.respond(
-            "/v0/topstories.json", json: "[\((1...65).map(String.init).joined(separator: ","))]")
-        for id in 31...60 {
+            "/v0/topstories.json", json: "[\((1 ... 65).map(String.init).joined(separator: ","))]"
+        )
+        for id in 31 ... 60 {
             server.respond("/v0/item/\(id).json", json: "{\"id\":\(id),\"deleted\":true}")
         }
         let repository = FeedRepository(service: NewsService(session: server.session))
@@ -821,12 +839,12 @@ final class FeedLoadingTests: XCTestCase {
         defer { window.close() }
         window.makeKeyAndOrderFront(nil)
         try await Task.sleep(for: .milliseconds(200))
-        let scroll = try XCTUnwrap(Self.tableScrollView(in: try XCTUnwrap(window.contentView)))
+        let scroll = try XCTUnwrap(try Self.tableScrollView(in: XCTUnwrap(window.contentView)))
         Self.scrollToBottom(scroll)
         await fulfillment(of: [loaded], timeout: 3)
         try await Task.sleep(for: .milliseconds(100))
         let cached = await repository.cached(.top)
-        XCTAssertEqual(cached?.rows.map(\.id), Array(1...30) + Array(61...65))
+        XCTAssertEqual(cached?.rows.map(\.id), Array(1 ... 30) + Array(61 ... 65))
         XCTAssertEqual(cached?.nextOffset, 65)
     }
 
@@ -836,14 +854,16 @@ final class FeedLoadingTests: XCTestCase {
     ) -> NSWindow {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1200, height: 650),
-            styleMask: [.titled], backing: .buffered, defer: false)
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
         window.isReleasedWhenClosed = false
         let defaults = UserDefaults(suiteName: "HNReaderTests.Window.\(UUID().uuidString)")!
         window.contentView = NSHostingView(
             rootView: HomeView(
                 initialUnreadOnly: unreadOnly, repository: repository
             )
-            .environment(state ?? AppState(defaults: defaults)))
+            .environment(state ?? AppState(defaults: defaults))
+        )
         return window
     }
 
@@ -854,7 +874,7 @@ final class FeedLoadingTests: XCTestCase {
     @MainActor
     private static func tableScrollView(in view: NSView) -> NSScrollView? {
         if let scroll = view as? NSScrollView,
-            let table = scroll.documentView as? NSTableView, table.numberOfRows >= 30
+           let table = scroll.documentView as? NSTableView, table.numberOfRows >= 30
         {
             return scroll
         }
@@ -865,7 +885,8 @@ final class FeedLoadingTests: XCTestCase {
     private static func scrollToBottom(_ scroll: NSScrollView) {
         guard let document = scroll.documentView else { return }
         scroll.contentView.scroll(
-            to: NSPoint(x: 0, y: document.bounds.height - scroll.contentSize.height))
+            to: NSPoint(x: 0, y: document.bounds.height - scroll.contentSize.height)
+        )
         scroll.reflectScrolledClipView(scroll.contentView)
     }
 }
@@ -986,7 +1007,7 @@ private final class FeedTestProtocol: URLProtocol, @unchecked Sendable {
         _ = lock.withLock { handlers.removeValue(forKey: token) }
     }
 
-    override class func canInit(with request: URLRequest) -> Bool {
+    override class func canInit(with _: URLRequest) -> Bool {
         true
     }
 

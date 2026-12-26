@@ -33,11 +33,7 @@ final class ItemCache: @unchecked Sendable {
     func item(id: Int) -> Item? {
         let key = NSNumber(value: id)
 
-        guard let entry = storage.object(forKey: key) else {
-            return nil
-        }
-
-        guard entry.expiresAt > now() else {
+        guard let entry = storage.object(forKey: key), entry.expiresAt > now() else {
             return nil
         }
 

@@ -1,5 +1,5 @@
 //
-//  ConditionalRedacted.swift
+//  ConditionalRedactedModifier.swift
 //  HNReader
 //
 //  Created by Mattia Righetti on 04/11/23.
@@ -23,9 +23,9 @@ extension View {
     func redactIfNull(_ obj: Any?) -> some View {
         switch obj {
         case .none:
-            return self.modifier(ConditionalRedactedModifier(isRedacted: true))
-        case .some(_):
-            return self.modifier(ConditionalRedactedModifier(isRedacted: false))
+            return modifier(ConditionalRedactedModifier(isRedacted: true))
+        case .some:
+            return modifier(ConditionalRedactedModifier(isRedacted: false))
         }
     }
 }
@@ -36,7 +36,7 @@ extension View {
             .redactIfNull("Loaded")
 
         Text("A story still loading")
-            .redactIfNull(Optional<String>.none)
+            .redactIfNull(String?.none)
     }
     .padding(24)
 }

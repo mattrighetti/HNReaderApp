@@ -15,13 +15,15 @@ struct HomeView: View {
             ReaderView(
                 initialRows: initialRows, repository: repository,
                 loadsAutomatically: loadsAutomatically,
-                previewComments: previewComments, previewThreads: previewThreads)
+                previewComments: previewComments, previewThreads: previewThreads
+            )
         #else
             ReaderView(
                 initialRows: initialRows, initialSelection: initialSelection,
                 initialUnreadOnly: initialUnreadOnly, repository: repository,
                 selectedID: selectedID, loadsAutomatically: loadsAutomatically,
-                previewComments: previewComments, previewThreads: previewThreads)
+                previewComments: previewComments, previewThreads: previewThreads
+            )
         #endif
     }
 }

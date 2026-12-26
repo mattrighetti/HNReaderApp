@@ -26,12 +26,12 @@ final class CommentImageShareFile: Identifiable {
 struct CommentImageShareSheet: UIViewControllerRepresentable {
     let file: CommentImageShareFile
 
-    func makeUIViewController(context: Context) -> UIActivityViewController {
+    func makeUIViewController(context _: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: [file.url], applicationActivities: nil)
         // Retain the file through the activity's completion, including cancellation.
         controller.completionWithItemsHandler = { [file] _, _, _, _ in _ = file }
         return controller
     }
 
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+    func updateUIViewController(_: UIActivityViewController, context _: Context) {}
 }

@@ -109,42 +109,42 @@ struct UserCommentsView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
-            #if os(macOS)
-                ToolbarItem(placement: .navigation) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
+            .toolbar {
+                #if os(macOS)
+                    ToolbarItem(placement: .navigation) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                        }
+                        .buttonStyle(.plain)
+                        .help("Back to profile")
+                        .accessibilityLabel("Back to profile")
                     }
-                    .buttonStyle(.plain)
-                    .help("Back to profile")
-                    .accessibilityLabel("Back to profile")
-                }
-            #else
-                Link(destination: threadsURL) {
-                    Label("View on HN", systemImage: "safari")
-                }
-                .clickableCursor()
-                .help("View comments on Hacker News")
-            #endif
-        }
-        .refreshable {
-            if loadsAutomatically {
-                await loadComments(forceRefresh: true)
+                #else
+                    Link(destination: threadsURL) {
+                        Label("View on HN", systemImage: "safari")
+                    }
+                    .clickableCursor()
+                    .help("View comments on Hacker News")
+                #endif
             }
-        }
-        .task(id: loadRequest) {
-            if loadsAutomatically && completedRequest != loadRequest {
-                await loadComments(forceRefresh: retryRefresh)
+            .refreshable {
+                if loadsAutomatically {
+                    await loadComments(forceRefresh: true)
+                }
             }
-        }
+            .task(id: loadRequest) {
+                if loadsAutomatically && completedRequest != loadRequest {
+                    await loadComments(forceRefresh: retryRefresh)
+                }
+            }
     }
+
     @MainActor
     private func loadComments(forceRefresh: Bool = false) async {
         let attempt = loadRequest
-        guard !Task.isCancelled else { return }
-        guard forceRefresh || hasMoreComments else { return }
+        guard !Task.isCancelled, forceRefresh || hasMoreComments else { return }
         let request = UUID()
         activeRequest = request
         retryRefresh = forceRefresh
@@ -154,7 +154,8 @@ struct UserCommentsView: View {
         do {
             let result = try await service.userCommentPage(
                 username: username, submitted: submittedIDs, offset: nextOffset,
-                forceRefresh: forceRefresh)
+                forceRefresh: forceRefresh
+            )
             try Task.checkCancellation()
             guard activeRequest == request, loadRequest == attempt else { return }
             let known = Set((forceRefresh ? [] : comments).map(\.id))
@@ -165,12 +166,11 @@ struct UserCommentsView: View {
             completedRequest = attempt
             retryRefresh = false
         } catch {
-            if activeRequest == request && !Task.isCancelled {
+            if activeRequest == request, !Task.isCancelled {
                 errorMessage = error.localizedDescription
             }
         }
     }
-
 }
 
 #if DEBUG
@@ -179,7 +179,8 @@ struct UserCommentsView: View {
             UserCommentsView(
                 username: "alex", submitted: PreviewData.comments.map(\.id),
                 initialComments: PreviewData.rootComments,
-                previewThreads: PreviewData.threads, loadsAutomatically: false)
+                previewThreads: PreviewData.threads, loadsAutomatically: false
+            )
         }
         .environment(PreviewData.appState())
     }

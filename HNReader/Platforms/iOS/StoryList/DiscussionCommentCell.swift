@@ -23,8 +23,8 @@ final class DiscussionCommentCell: UICollectionViewCell {
         return label
     }()
 
-    // Each button reads the current entry at tap time because the collection
-    // view can reuse the cell for a different comment.
+    /// Each button reads the current entry at tap time because the collection
+    /// view can reuse the cell for a different comment.
     private lazy var author: UIButton = {
         let button = UIButton(type: .system)
         button.titleLabel?.font = .systemFont(ofSize: Metrics.headerFontSize, weight: .semibold)
@@ -131,7 +131,8 @@ final class DiscussionCommentCell: UICollectionViewCell {
         }
     }
 
-    required init?(coder: NSCoder) {
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
@@ -351,16 +352,16 @@ final class DiscussionCommentCell: UICollectionViewCell {
     }
 }
 
-extension DiscussionList.Entry {
-    fileprivate var showsParent: Bool { row.replyingTo != nil }
+private extension DiscussionList.Entry {
+    var showsParent: Bool { row.replyingTo != nil }
 
-    fileprivate var canExpand: Bool {
+    var canExpand: Bool {
         (row.item.text?.count ?? 0) > CommentThreadLayout.expansionThreshold
     }
 
-    fileprivate var hasActions: Bool { canExpand || replyCount > 0 }
+    var hasActions: Bool { canExpand || replyCount > 0 }
 
-    fileprivate var lineLimit: Int? {
+    var lineLimit: Int? {
         canExpand && !textExpanded ? CommentThreadLayout.collapsedLineLimit : nil
     }
 }

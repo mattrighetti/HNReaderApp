@@ -1,7 +1,6 @@
+@testable import HNReader
 import SwiftUI
 import XCTest
-
-@testable import HNReader
 
 final class SplitColumnWidthTests: XCTestCase {
     @MainActor
@@ -15,7 +14,8 @@ final class SplitColumnWidthTests: XCTestCase {
         let host = NSHostingController(
             rootView: HomeView(initialSelection: .saved)
                 .environment(state)
-                .frame(minWidth: 864, minHeight: 600))
+                .frame(minWidth: 864, minHeight: 600)
+        )
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1600, height: 800),

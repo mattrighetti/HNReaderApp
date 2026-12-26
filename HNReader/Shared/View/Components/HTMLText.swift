@@ -85,12 +85,12 @@ struct HTMLText: View {
                 let traits = NSFontManager.shared.traits(of: font)
                 let targetSize =
                     traits.contains(.fixedPitchFontMask)
-                    ? max(11, fontSize - 2)
-                    : fontSize
+                        ? max(11, fontSize - 2)
+                        : fontSize
                 let base =
                     traits.contains(.fixedPitchFontMask)
-                    ? NSFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
-                    : NSFont.systemFont(ofSize: targetSize)
+                        ? NSFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
+                        : NSFont.systemFont(ofSize: targetSize)
 
                 value.addAttribute(
                     .font,
@@ -106,12 +106,12 @@ struct HTMLText: View {
                 let traits = descriptor.symbolicTraits
                 let targetSize =
                     traits.contains(.traitMonoSpace)
-                    ? max(11, fontSize - 2)
-                    : fontSize
+                        ? max(11, fontSize - 2)
+                        : fontSize
                 let base =
                     traits.contains(.traitMonoSpace)
-                    ? UIFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
-                    : UIFont.systemFont(ofSize: targetSize)
+                        ? UIFont.monospacedSystemFont(ofSize: targetSize, weight: .regular)
+                        : UIFont.systemFont(ofSize: targetSize)
                 let styledDescriptor = base.fontDescriptor.withSymbolicTraits(traits) ?? base.fontDescriptor
                 value.addAttribute(
                     .font,
@@ -152,11 +152,11 @@ struct HTMLText: View {
 #Preview("Rich text · Light", traits: .fixedLayout(width: 520, height: 280)) {
     HTMLText(
         text: """
-            <p>Readable text with <b>emphasis</b>, <i>italics</i>, and
-            <a href="https://news.ycombinator.com">a selectable link</a>.</p>
-            <p>Paragraphs should wrap naturally in the discussion pane.</p>
-            <pre><code>let message = "Stay curious."</code></pre>
-            """
+        <p>Readable text with <b>emphasis</b>, <i>italics</i>, and
+        <a href="https://news.ycombinator.com">a selectable link</a>.</p>
+        <p>Paragraphs should wrap naturally in the discussion pane.</p>
+        <pre><code>let message = "Stay curious."</code></pre>
+        """
     )
     .padding(20)
     .preferredColorScheme(.light)

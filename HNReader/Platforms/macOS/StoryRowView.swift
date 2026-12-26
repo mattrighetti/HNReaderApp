@@ -113,8 +113,8 @@ struct StoryRowView: View {
 
             items =
                 includesComment
-                ? Array(PreviewData.comments.prefix(1)) + Array(PreviewData.stories.prefix(2))
-                : PreviewData.stories
+                    ? Array(PreviewData.comments.prefix(1)) + Array(PreviewData.stories.prefix(2))
+                    : PreviewData.stories
             let state = PreviewData.appState()
             if includesComment, let comment = PreviewData.comments.first {
                 state.toggleSaved(comment)

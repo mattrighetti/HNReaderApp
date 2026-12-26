@@ -1,7 +1,6 @@
+@testable import HNReader
 import SwiftUI
 import XCTest
-
-@testable import HNReader
 
 final class CommentThreadStoreTests: XCTestCase {
     @MainActor
@@ -9,12 +8,12 @@ final class CommentThreadStoreTests: XCTestCase {
         let store = CommentThreadStore()
         let parent = try comment(1, kids: [2, 4])
         let reply = try comment(2, kids: [3])
-        let roots = [parent, try comment(5)]
+        let roots = try [parent, comment(5)]
         let row = store.state(for: parent)
         row.replies = [reply]
         row.nextOffset = 1
         row.repliesExpanded = true
-        let nested = store.state(for: reply, initialReplies: [try comment(3)], expanded: true)
+        let nested = try store.state(for: reply, initialReplies: [comment(3)], expanded: true)
         let visible = store.visibleRows(roots)
         XCTAssertEqual(visible.map(\.id), [.comment(1), .comment(2), .comment(3), .more(1), .comment(5)])
         XCTAssertEqual(visible.map(\.depth), [0, 1, 2, 0, 0])
@@ -39,14 +38,14 @@ final class CommentThreadStoreTests: XCTestCase {
         nested.textExpanded = true
         nested.repliesExpanded = true
 
-        let revisited = store.state(for: try comment(1, kids: [2, 3, 4]))
+        let revisited = try store.state(for: comment(1, kids: [2, 3, 4]))
         XCTAssertTrue(revisited.repliesExpanded)
         XCTAssertEqual(revisited.nextOffset, 2)
         XCTAssertEqual(revisited.replies, [reply])
         XCTAssertFalse(revisited.needsReplyPage(for: parent))
         revisited.replyAttempt += 1
         XCTAssertTrue(revisited.needsReplyPage(for: parent))
-        let child = store.state(for: try XCTUnwrap(revisited.replies.first))
+        let child = try store.state(for: XCTUnwrap(revisited.replies.first))
         XCTAssertTrue(child.textExpanded)
         XCTAssertTrue(child.repliesExpanded)
         XCTAssertFalse(CommentThreadStore().state(for: parent).repliesExpanded)
@@ -60,7 +59,7 @@ final class CommentThreadStoreTests: XCTestCase {
         row.repliesExpanded = true
         store.collapsed = true
         XCTAssertTrue(row.isCollapsed)
-        let child = store.state(for: try comment(2))
+        let child = try store.state(for: comment(2))
         XCTAssertTrue(child.isCollapsed)
         row.isCollapsed = false
         XCTAssertFalse(store.state(for: parent).isCollapsed)
@@ -139,7 +138,7 @@ final class CommentNavigationTests: XCTestCase {
     }
 
     @MainActor
-    func testNativeScrollJumpsOverLongRepliesAndBackToPreviousParent() async throws {
+    func testNativeScrollJumpsOverLongRepliesAndBackToPreviousParent() async {
         let model = NavigationHarnessModel()
         let initial = expectation(description: "First thread laid out")
         let second = expectation(description: "Second thread aligned at top")
@@ -219,7 +218,7 @@ private struct NavigationHarness: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(1...3, id: \.self) { id in
+                    ForEach(1 ... 3, id: \.self) { id in
                         VStack(alignment: .leading) {
                             Text("Top-level comment \(id)")
 

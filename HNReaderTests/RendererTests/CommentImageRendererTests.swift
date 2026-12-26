@@ -1,26 +1,26 @@
+@testable import HNReader
 import UIKit
 import XCTest
-
-@testable import HNReader
 
 @MainActor
 final class CommentImageRendererTests: XCTestCase {
     private let snapshot = CommentImageSnapshot(
         id: 8863, author: "dhouston",
         html: """
-            <p>The best tools make sharing an idea feel effortless.</p>
-            <p>&gt; Make something people want.</p>
-            <p>Keep <i>the context</i>, credit the author, and link to the
-            <a href="https://news.ycombinator.com">conversation</a>. &amp; enjoy it 👋</p>
-            <pre><code>let idea = "Share the conversation"</code></pre>
-            """
+        <p>The best tools make sharing an idea feel effortless.</p>
+        <p>&gt; Make something people want.</p>
+        <p>Keep <i>the context</i>, credit the author, and link to the
+        <a href="https://news.ycombinator.com">conversation</a>. &amp; enjoy it 👋</p>
+        <pre><code>let idea = "Share the conversation"</code></pre>
+        """
     )
 
     func testEveryPaletteProducesBoundedPNGAndPreservesText() async throws {
         let formatted = try await CommentImageRenderer.format(snapshot)
         for palette in CommentImageStyle.Palette.allCases {
             let output = try CommentImageRenderer.render(
-                snapshot: snapshot, formatted: formatted, style: CommentImageStyle(palette: palette))
+                snapshot: snapshot, formatted: formatted, style: CommentImageStyle(palette: palette)
+            )
             let image = try XCTUnwrap(UIImage(data: output.png)?.cgImage)
             XCTAssertEqual(image.width, 1080)
             XCTAssertLessThanOrEqual(image.height, 4096)
@@ -81,7 +81,8 @@ final class CommentImageRendererTests: XCTestCase {
 
     func testOverflowFailsInsteadOfTruncating() async throws {
         let long = CommentImageSnapshot(
-            id: 1, author: "reader", html: String(repeating: "<p>A longer conversation.</p>", count: 100))
+            id: 1, author: "reader", html: String(repeating: "<p>A longer conversation.</p>", count: 100)
+        )
         let formatted = try await CommentImageRenderer.format(long)
         XCTAssertThrowsError(try CommentImageRenderer.render(snapshot: long, formatted: formatted, style: .init())) {
             guard case CommentImageRenderer.Failure.tooLong = $0 else {
@@ -94,7 +95,8 @@ final class CommentImageRendererTests: XCTestCase {
         let formatted = try await CommentImageRenderer.format(snapshot)
         let branded = try CommentImageRenderer.render(snapshot: snapshot, formatted: formatted, style: .init())
         let unbranded = try CommentImageRenderer.render(
-            snapshot: snapshot, formatted: formatted, style: CommentImageStyle(watermark: false))
+            snapshot: snapshot, formatted: formatted, style: CommentImageStyle(watermark: false)
+        )
         XCTAssertEqual(branded.text, unbranded.text)
         XCTAssertGreaterThan(branded.image.size.height, unbranded.image.size.height)
     }
@@ -113,13 +115,15 @@ final class CommentImageRendererTests: XCTestCase {
     func testArticleTitleIsOptionalAndWrapsWithoutChangingComment() async throws {
         let titled = CommentImageSnapshot(
             id: snapshot.id, author: snapshot.author, html: snapshot.html,
-            articleTitle: "My YC app: Dropbox — Throw away your USB drive")
+            articleTitle: "My YC app: Dropbox — Throw away your USB drive"
+        )
         let formatted = try await CommentImageRenderer.format(titled)
         let plain = try CommentImageRenderer.render(snapshot: snapshot, formatted: formatted, style: .init())
         let titleOff = try CommentImageRenderer.render(snapshot: titled, formatted: formatted, style: .init())
         XCTAssertEqual(plain.png, titleOff.png)
         let titleOn = try CommentImageRenderer.render(
-            snapshot: titled, formatted: formatted, style: CommentImageStyle(includeArticleTitle: true))
+            snapshot: titled, formatted: formatted, style: CommentImageStyle(includeArticleTitle: true)
+        )
         XCTAssertEqual(titleOn.text, plain.text)
         XCTAssertGreaterThan(titleOn.image.size.height, plain.image.size.height)
         let attachment = XCTAttachment(data: titleOn.png, uniformTypeIdentifier: "public.png")
@@ -135,7 +139,8 @@ final class CommentImageRendererTests: XCTestCase {
             XCTAssertEqual($0 as? CommentImageRenderer.Failure, .articleTitleUnavailable)
         }
         let resolved = try CommentImageRenderer.render(
-            snapshot: snapshot, formatted: formatted, style: style, articleTitle: "Loaded story title")
+            snapshot: snapshot, formatted: formatted, style: style, articleTitle: "Loaded story title"
+        )
         XCTAssertEqual(resolved.text, formatted.string)
         XCTAssertNoThrow(try CommentImageRenderer.render(snapshot: snapshot, formatted: formatted, style: .init()))
     }
@@ -145,7 +150,8 @@ final class CommentImageRendererTests: XCTestCase {
         XCTAssertThrowsError(
             try CommentImageRenderer.render(
                 snapshot: snapshot, formatted: formatted, style: CommentImageStyle(includeArticleTitle: true),
-                articleTitle: String(repeating: "A long article title that wraps across lines. ", count: 100))
+                articleTitle: String(repeating: "A long article title that wraps across lines. ", count: 100)
+            )
         ) {
             XCTAssertEqual($0 as? CommentImageRenderer.Failure, .tooLong)
         }
@@ -155,10 +161,11 @@ final class CommentImageRendererTests: XCTestCase {
         let snapshot = CommentImageSnapshot(
             id: 123, author: String(repeating: "reader", count: 12),
             html: """
-                <p>日本語のコメント。مرحبا بالعالم 👨‍👩‍👧‍👦</p>
-                <p>https://example.com/\(String(repeating: "longpath", count: 30))</p>
-                <pre><code>\(String(repeating: "long_identifier_", count: 25))</code></pre>
-                """)
+            <p>日本語のコメント。مرحبا بالعالم 👨‍👩‍👧‍👦</p>
+            <p>https://example.com/\(String(repeating: "longpath", count: 30))</p>
+            <pre><code>\(String(repeating: "long_identifier_", count: 25))</code></pre>
+            """
+        )
         let formatted = try await CommentImageRenderer.format(snapshot)
         let output = try CommentImageRenderer.render(snapshot: snapshot, formatted: formatted, style: .init())
         XCTAssertEqual(output.text, formatted.string)
@@ -192,7 +199,8 @@ final class CommentImageRendererTests: XCTestCase {
             let background = luminance(palette.background)
             let foreground = luminance(palette.ink)
             XCTAssertGreaterThanOrEqual(
-                (max(background, foreground) + 0.05) / (min(background, foreground) + 0.05), 4.5)
+                (max(background, foreground) + 0.05) / (min(background, foreground) + 0.05), 4.5
+            )
         }
     }
 }

@@ -45,7 +45,7 @@ extension HNAuthenticationError: LocalizedError {
             return "Hacker News returned an unexpected response."
         case .notAuthenticated:
             return "Your Hacker News session has expired. Sign in again to view your upvotes."
-        case .server(let statusCode):
+        case let .server(statusCode):
             return "Hacker News could not sign you in (HTTP \(statusCode))."
         }
     }
@@ -118,7 +118,7 @@ actor HNAuthenticationClient {
 
             await captureCookies(from: response)
 
-            guard (200..<400).contains(response.statusCode) else {
+            guard (200 ..< 400).contains(response.statusCode) else {
                 throw HNAuthenticationError.server(statusCode: response.statusCode)
             }
 
@@ -195,7 +195,7 @@ actor HNAuthenticationClient {
         }
         await captureCookies(from: response)
 
-        guard (200..<300).contains(response.statusCode) else {
+        guard (200 ..< 300).contains(response.statusCode) else {
             throw HNAuthenticationError.server(statusCode: response.statusCode)
         }
         guard let html = String(data: data, encoding: .utf8) else {
@@ -366,8 +366,8 @@ actor HNAuthenticationClient {
         let normalizedHost = host.lowercased()
         let normalizedCookieDomain =
             cookieDomain
-            .trimmingCharacters(in: CharacterSet(charactersIn: "."))
-            .lowercased()
+                .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+                .lowercased()
         return normalizedHost == normalizedCookieDomain
             || normalizedHost.hasSuffix(".\(normalizedCookieDomain)")
     }

@@ -40,7 +40,7 @@ final class AppState {
         // Keep the existing key for compatibility; Item stores stories and comments.
         savedItems =
             defaults.data(forKey: "savedStories")
-            .flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
+                .flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
         readIDs = Set(defaults.array(forKey: "readStories") as? [Int] ?? [])
     }
 

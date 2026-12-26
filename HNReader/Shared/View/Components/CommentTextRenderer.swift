@@ -64,14 +64,14 @@ enum CommentTextFormatter {
             #if os(iOS)
                 if let font = value.attribute(.font, at: markerLocation, effectiveRange: nil)
                     as? UIFont,
-                    font.fontDescriptor.symbolicTraits.contains(.traitMonoSpace)
+                   font.fontDescriptor.symbolicTraits.contains(.traitMonoSpace)
                 {
                     continue
                 }
             #else
                 if let font = value.attribute(.font, at: markerLocation, effectiveRange: nil)
                     as? NSFont,
-                    NSFontManager.shared.traits(of: font).contains(.fixedPitchFontMask)
+                   NSFontManager.shared.traits(of: font).contains(.fixedPitchFontMask)
                 {
                     continue
                 }
@@ -83,7 +83,7 @@ enum CommentTextFormatter {
             if nextLocation < value.length {
                 let nextCharacter = (value.string as NSString).character(at: nextLocation)
                 if let scalar = UnicodeScalar(nextCharacter),
-                    CharacterSet.whitespaces.contains(scalar)
+                   CharacterSet.whitespaces.contains(scalar)
                 {
                     deletionLength += 1
                 }
@@ -119,7 +119,7 @@ enum CommentTextFormatter {
                 ) as? NSParagraphStyle
             let style =
                 (existing?.mutableCopy() as? NSMutableParagraphStyle)
-                ?? NSMutableParagraphStyle()
+                    ?? NSMutableParagraphStyle()
 
             style.lineSpacing = lineSpacing
             style.paragraphSpacing = NSMaxRange(range) < value.length ? paragraphSpacing : 0
@@ -226,7 +226,7 @@ enum CommentTextFormatter {
             Coordinator()
         }
 
-        func makeUIView(context: Context) -> UITextView {
+        func makeUIView(context _: Context) -> UITextView {
             Self.makeTextView()
         }
 
@@ -285,8 +285,8 @@ enum CommentTextFormatter {
             textView.textContainer.maximumNumberOfLines = maximumNumberOfLines ?? 0
             textView.textContainer.lineBreakMode =
                 maximumNumberOfLines == nil
-                ? .byWordWrapping
-                : .byTruncatingTail
+                    ? .byWordWrapping
+                    : .byTruncatingTail
 
             textView.textStorage.setAttributedString(attributed)
             textView.invalidateIntrinsicContentSize()
@@ -296,7 +296,7 @@ enum CommentTextFormatter {
         func sizeThatFits(
             _ proposal: ProposedViewSize,
             uiView: UITextView,
-            context: Context
+            context _: Context
         ) -> CGSize? {
             guard let width = proposal.width, width > 0 else {
                 return nil
@@ -307,7 +307,6 @@ enum CommentTextFormatter {
             )
             return CGSize(width: width, height: ceil(size.height))
         }
-
     }
 #else
     /// AppKit uses the same TextKit formatter and quote attributes as iOS. The
@@ -375,7 +374,7 @@ enum CommentTextFormatter {
             Coordinator()
         }
 
-        func makeNSView(context: Context) -> NSTextView {
+        func makeNSView(context _: Context) -> NSTextView {
             let textStorage = NSTextStorage()
             let layoutManager = CommentLayoutManager()
             let textContainer = NSTextContainer(
@@ -425,8 +424,8 @@ enum CommentTextFormatter {
             textView.textContainer?.maximumNumberOfLines = maximumNumberOfLines ?? 0
             textView.textContainer?.lineBreakMode =
                 maximumNumberOfLines == nil
-                ? .byWordWrapping
-                : .byTruncatingTail
+                    ? .byWordWrapping
+                    : .byTruncatingTail
             textView.textStorage?.setAttributedString(attributed)
             textView.needsLayout = true
             textView.invalidateIntrinsicContentSize()
@@ -435,7 +434,7 @@ enum CommentTextFormatter {
         func sizeThatFits(
             _ proposal: ProposedViewSize,
             nsView textView: NSTextView,
-            context: Context
+            context _: Context
         ) -> CGSize? {
             guard
                 let width = proposal.width,

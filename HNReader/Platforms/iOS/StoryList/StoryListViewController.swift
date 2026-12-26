@@ -24,7 +24,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
         var itemID: Int? {
             switch self {
-            case .story(let id), .comment(let id): id
+            case let .story(id), let .comment(id): id
             case .placeholder, .status, .pagination: nil
             }
         }
@@ -35,9 +35,9 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
         var accessibilityIdentifier: String? {
             switch self {
-            case .story(let id): "story.\(id)"
-            case .comment(let id): "savedComment.\(id)"
-            case .placeholder(let rank): "storyPlaceholder.\(rank)"
+            case let .story(id): "story.\(id)"
+            case let .comment(id): "savedComment.\(id)"
+            case let .placeholder(rank): "storyPlaceholder.\(rank)"
             case .status, .pagination: nil
             }
         }
@@ -110,9 +110,9 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         UITableViewDiffableDataSource<Int, RowID>(tableView: tableView) {
             [weak self] table, indexPath, id in
             guard let self, let list = self.list, let appState = self.appState,
-                let cell = table.dequeueReusableCell(
-                    withIdentifier: id.cellKind.rawValue, for: indexPath
-                ) as? ListCell
+                  let cell = table.dequeueReusableCell(
+                      withIdentifier: id.cellKind.rawValue, for: indexPath
+                  ) as? ListCell
             else { return UITableViewCell() }
 
             cell.itemID = id.itemID
@@ -120,12 +120,12 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             cell.accessibilityIdentifier = id.accessibilityIdentifier
 
             switch id {
-            case .story(let itemID), .comment(let itemID):
+            case let .story(itemID), let .comment(itemID):
                 guard let row = self.rowsByID[itemID] else { return cell }
                 cell.contentConfiguration = UIHostingConfiguration {
                     StoryRowView(row: row, configuration: list.rowConfiguration).environment(appState)
                 }.margins(.all, 0)
-            case .placeholder(let rank):
+            case let .placeholder(rank):
                 cell.contentConfiguration = UIHostingConfiguration {
                     StoryRowPlaceholder(rank: rank, announcesLoading: rank == list.reservedRanks.lowerBound)
                         .environment(appState)
@@ -189,8 +189,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         var changed: [RowID] = []
         let rebuild =
             rowsChanged || previous?.reservedRanks != list.reservedRanks
-            || (previous?.statusRow == nil) != (list.statusRow == nil)
-            || (previous?.pagination == nil) != (list.pagination == nil)
+                || (previous?.statusRow == nil) != (list.statusRow == nil)
+                || (previous?.pagination == nil) != (list.pagination == nil)
         if rebuild {
             snapshot = NSDiffableDataSourceSnapshot<Int, RowID>()
             snapshot.appendSections([0])
@@ -224,7 +224,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             changed.append(.status)
         }
         if let page = list.pagination, let old = previous?.pagination,
-            old.phase != page.phase || old.trigger != page.trigger
+           old.phase != page.phase || old.trigger != page.trigger
         {
             changed.append(.pagination)
         }
@@ -245,7 +245,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
 
         guard let id = dataSource.itemIdentifier(for: indexPath)?.itemID,
-            let item = rowsByID[id]?.item
+              let item = rowsByID[id]?.item
         else { return }
 
         list?.onSelect(item)
@@ -255,7 +255,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         _: UITableView, willDisplay cell: UITableViewCell, forRowAt _: IndexPath
     ) {
         if let list, let id = (cell as? ListCell)?.itemID, let row = rowsByID[id],
-            list.reservedRanks.contains(row.rank)
+           list.reservedRanks.contains(row.rank)
         {
             cell.contentView.revealFromPlaceholder()
         }
@@ -280,8 +280,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     {
         guard let id = dataSource.itemIdentifier(for: indexPath)?.itemID else { return 60 }
         guard let measurement = rowMeasurements[id],
-            measurement.width == tableView.bounds.width,
-            measurement.contentSizeCategory == traitCollection.preferredContentSizeCategory
+              measurement.width == tableView.bounds.width,
+              measurement.contentSizeCategory == traitCollection.preferredContentSizeCategory
         else { return 88 }
         return measurement.height
     }
@@ -298,11 +298,11 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
     private func prefetchStart(projected: Bool) -> IndexPath? {
         guard let list, list.status != .loading, let pagination = list.pagination,
-            case .automatic(_, _, let distance) = pagination.trigger,
-            !projected || distance > 0,
-            pagination.phase == .idle,
-            requestedPage != pagination.trigger,
-            let footer = dataSource.indexPath(for: .pagination)
+              case let .automatic(_, _, distance) = pagination.trigger,
+              !projected || distance > 0,
+              pagination.phase == .idle,
+              requestedPage != pagination.trigger,
+              let footer = dataSource.indexPath(for: .pagination)
         else { return nil }
         return IndexPath(row: max(0, footer.row - distance), section: footer.section)
     }
@@ -315,7 +315,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             guard let self else { return }
             paginationCheckScheduled = false
             guard let start = prefetchStart(projected: false),
-                let last = tableView.indexPathsForVisibleRows?.last, last.row >= start.row
+                  let last = tableView.indexPathsForVisibleRows?.last, last.row >= start.row
             else { return }
             requestPage()
         }
@@ -329,7 +329,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
         guard velocity.y > 0, let start = prefetchStart(projected: true) else { return }
         let bottom =
             targetContentOffset.pointee.y + scrollView.bounds.height
-            - scrollView.adjustedContentInset.bottom
+                - scrollView.adjustedContentInset.bottom
         guard bottom >= tableView.rectForRow(at: start).minY else { return }
         requestPage()
     }
@@ -342,7 +342,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
     @ViewBuilder private func statusView(for status: StoryList.Status) -> some View {
         switch status {
-        case .failed(let error):
+        case let .failed(error):
             ContentUnavailableView {
                 Label("Couldn’t load stories", systemImage: "wifi.exclamationmark")
             } description: {
@@ -351,14 +351,14 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
                 Button("Try Again", action: { [weak self] in self?.refresh() })
             }
         case .loading:
-            EmptyView()  // The snapshot reserves individual rows for the initial page.
-        case .empty(let title, let message, let systemImage):
+            EmptyView() // The snapshot reserves individual rows for the initial page.
+        case let .empty(title, message, systemImage):
             ContentUnavailableView(title, systemImage: systemImage, description: Text(message))
         }
     }
 
     @ViewBuilder private func paginationView(for pagination: StoryList.Pagination) -> some View {
-        if case .failed(let error) = pagination.phase {
+        if case let .failed(error) = pagination.phase {
             VStack(spacing: 8) {
                 Text(error).font(.footnote).foregroundStyle(.secondary)
                 Button("Retry", action: { [weak self] in self?.requestPage() })

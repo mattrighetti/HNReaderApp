@@ -71,7 +71,7 @@ final class CommentThreadStore {
     @ObservationIgnored private var rows: [Int: CommentRowState] = [:]
     let replyPage: ([Int], Int) async throws -> CommentPage
 
-    // Apply the global toggle to existing rows and use it as the default for new ones.
+    /// Apply the global toggle to existing rows and use it as the default for new ones.
     var collapsed: Bool {
         didSet {
             for row in rows.values { row.isCollapsed = collapsed }
@@ -189,10 +189,10 @@ final class CommentRowState {
             // The thread may have closed or a newer task may have taken over
             // while we were fetching and formatting the replies.
             guard activeRequest == request,
-                replyAttempt == attempt,
-                repliesExpanded,
-                !isCollapsed,
-                !Task.isCancelled
+                  replyAttempt == attempt,
+                  repliesExpanded,
+                  !isCollapsed,
+                  !Task.isCancelled
             else { return }
 
             replies += page.comments
@@ -232,7 +232,7 @@ struct DiscussionRow: Identifiable {
     var indent: CGFloat { CGFloat(branches.count) * CommentThreadLayout.childIndent }
     var replyingTo: String? { depth > CommentThreadLayout.maximumIndentDepth ? parentAuthor : nil }
 
-    // The cursor counts every fetched ID, including deleted or hidden replies.
+    /// The cursor counts every fetched ID, including deleted or hidden replies.
     @MainActor var replyCount: Int {
         state.replies.count + max(0, (item.kids?.count ?? 0) - state.nextOffset)
     }
@@ -334,7 +334,8 @@ struct CommentView: View {
             ForEach(store.visibleRows([item], previewThreads: previewThreads, expandPreview: expandPreview)) { row in
                 DiscussionCell(
                     row: row, threads: store, storyAuthor: storyAuthor, storyTitle: storyTitle,
-                    showsContextAction: showsContextAction && row.depth == 0)
+                    showsContextAction: showsContextAction && row.depth == 0
+                )
             }
         }
     }
@@ -382,7 +383,8 @@ struct DiscussionCell: View {
                 .stroke(
                     CommentThreadLayout.lineColor(for: colorScheme),
                     style: StrokeStyle(
-                        lineWidth: CommentThreadLayout.lineWidth, lineCap: .butt, lineJoin: .round)
+                        lineWidth: CommentThreadLayout.lineWidth, lineCap: .butt, lineJoin: .round
+                    )
                 )
                 .allowsHitTesting(false)
         }
@@ -455,7 +457,8 @@ struct DiscussionCell: View {
                 .help(state.isCollapsed ? "Expand comment" : "Collapse comment and replies")
                 .accessibilityLabel(state.isCollapsed ? "Expand comment" : "Collapse comment and replies")
                 .accessibilityHint(
-                    state.isCollapsed ? "Expands this comment" : "Collapses this comment and its replies")
+                    state.isCollapsed ? "Expands this comment" : "Collapses this comment and its replies"
+                )
             }
             .frame(height: CommentThreadLayout.headerHeight)
 
@@ -466,7 +469,8 @@ struct DiscussionCell: View {
                     if let text = item.text {
                         CommentTextView(
                             html: text, state: state, replyingTo: row.replyingTo,
-                            showsActions: hasActions, actions: actions)
+                            showsActions: hasActions, actions: actions
+                        )
                     } else {
                         actions
                     }
@@ -524,9 +528,9 @@ struct DiscussionCell: View {
             }
         }
         #if os(iOS)
-            .sheet(item: $imageExport) { snapshot in
-                CommentImageExportView(snapshot: snapshot)
-            }
+        .sheet(item: $imageExport) { snapshot in
+            CommentImageExportView(snapshot: snapshot)
+        }
         #endif
     }
 
@@ -857,21 +861,21 @@ struct ThreadLines: Shape, Equatable {
 
     #Preview("Comment · Read more and replies", traits: .fixedLayout(width: 390, height: 600)) {
         let text = String(
-            repeating:
-                "<p>A longer comment keeps the discussion readable, with text expansion and replies available together below the message.</p>",
-            count: 10)
+            repeating: "<p>A longer comment keeps the discussion readable, with text expansion and replies available together below the message.</p>",
+            count: 10
+        )
         let fixture: [String: Any] = [
             "id": 800, "type": "comment", "by": "alex", "text": text,
             "kids": [401, 402], "time": Int(Date().addingTimeInterval(-3600).timeIntervalSince1970),
         ]
         if let data = try? JSONSerialization.data(withJSONObject: fixture),
-            let item = try? JSONDecoder().decode(Item.self, from: data)
+           let item = try? JSONDecoder().decode(Item.self, from: data)
         {
             ScrollView {
                 CommentView(
                     item: item,
                     previewThreads: PreviewData.threads.merging([
-                        800: PreviewData.threads[400] ?? []
+                        800: PreviewData.threads[400] ?? [],
                     ]) { _, latest in latest }
                 )
                 .padding(20)

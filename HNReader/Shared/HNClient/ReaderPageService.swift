@@ -8,10 +8,7 @@ extension NewsService {
 
         while current.type == .comment {
             try Task.checkCancellation()
-            guard let parentID = current.parent, visited.insert(parentID).inserted else {
-                throw URLError(.resourceUnavailable)
-            }
-            guard let parent = try await item(id: parentID) else {
+            guard let parentID = current.parent, visited.insert(parentID).inserted, let parent = try await item(id: parentID) else {
                 throw URLError(.resourceUnavailable)
             }
             current = parent
@@ -62,7 +59,8 @@ extension NewsService {
             current = snapshot
         }
         let page = try await commentPage(
-            ids: current.kids ?? [], offset: offset, onComment: onComment)
+            ids: current.kids ?? [], offset: offset, onComment: onComment
+        )
         try Task.checkCancellation()
         return DiscussionPage(item: current, page: page)
     }
@@ -96,6 +94,7 @@ extension NewsService {
             scanned += batch.count
         } while comments.count < 15 && cursor < ids.count && scanned < 80
         return UserCommentPage(
-            submitted: ids, page: CommentPage(comments: comments, nextOffset: cursor))
+            submitted: ids, page: CommentPage(comments: comments, nextOffset: cursor)
+        )
     }
 }

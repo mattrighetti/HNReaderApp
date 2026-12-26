@@ -60,7 +60,7 @@ struct CommentPlaceholder: View {
 
             VStack(alignment: .leading, spacing: Metrics.bodyLineSpacing) {
                 let count = Self.lines(at: index)
-                ForEach(0..<count, id: \.self) { line in
+                ForEach(0 ..< count, id: \.self) { line in
                     RoundedRectangle(cornerRadius: 2)
                         .frame(height: 12)
                         .scaleEffect(x: line == count - 1 ? 0.55 : 1, y: 1, anchor: .leading)

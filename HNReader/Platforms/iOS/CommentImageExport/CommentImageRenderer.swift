@@ -52,7 +52,7 @@ enum CommentImageRenderer {
         body.enumerateAttribute(.paragraphStyle, in: fullRange) { value, range, _ in
             let paragraph =
                 (value as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle
-                ?? NSMutableParagraphStyle()
+                    ?? NSMutableParagraphStyle()
             paragraph.lineBreakMode = .byWordWrapping
             paragraph.tailIndent = 0
             body.addAttribute(.paragraphStyle, value: paragraph, range: range)
@@ -112,14 +112,17 @@ enum CommentImageRenderer {
             if style.watermark, let logo {
                 let logoRect = CGRect(
                     x: inset, y: brandingY + (brandingHeight - logoSize) / 2,
-                    width: logoSize, height: logoSize)
+                    width: logoSize, height: logoSize
+                )
                 context.cgContext.saveGState()
                 UIBezierPath(roundedRect: logoRect, cornerRadius: 6).addClip()
                 logo.draw(in: logoRect)
                 context.cgContext.restoreGState()
                 branding.draw(
                     at: CGPoint(
-                        x: inset + logoSize + 8, y: brandingY + (brandingHeight - branding.height) / 2))
+                        x: inset + logoSize + 8, y: brandingY + (brandingHeight - branding.height) / 2
+                    )
+                )
             }
         }
         guard let image = UIImage(data: png, scale: scale) else { throw Failure.encoding }
@@ -133,7 +136,8 @@ enum CommentImageRenderer {
             string: value,
             attributes: [
                 .font: UIFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color,
-            ])
+            ]
+        )
     }
 
     private static func layout(_ text: NSAttributedString) -> TextLayout {

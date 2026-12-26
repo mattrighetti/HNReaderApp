@@ -62,18 +62,19 @@ private struct CommentTextPreview: View {
 
     var body: some View {
         CommentTextView(
-            html: html, state: state, replyingTo: replyingTo, showsActions: false, actions: EmptyView())
+            html: html, state: state, replyingTo: replyingTo, showsActions: false, actions: EmptyView()
+        )
     }
 }
 
 #Preview("Comment text · Quotes", traits: .fixedLayout(width: 390, height: 430)) {
     CommentTextPreview(
         html: """
-            <p>&gt; The best interfaces make the conversation easy to follow, even when the quoted passage wraps onto another line.</p>
-            <p>I agree. A restrained rule is enough to distinguish the quoted material without turning it into a card.</p>
-            <p>&gt; A second quote should receive its own marker.</p>
-            <p>And paragraphs should have a little breathing room between them.</p>
-            """
+        <p>&gt; The best interfaces make the conversation easy to follow, even when the quoted passage wraps onto another line.</p>
+        <p>I agree. A restrained rule is enough to distinguish the quoted material without turning it into a card.</p>
+        <p>&gt; A second quote should receive its own marker.</p>
+        <p>And paragraphs should have a little breathing room between them.</p>
+        """
     )
     .padding(20)
 }
@@ -82,18 +83,18 @@ private struct CommentTextPreview: View {
     ScrollView {
         CommentTextPreview(
             html: #"""
-                <p>Hacker News comments are mostly plain text, but they can contain <i>emphasis</i>, <b>strong text</b>, and <a href="https://news.ycombinator.com/formatdoc">links</a>.</p>
-                <p>Paragraphs should keep their breathing room, while escaped characters such as <code>&lt;T&gt;</code> remain readable.</p>
-                <pre><code>struct Story {
-                    let id: Int
-                    let title: String
+            <p>Hacker News comments are mostly plain text, but they can contain <i>emphasis</i>, <b>strong text</b>, and <a href="https://news.ycombinator.com/formatdoc">links</a>.</p>
+            <p>Paragraphs should keep their breathing room, while escaped characters such as <code>&lt;T&gt;</code> remain readable.</p>
+            <pre><code>struct Story {
+                let id: Int
+                let title: String
 
-                    func summary() -&gt; String {
-                        "\(id): \(title)"
-                    }
-                }</code></pre>
-                <p>&gt; Quoted text receives a compact rule without losing selection.</p>
-                """#
+                func summary() -&gt; String {
+                    "\(id): \(title)"
+                }
+            }</code></pre>
+            <p>&gt; Quoted text receives a compact rule without losing selection.</p>
+            """#
         )
         .padding(20)
     }
@@ -102,14 +103,14 @@ private struct CommentTextPreview: View {
 #Preview("Comment text · Code and links", traits: .fixedLayout(width: 640, height: 420)) {
     CommentTextPreview(
         html: """
-            <p>I reduced the example to this:</p>
-            <pre><code>let values = [1, 2, 3]
-                .map { $0 * 2 }
-                .filter { $0 &gt; 2 }
+        <p>I reduced the example to this:</p>
+        <pre><code>let values = [1, 2, 3]
+            .map { $0 * 2 }
+            .filter { $0 &gt; 2 }
 
-            print(values) // [4, 6]</code></pre>
-            <p>The relevant behavior is described in <a href="https://developer.apple.com/documentation/swift">the Swift documentation</a>.</p>
-            """
+        print(values) // [4, 6]</code></pre>
+        <p>The relevant behavior is described in <a href="https://developer.apple.com/documentation/swift">the Swift documentation</a>.</p>
+        """
     )
     .padding(24)
 }
@@ -117,12 +118,12 @@ private struct CommentTextPreview: View {
 #Preview("Comment text · Dark", traits: .fixedLayout(width: 390, height: 360)) {
     CommentTextPreview(
         html: """
-            <p>&gt; Quotes should remain visible in dark mode.</p>
-            <p>A dark-mode sample with <i>emphasis</i>, <code>inline code</code>, and a preformatted block:</p>
-            <pre><code>if isReadable {
-                render(comment)
-            }</code></pre>
-            """,
+        <p>&gt; Quotes should remain visible in dark mode.</p>
+        <p>A dark-mode sample with <i>emphasis</i>, <code>inline code</code>, and a preformatted block:</p>
+        <pre><code>if isReadable {
+            render(comment)
+        }</code></pre>
+        """,
         replyingTo: "pg"
     )
     .padding(20)

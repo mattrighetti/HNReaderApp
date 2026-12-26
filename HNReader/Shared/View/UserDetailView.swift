@@ -52,7 +52,8 @@ struct UserDetailView: View {
                         ContentUnavailableView {
                             Label(
                                 "Couldn’t load profile",
-                                systemImage: "person.crop.circle.badge.exclamationmark")
+                                systemImage: "person.crop.circle.badge.exclamationmark"
+                            )
                         } description: {
                             Text(errorMessage)
                         } actions: {
@@ -74,30 +75,30 @@ struct UserDetailView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
-            #if os(macOS)
-                if showsMacDismissButton {
-                    ToolbarItem(placement: .navigation) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "chevron.left")
+            .toolbar {
+                #if os(macOS)
+                    if showsMacDismissButton {
+                        ToolbarItem(placement: .navigation) {
+                            Button {
+                                dismiss()
+                            } label: {
+                                Image(systemName: "chevron.left")
+                            }
+                            .buttonStyle(.plain)
+                            .help("Back to story")
+                            .accessibilityLabel("Back to story")
                         }
-                        .buttonStyle(.plain)
-                        .help("Back to story")
-                        .accessibilityLabel("Back to story")
                     }
-                }
-            #endif
-        }
-        .refreshable {
-            if loadsAutomatically {
-                await loadUser(forceRefresh: true)
+                #endif
             }
-        }
-        .task(id: retryRequest) {
-            if loadsAutomatically { await loadUser() }
-        }
+            .refreshable {
+                if loadsAutomatically {
+                    await loadUser(forceRefresh: true)
+                }
+            }
+            .task(id: retryRequest) {
+                if loadsAutomatically { await loadUser() }
+            }
     }
 
     private var profileBackground: some View {
@@ -107,7 +108,7 @@ struct UserDetailView: View {
     @MainActor
     private func loadUser(forceRefresh: Bool = false) async {
         guard !Task.isCancelled else { return }
-        if user != nil && !forceRefresh { return }
+        if user != nil, !forceRefresh { return }
         let request = UUID()
         activeRequest = request
         isLoading = true
@@ -122,7 +123,7 @@ struct UserDetailView: View {
             guard activeRequest == request else { return }
             user = result
         } catch {
-            if activeRequest == request && !Task.isCancelled {
+            if activeRequest == request, !Task.isCancelled {
                 errorMessage = error.localizedDescription
             }
         }
@@ -319,9 +320,8 @@ struct UserDetailView: View {
     }
 }
 
-extension View {
-    @ViewBuilder
-    fileprivate func solidCard(cornerRadius: CGFloat) -> some View {
+private extension View {
+    func solidCard(cornerRadius: CGFloat) -> some View {
         background(
             PlatformColors.textBackground,
             in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -353,7 +353,9 @@ private struct UserAvatar: View {
                     Circle().fill(
                         LinearGradient(
                             colors: [.orange, Color(red: 0.94, green: 0.35, blue: 0.06)], startPoint: .topLeading,
-                            endPoint: .bottomTrailing))
+                            endPoint: .bottomTrailing
+                        )
+                    )
                 } else {
                     Circle().fill(color.opacity(0.13))
                 }
@@ -375,9 +377,8 @@ private struct UserAvatar: View {
                     id: "pg",
                     created: 1_160_418_092,
                     karma: 155_782,
-                    about:
-                        "Bug fixer. <a href=\"https://ycombinator.com\">Y Combinator</a> cofounder.",
-                    submitted: Array(1...1320)
+                    about: "Bug fixer. <a href=\"https://ycombinator.com\">Y Combinator</a> cofounder.",
+                    submitted: Array(1 ... 1320)
                 ),
                 initialComments: PreviewData.rootComments,
                 previewThreads: PreviewData.threads,

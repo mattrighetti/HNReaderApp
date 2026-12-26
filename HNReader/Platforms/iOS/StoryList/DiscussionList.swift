@@ -34,8 +34,8 @@ struct DiscussionList: UIViewControllerRepresentable {
             error = row.state.errorMessage
         }
 
-        // The formatter replaces the attributed string when the HTML changes.
-        // Identity lets us skip a full text comparison on every update.
+        /// The formatter replaces the attributed string when the HTML changes.
+        /// Identity lets us skip a full text comparison on every update.
         func matches(_ other: Entry) -> Bool {
             saved == other.saved
                 && collapsed == other.collapsed
@@ -63,7 +63,7 @@ struct DiscussionList: UIViewControllerRepresentable {
     let showProfile: (String) -> Void
     let exportImage: (CommentImageSnapshot) -> Void
 
-    func makeUIViewController(context: Context) -> DiscussionListController {
+    func makeUIViewController(context _: Context) -> DiscussionListController {
         DiscussionListController()
     }
 
@@ -86,7 +86,7 @@ private final class DiscussionFlowLayout: UICollectionViewFlowLayout {
     ) -> UICollectionViewLayoutInvalidationContext {
         let context = super.invalidationContext(forBoundsChange: newBounds)
         if newBounds.width != collectionView?.bounds.width,
-            let flow = context as? UICollectionViewFlowLayoutInvalidationContext
+           let flow = context as? UICollectionViewFlowLayoutInvalidationContext
         {
             flow.invalidateFlowLayoutDelegateMetrics = true
             flow.invalidateFlowLayoutAttributes = true
@@ -98,8 +98,8 @@ private final class DiscussionFlowLayout: UICollectionViewFlowLayout {
 /// One collection section holds the story header, comments in reading order
 /// and the retry footer.
 final class DiscussionListController: UIViewController, UICollectionViewDelegateFlowLayout {
-    // Each thread's "More replies" control has its own row ID. The footer
-    // below belongs to the entire discussion.
+    /// Each thread's "More replies" control has its own row ID. The footer
+    /// below belongs to the entire discussion.
     private enum ID: Hashable {
         case header
         case row(DiscussionRow.ID)
@@ -216,7 +216,8 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         snapshot.appendItems(
             next.rows.enumerated().map { index, entry in
                 entry.map { .row($0.row.id) } ?? .placeholder(index)
-            })
+            }
+        )
         snapshot.appendItems([.footer])
 
         // UIKit handles insertions and removals. Existing IDs need an explicit
@@ -227,7 +228,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         for entry in ready {
             let id = entry.row.id
             guard let old = previous[id] else {
-                if replacingPlaceholders && !entry.row.isFooter { revealing.insert(id) }
+                if replacingPlaceholders, !entry.row.isFooter { revealing.insert(id) }
                 continue
             }
 
@@ -273,7 +274,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
             return cell
 
-        case .placeholder(let index):
+        case let .placeholder(index):
             let cell = collection.dequeueReusableCell(withReuseIdentifier: "placeholder", for: path)
             let first = index == list.rows.firstIndex(where: { $0 == nil })
             cell.accessibilityIdentifier = "commentPlaceholder.\(index)"
@@ -283,7 +284,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
             .margins(.all, 0)
             return cell
 
-        case .row(let key):
+        case let .row(key):
             guard let entry = entries[key] else { return nil }
 
             // SwiftUI runs the reply-loading task. Give it the row ID so a
@@ -324,10 +325,10 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     }
 
     func collectionView(
-        _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell,
+        _: UICollectionView, willDisplay cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
-        if case .row(let id) = source.itemIdentifier(for: indexPath), revealing.remove(id) != nil {
+        if case let .row(id) = source.itemIdentifier(for: indexPath), revealing.remove(id) != nil {
             cell.contentView.revealFromPlaceholder()
         }
         schedulePaginationCheck()
@@ -352,7 +353,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     }
 
     func scrollViewWillEndDragging(
-        _ scrollView: UIScrollView, withVelocity velocity: CGPoint,
+        _: UIScrollView, withVelocity velocity: CGPoint,
         targetContentOffset: UnsafeMutablePointer<CGPoint>
     ) {
         guard velocity.y > 0 else { return }
@@ -361,14 +362,14 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
     private func prefetchComments(at offset: CGPoint) {
         guard viewIfLoaded?.window != nil, let loadMore = list?.loadMore,
-            let footer = source.indexPath(for: .footer)
+              let footer = source.indexPath(for: .footer)
         else { return }
 
         // Count displayed rows so expanded replies move the trigger down with the footer.
         let start = IndexPath(item: max(1, footer.item - 6), section: footer.section)
         let bottom = offset.y + collection.bounds.height
         guard let frame = collection.layoutAttributesForItem(at: start)?.frame,
-            bottom >= frame.minY
+              bottom >= frame.minY
         else { return }
 
         // A fast swipe and willDisplay can both request the same page before SwiftUI updates.
@@ -378,14 +379,14 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
     // MARK: - Single-column sizing
 
-    // The header's two 8-point insets leave a 760-point text column on wide screens.
+    /// The header's two 8-point insets leave a 760-point text column on wide screens.
     private func rowMargin(for width: CGFloat) -> CGFloat {
         max(8, (width - 776) / 2)
     }
 
     func collectionView(
-        _ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
-        insetForSectionAt section: Int
+        _ collectionView: UICollectionView, layout _: UICollectionViewLayout,
+        insetForSectionAt _: Int
     ) -> UIEdgeInsets {
         let margin = rowMargin(for: collectionView.bounds.width)
         return UIEdgeInsets(top: 16, left: margin, bottom: 16, right: margin)
@@ -393,7 +394,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
     func collectionView(
         _ collectionView: UICollectionView,
-        layout collectionViewLayout: UICollectionViewLayout,
+        layout _: UICollectionViewLayout,
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
         let available = collectionView.bounds.width
@@ -410,10 +411,10 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
             let host = id == .header ? header : footer
             height = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
 
-        case .placeholder(let index):
+        case let .placeholder(index):
             height = CommentPlaceholder.height(at: index)
 
-        case .row(let key):
+        case let .row(key):
             if let cached = sizes[key], cached.width == width {
                 height = cached.height
             } else if let entry = entries[key] {
@@ -432,12 +433,12 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     func collectionView(
         _ collectionView: UICollectionView,
         contextMenuConfigurationForItemAt indexPath: IndexPath,
-        point: CGPoint
+        point _: CGPoint
     ) -> UIContextMenuConfiguration? {
-        guard case .row(let key) = source.itemIdentifier(for: indexPath),
-            let row = entries[key]?.row,
-            !row.isFooter,
-            let list
+        guard case let .row(key) = source.itemIdentifier(for: indexPath),
+              let row = entries[key]?.row,
+              !row.isFooter,
+              let list
         else { return nil }
 
         let item = row.item

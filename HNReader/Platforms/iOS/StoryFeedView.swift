@@ -39,7 +39,9 @@ struct StoryFeedView: View {
         let startsLoading = loadsAutomatically && initialSelection.category != nil && initialRows.isEmpty
         _feed = State(
             initialValue: StoryFeedState(
-                page: .preview(initialRows), phase: startsLoading ? .loading : .loaded))
+                page: .preview(initialRows), phase: startsLoading ? .loading : .loaded
+            )
+        )
         _selectedItem = State(initialValue: initialSelectedItem)
         self.repository = repository
     }
@@ -175,7 +177,7 @@ struct StoryFeedView: View {
 
     private var listStatus: StoryList.Status {
         if feed.phase == .loading { return .loading }
-        if case .failed(let message) = feed.phase { return .failed(message) }
+        if case let .failed(message) = feed.phase { return .failed(message) }
         if isSaved {
             return .empty(
                 title: "No saved items", message: "Save a story or comment to keep it here for later.",
@@ -196,7 +198,7 @@ struct StoryFeedView: View {
         let phase: StoryList.Pagination.Phase =
             switch feed.phase {
             case .loadingMore: .loading
-            case .paginationFailed(let message): .failed(message)
+            case let .paginationFailed(message): .failed(message)
             default: .idle
             }
         return .init(
@@ -254,7 +256,7 @@ struct StoryFeedView: View {
     @MainActor
     private func startPagination() {
         guard loadsAutomatically, let category = selection.category,
-            let page = feed.beginPagination()
+              let page = feed.beginPagination()
         else { return }
 
         feedTask = Task { await request(category, after: page) }
