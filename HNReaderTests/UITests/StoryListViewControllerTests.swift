@@ -474,6 +474,8 @@ final class StoryListViewControllerTests: XCTestCase {
         window.layoutIfNeeded()
         let table = try XCTUnwrap(storyTable(in: host.view))
         func checkBounds(_ scroll: UIScrollView) {
+            // A hidden system tab bar can reappear as a vertical rail on iPhone Duo.
+            XCTAssertNil((scroll.delegate as? UIViewController)?.tabBarController)
             let frame = scroll.convert(scroll.bounds, to: window)
             XCTAssertEqual(frame.maxY, window.bounds.maxY, accuracy: 1)
             XCTAssertGreaterThanOrEqual(scroll.adjustedContentInset.bottom, window.safeAreaInsets.bottom + 68)

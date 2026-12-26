@@ -11,6 +11,7 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         let row = app.cells["story.1"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertEqual(app.tabBars.count, 0)
+        XCTAssertTrue(app.buttons["Settings"].isHittable)
         row.tap()
         let discussion = app.collectionViews["discussion.list"]
         XCTAssertTrue(discussion.waitForExistence(timeout: 5))
@@ -30,6 +31,40 @@ final class StoryDisplaySettingsUITests: XCTestCase {
                 XCTAssertTrue(discussion.waitForNonExistence(timeout: 3), tab)
             }
         }
+    }
+
+    func testDiscussionAfterResumeAndRelaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reader-tabs-fixture"]
+        app.launch()
+
+        let row = app.cells["story.1"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+
+        let discussions = app.collectionViews.matching(identifier: "discussion.list")
+        let discussion = discussions.firstMatch
+        func checkDiscussion() {
+            XCTAssertTrue(discussion.waitForExistence(timeout: 5))
+            XCTAssertEqual(discussions.count, 1)
+            XCTAssertTrue(discussion.isHittable)
+            XCTAssertTrue(discussion.staticTexts["movq.de"].exists)
+        }
+        checkDiscussion()
+        let width = discussion.frame.width
+
+        // Pressing Home can leave the app in the foreground on the Duo simulator.
+        XCUIApplication(bundleIdentifier: "com.apple.Preferences").launch()
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        checkDiscussion()
+        XCTAssertEqual(discussion.frame.width, width, accuracy: 1)
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(discussions.count, 0)
     }
 
     func testUsernameAndPointsInListAndDetail() {
