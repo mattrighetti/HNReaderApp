@@ -73,6 +73,28 @@ struct DiscussionList: UIViewControllerRepresentable {
     }
 }
 
+/// Remeasure on width changes so flow layout never packs two phone-width
+/// rows side by side when the display unfolds.
+private final class DiscussionFlowLayout: UICollectionViewFlowLayout {
+    override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+        newBounds.width != collectionView?.bounds.width
+            || super.shouldInvalidateLayout(forBoundsChange: newBounds)
+    }
+
+    override func invalidationContext(
+        forBoundsChange newBounds: CGRect
+    ) -> UICollectionViewLayoutInvalidationContext {
+        let context = super.invalidationContext(forBoundsChange: newBounds)
+        if newBounds.width != collectionView?.bounds.width,
+            let flow = context as? UICollectionViewFlowLayoutInvalidationContext
+        {
+            flow.invalidateFlowLayoutDelegateMetrics = true
+            flow.invalidateFlowLayoutAttributes = true
+        }
+        return context
+    }
+}
+
 /// One collection section holds the story header, comments in reading order
 /// and the retry footer.
 final class DiscussionListController: UIViewController, UICollectionViewDelegateFlowLayout {
@@ -86,7 +108,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     }
 
     private let layout: UICollectionViewFlowLayout = {
-        let layout = UICollectionViewFlowLayout()
+        let layout = DiscussionFlowLayout()
         layout.minimumLineSpacing = 0
         layout.minimumInteritemSpacing = 0
         return layout
@@ -122,11 +144,9 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
     private var entries: [DiscussionRow.ID: DiscussionList.Entry] = [:]
     private var revealing: Set<DiscussionRow.ID> = []
 
-    // Expanding a thread shifts index paths. Cache by stable ID and clear
-    // measurements whenever the available width or text size changes.
-    private var heights: [DiscussionRow.ID: CGFloat] = [:]
+    // Expanding a thread shifts index paths. Cache the last measured size by stable ID.
+    private var sizes: [DiscussionRow.ID: CGSize] = [:]
     private let measuringText = TextKitCommentText.makeTextView()
-    private var measuredWidth: CGFloat = 0
 
     // Measure and display the same hosted views so the story HTML and
     // loading controls survive cell reuse.
@@ -156,24 +176,9 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
 
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
             (controller: DiscussionListController, _: UITraitCollection) in
-            controller.heights.removeAll()
+            controller.sizes.removeAll()
             controller.layout.invalidateLayout()
         }
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-
-        let width = collection.bounds.width
-        guard width > 0, measuredWidth != width else { return }
-
-        measuredWidth = width
-        heights.removeAll()
-
-        // On wide screens the header's two 8-point insets leave a 760-point text column.
-        let margin = max(8, (width - 776) / 2)
-        layout.sectionInset = UIEdgeInsets(top: 16, left: margin, bottom: 16, right: margin)
-        layout.invalidateLayout()
     }
 
     // MARK: - Discussion updates
@@ -227,12 +232,12 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
             }
 
             if changedStory || !entry.matches(old) {
-                heights[id] = nil
+                sizes[id] = nil
                 changed.append(.row(id))
             }
         }
 
-        heights = heights.filter { entries[$0.key] != nil }
+        sizes = sizes.filter { entries[$0.key] != nil }
         snapshot.reconfigureItems(changed)
 
         if !changed.isEmpty || source.snapshot().itemIdentifiers != snapshot.itemIdentifiers {
@@ -245,7 +250,7 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         schedulePaginationCheck()
     }
 
-    // MARK: - Cell reuse and sizing
+    // MARK: - Cell reuse
 
     private func cell(
         in collection: UICollectionView,
@@ -371,14 +376,28 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
         loadMore()
     }
 
+    // MARK: - Single-column sizing
+
+    // The header's two 8-point insets leave a 760-point text column on wide screens.
+    private func rowMargin(for width: CGFloat) -> CGFloat {
+        max(8, (width - 776) / 2)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
+        insetForSectionAt section: Int
+    ) -> UIEdgeInsets {
+        let margin = rowMargin(for: collectionView.bounds.width)
+        return UIEdgeInsets(top: 16, left: margin, bottom: 16, right: margin)
+    }
+
     func collectionView(
         _ collectionView: UICollectionView,
         layout collectionViewLayout: UICollectionViewLayout,
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
-        let width = max(
-            1, collectionView.bounds.width - layout.sectionInset.left - layout.sectionInset.right
-        )
+        let available = collectionView.bounds.width
+        let width = max(1, available - 2 * rowMargin(for: available))
 
         guard let id = source.itemIdentifier(for: indexPath) else {
             return CGSize(width: width, height: 1)
@@ -395,11 +414,11 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
             height = CommentPlaceholder.height(at: index)
 
         case .row(let key):
-            if let cached = heights[key] {
-                height = cached
+            if let cached = sizes[key], cached.width == width {
+                height = cached.height
             } else if let entry = entries[key] {
                 height = DiscussionCommentCell.height(for: entry, width: width, using: measuringText)
-                heights[key] = height
+                sizes[key] = CGSize(width: width, height: height)
             } else {
                 height = 1
             }
