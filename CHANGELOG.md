@@ -2,6 +2,13 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## 2.6.0 - 2026-12-26
+#### Features
+- let readers hide story usernames and points
+- highlight new Hacker News accounts in green
+
+- - -
+
 ## 2.5.0 - 2026-12-21
 #### Features
 - unified story rows and detail headers across iOS and macOS
