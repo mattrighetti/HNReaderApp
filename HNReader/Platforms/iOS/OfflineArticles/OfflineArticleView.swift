@@ -217,6 +217,7 @@ struct OfflineArticleView: View {
 
 @MainActor
 enum OfflineReader {
+    /// Gives each reader a private WebKit session with page scripts disabled.
     static func makePage() -> WebPage {
         var config = WebPage.Configuration()
         config.websiteDataStore = .nonPersistent()
@@ -231,6 +232,7 @@ enum OfflineReader {
             for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences
         ) async -> WKNavigationActionPolicy {
             guard let url = action.request.url else { return .cancel }
+            // WebKit uses about:blank for the document we supply from memory.
             if url.absoluteString == "about:blank" { return .allow }
 
             if action.navigationType == .linkActivated, ["http", "https"].contains(url.scheme) {
@@ -241,6 +243,8 @@ enum OfflineReader {
         }
     }
 
+    /// Loads the stored bytes directly. The HTML wrapper allows embedded images and inline
+    /// styles while blocking remote resources. Wait for WebKit to finish before showing the page.
     static func load(_ article: OfflineArticle, in page: WebPage) async throws {
         switch article {
         case let .pdf(data):

@@ -15,6 +15,7 @@ struct ArticleDownloader: Sendable {
 
     let session: URLSession
 
+    /// Keeps validated PDFs as raw bytes and converts web pages and plain text to self-contained HTML.
     func download(_ url: URL) async throws -> OfflineArticle {
         let (data, response) = try await request(
             url,
@@ -75,6 +76,7 @@ struct ArticleDownloader: Sendable {
         return (data, response)
     }
 
+    /// Returns a data URL for an inline image. An empty string tells the parser to use the alt text.
     private func image(_ url: URL) async -> String {
         let limits = [
             "image/jpeg": 1_000_000, "image/png": 1_000_000, "image/webp": 1_000_000,
@@ -88,6 +90,8 @@ struct ArticleDownloader: Sendable {
         return "data:\(type);base64,\(data.base64EncodedString())"
     }
 
+    /// Builds the article in two passes. The first leaves image placeholders in document order.
+    /// The second fills them by index because image requests can finish in any order.
     @MainActor
     private func readerCopy(_ source: String, baseURL: URL, plainText: Bool) async throws -> OfflineArticle {
         // Only our parser runs. Never navigate to the supplied page or load its subresources.
@@ -134,8 +138,8 @@ struct ArticleDownloader: Sendable {
         return .html(html)
     }
 
-    // Parse in an inert document and copy only structural markup, text and HTTP(S) links.
-    // Creating fresh elements drops event handlers, remote styles and embedded content.
+    /// Parse in an inert document and copy only structural markup, text and HTTP(S) links.
+    /// Creating fresh elements drops event handlers, remote styles and embedded content.
     private static let extractArticle = """
         if (plainText) {
             if (!source.trim()) return null;

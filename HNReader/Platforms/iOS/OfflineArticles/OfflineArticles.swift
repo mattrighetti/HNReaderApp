@@ -46,6 +46,8 @@ final class OfflineArticles {
         }
     }
 
+    /// Persists pending and failed IDs so both offer a retry after relaunch.
+    /// The files on disk tell us which other downloads completed.
     private func setStatus(_ status: Status?, id: Int) {
         statuses[id] = status
 
@@ -57,6 +59,8 @@ final class OfflineArticles {
         )
     }
 
+    /// Returns `nil` when the UI should hide download controls and `.notDownloaded`
+    /// when the reader can start a download.
     func status(for item: Item) -> Status? {
         guard item.type != .comment, item.type != .pollopt, let url = item.articleURL,
             url.user == nil, url.password == nil, url.host?.isEmpty == false
@@ -65,6 +69,7 @@ final class OfflineArticles {
         return statuses[item.id] ?? .notDownloaded
     }
 
+    /// Starts a new download or retries a failure. Repeated taps during a transfer have no effect.
     func download(_ item: Item) {
         guard let status = status(for: item), status == .notDownloaded || status == .failed,
             let url = item.articleURL
@@ -83,6 +88,8 @@ final class OfflineArticles {
                 let article = try await fetch(url)
                 try await files.write(article, id: id)
 
+                // An unsave may have replaced this task while the write was in progress.
+                // Leave the replacement task and its status alone.
                 guard !Task.isCancelled else { return }
                 self?.setStatus(.available, id: id)
             } catch {
@@ -101,6 +108,7 @@ final class OfflineArticles {
         }
     }
 
+    /// Clears the download state immediately and queues file deletion. The caller owns the bookmark.
     func remove(id: Int) {
         guard statuses[id] != nil else { return }
 
@@ -113,10 +121,12 @@ final class OfflineArticles {
         }
     }
 
+    /// Only mark an available copy as failed so a late read error cannot interrupt a retry.
     func markUnavailable(id: Int) {
         if statuses[id] == .available { setStatus(.failed, id: id) }
     }
 
+    /// Reads only from disk. A missing or corrupt copy can be downloaded again from the saved item.
     func read(id: Int) async throws -> OfflineArticle {
         do {
             return try await files.read(id: id)
@@ -139,6 +149,7 @@ private actor ArticleFiles {
         directory.appending(path: "\(id).article")
     }
 
+    /// Excludes replaceable downloads from backups and publishes each complete file atomically.
     func write(_ article: OfflineArticle, id: Int) throws {
         try Task.checkCancellation()
 
@@ -151,6 +162,7 @@ private actor ArticleFiles {
 
         let data = try PropertyListEncoder().encode(article)
 
+        // Encoding can outlive the bookmark. Check again before committing the file.
         try Task.checkCancellation()
         try data.write(to: file(id), options: .atomic)
     }

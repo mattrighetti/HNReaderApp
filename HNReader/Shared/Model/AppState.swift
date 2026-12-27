@@ -63,6 +63,8 @@ final class AppState {
         savedItems.contains { $0.id == item.id }
     }
 
+    /// Saves the bookmark independently of download success. On iOS, removing the bookmark
+    /// also cancels any pending transfer and discards the offline copy.
     func toggleSaved(_ item: Item) {
         if isSaved(item) {
             savedItems.removeAll { $0.id == item.id }
