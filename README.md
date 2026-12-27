@@ -30,8 +30,8 @@ The iOS app targets iOS 18 or later and supports iPhone and iPad. Run the
 
 - Browse feeds with search, unread filtering, pull-to-refresh, and automatic pagination.
 - Read discussions, expand replies, and open author profiles and their comments.
-- Save stories and comments for later. HNReader downloads linked articles for
-  offline reading and keeps a local snapshot of each saved comment.
+- Save stories and comments for later. Choose which linked articles to
+  download for offline reading. Saved comments include a local snapshot.
 - Long-press a comment and choose **Share as Image…** to preview a PNG with
   background presets, optional username and article title, and an
   optional HNReader watermark. Share it through the system share sheet. Comments too long
@@ -50,23 +50,23 @@ retains the feed cache. Saved items and read status live in the shared `AppState
 
 ### Reading saved articles offline
 
-Save a story while connected. A ring spins in the top-right toolbar during
-the download. When the copy is ready, the row shows **Offline**. Tap the
-filled checkmark in the story toolbar and choose **Read Offline** to open
-the copy or **Delete Download** to free up space and keep the bookmark.
-The browser button still opens the original page. Removing the bookmark
-also deletes its download.
+Saving a story creates a bookmark. To download the article, tap the down
+arrow in the story toolbar or **Download** on its row in **Saved**.
+A ring spins during the download. When the row shows **Offline**, tap the
+checkmark in the story toolbar and choose **Read Offline**.
+
+Choose **Delete Download** from the same menu to free up space and keep
+the bookmark. Removing the bookmark also deletes its download.
+
+If a download fails, tap the red retry arrow or **Retry Download** on the
+row. After you relaunch the app, failed or interrupted downloads show
+**Download** again. Your bookmarks stay in **Saved**.
 
 HNReader saves a simplified copy of HTML pages with up to eight images (1 MB
 each). It also supports plain text and PDFs. The download limit is 4 MB for
 HTML or text and 12 MB for PDFs. Pages that require JavaScript, a login, or a
 subscription may be incomplete or unavailable. Discussions and external links
 still need a connection.
-
-If the download fails or gets interrupted, the story stays in **Saved**.
-Tap the red retry arrow in the toolbar or **Retry Download** on the row
-when connected. For older bookmarks, tap the circled down arrow in the
-toolbar or **Download** on the row.
 
 ### App preview
 
