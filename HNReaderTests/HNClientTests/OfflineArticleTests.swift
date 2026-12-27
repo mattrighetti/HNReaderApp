@@ -54,10 +54,26 @@ final class OfflineArticleTests: XCTestCase {
         XCTAssertEqual(body, "<p>Stored locally</p>")
 
         restored.toggleSaved(item)
-        XCTAssertEqual(offline.status(for: item), .notDownloaded)
-        try await waitUntil {
-            (try? FileManager.default.contentsOfDirectory(atPath: self.directory.path)) == []
-        }
+        try await waitUntil { offline.status(for: item) == .notDownloaded }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [])
+    }
+
+    func testDeleteDownloadKeepsBookmarkAndOnlyReportsSuccessAfterRemoval() async throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let state = AppState(defaults: defaults)
+        let item = PreviewData.stories[0]
+        let articles = OfflineArticles(directory: directory) { _ in .html("Saved copy") }
+        state.offlineArticles = articles
+        state.toggleSaved(item)
+        articles.download(item)
+        try await waitUntil { articles.status(for: item) == .available }
+
+        articles.remove(id: item.id)
+        // Until the queued removal runs, the UI must agree with what a relaunch would restore.
+        XCTAssertEqual(articles.status(for: item), .available)
+        try await waitUntil { articles.status(for: item) == .notDownloaded }
+        XCTAssertTrue(AppState(defaults: defaults).isSaved(item))
+        XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
     }
 
     func testRelaunchFinishesInterruptedUnsaveAndKeepsOtherDownloads() async throws {
@@ -72,29 +88,24 @@ final class OfflineArticleTests: XCTestCase {
             articles.status(for: removed) == .available && articles.status(for: kept) == .available
         }
 
-        // Simulate termination after saving the updated list but before deleting the file.
-        defaults.set(try JSONEncoder().encode([kept]), forKey: "savedStories")
-
-        let state = AppState(defaults: defaults)
         let restored = OfflineArticles(directory: directory)
-        state.offlineArticles = restored
-
-        XCTAssertEqual(restored.status(for: removed), .notDownloaded)
-        try await waitUntil {
-            (try? FileManager.default.contentsOfDirectory(atPath: self.directory.path)) == ["\(kept.id).article"]
-        }
-        XCTAssertEqual(restored.status(for: kept), .available)
-
-        // A corrupt saved list must never trigger deletion of the remaining copy.
+        // A corrupt saved list must never schedule deletion of either copy.
         defaults.set(Data("invalid".utf8), forKey: "savedStories")
         let invalid = AppState(defaults: defaults)
         invalid.offlineArticles = restored
+
+        // Simulate termination after saving the updated list but before deleting the file.
+        defaults.set(try JSONEncoder().encode([kept]), forKey: "savedStories")
+        let state = AppState(defaults: defaults)
+        state.offlineArticles = restored
+
+        try await waitUntil { restored.status(for: removed) == .notDownloaded }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["\(kept.id).article"])
         XCTAssertEqual(restored.status(for: kept), .available)
 
         state.toggleSaved(kept)
-        try await waitUntil {
-            (try? FileManager.default.contentsOfDirectory(atPath: self.directory.path)) == []
-        }
+        try await waitUntil { restored.status(for: kept) == .notDownloaded }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [])
     }
 
     func testFailedDownloadKeepsBookmarkAndCanRetry() async throws {
@@ -183,6 +194,11 @@ final class OfflineArticleTests: XCTestCase {
 
         state.toggleSaved(item)
         XCTAssertEqual(articles.status(for: item), .notDownloaded)
+        articles.download(item)
+
+        // Cancel again while the first removal is still pending, then keep the final copy.
+        state.toggleSaved(item)
+        state.toggleSaved(item)
         articles.download(item)
         await fulfillment(of: [cancelled], timeout: 2)
         try await waitUntil { articles.status(for: item) == .available }

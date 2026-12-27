@@ -14,7 +14,8 @@ final class OfflineArticles {
     }
 
     private var statuses: [Int: Status] = [:]
-    @ObservationIgnored private var tasks: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var downloads: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var removals: [Int: Task<Void, Never>] = [:]
 
     private let files: ArticleFiles
     private let fetch: @Sendable (URL) async throws -> OfflineArticle
@@ -57,8 +58,8 @@ final class OfflineArticles {
         statuses[id] = .downloading
 
         // A rapid re-save must wait for the previous copy to be removed.
-        let removal = tasks[id]
-        tasks[id] = Task { [weak self, files, fetch] in
+        let removal = removals[id]
+        downloads[id] = Task { [weak self, files, fetch] in
             await removal?.value
 
             do {
@@ -75,7 +76,7 @@ final class OfflineArticles {
                 self?.statuses[id] = .failed
             }
 
-            self?.tasks[id] = nil
+            self?.downloads[id] = nil
         }
     }
 
@@ -86,16 +87,21 @@ final class OfflineArticles {
         }
     }
 
-    /// Clears the download state immediately and queues file deletion. The caller owns the bookmark.
+    /// Cancel transfers immediately, but keep a completed copy available until deletion succeeds.
     func remove(id: Int) {
         guard statuses[id] != nil else { return }
 
-        statuses[id] = nil
-        tasks[id]?.cancel()
+        if let download = downloads.removeValue(forKey: id) {
+            download.cancel()
+            statuses[id] = nil
+        }
 
-        tasks[id] = Task { [weak self, files] in
-            await files.remove(id: id)
-            if self?.statuses[id] == nil { self?.tasks[id] = nil }
+        // A second unsave can cancel a download still waiting on this same removal.
+        guard removals[id] == nil else { return }
+        removals[id] = Task { [weak self, files] in
+            let removed = await files.remove(id: id)
+            if removed, self?.downloads[id] == nil { self?.statuses[id] = nil }
+            self?.removals[id] = nil
         }
     }
 
@@ -149,7 +155,14 @@ private actor ArticleFiles {
         try PropertyListDecoder().decode(OfflineArticle.self, from: Data(contentsOf: file(id)))
     }
 
-    func remove(id: Int) {
-        try? FileManager.default.removeItem(at: file(id))
+    func remove(id: Int) -> Bool {
+        do {
+            try FileManager.default.removeItem(at: file(id))
+            return true
+        } catch CocoaError.fileNoSuchFile {
+            return true
+        } catch {
+            return false
+        }
     }
 }
