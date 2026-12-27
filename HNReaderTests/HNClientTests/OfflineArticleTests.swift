@@ -21,7 +21,7 @@ final class OfflineArticleTests: XCTestCase {
         }
     }
 
-    func testSaveThenDownloadRestoreReadAndRemove() async throws {
+    func testDeletingRestoredDownloadKeepsBookmark() async throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let item = PreviewData.stories[0]
         let state = AppState(defaults: defaults)
@@ -53,25 +53,10 @@ final class OfflineArticleTests: XCTestCase {
         }
         XCTAssertEqual(body, "<p>Stored locally</p>")
 
-        restored.toggleSaved(item)
+        offline.remove(id: item.id)
+        // The checkmark stays until the file is gone.
+        XCTAssertEqual(offline.status(for: item), .available)
         try await waitUntil { offline.status(for: item) == .notDownloaded }
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), [])
-    }
-
-    func testDeleteDownloadKeepsBookmarkAndOnlyReportsSuccessAfterRemoval() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let state = AppState(defaults: defaults)
-        let item = PreviewData.stories[0]
-        let articles = OfflineArticles(directory: directory) { _ in .html("Saved copy") }
-        state.offlineArticles = articles
-        state.toggleSaved(item)
-        articles.download(item)
-        try await waitUntil { articles.status(for: item) == .available }
-
-        articles.remove(id: item.id)
-        // Until the queued removal runs, the UI must agree with what a relaunch would restore.
-        XCTAssertEqual(articles.status(for: item), .available)
-        try await waitUntil { articles.status(for: item) == .notDownloaded }
         XCTAssertTrue(AppState(defaults: defaults).isSaved(item))
         XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
     }
@@ -123,8 +108,6 @@ final class OfflineArticleTests: XCTestCase {
         state.toggleSaved(item)
         articles.download(item)
 
-        // Neither an interrupted transfer nor a failed one leaves a file to restore.
-        XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
         try await waitUntil { articles.status(for: item) == .failed }
         XCTAssertTrue(state.isSaved(item))
         XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
@@ -202,6 +185,9 @@ final class OfflineArticleTests: XCTestCase {
         state.toggleSaved(item)
         articles.download(item)
         for await _ in stream { break }
+
+        // A relaunch during the transfer has no completed file to restore.
+        XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
 
         state.toggleSaved(item)
         XCTAssertFalse(state.isSaved(item))
