@@ -21,7 +21,7 @@ final class OfflineArticleTests: XCTestCase {
         }
     }
 
-    func testSaveRestoreReadAndRemove() async throws {
+    func testSaveThenDownloadRestoreReadAndRemove() async throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let item = PreviewData.stories[0]
         let state = AppState(defaults: defaults)
@@ -33,6 +33,9 @@ final class OfflineArticleTests: XCTestCase {
 
         state.toggleSaved(item)
         XCTAssertTrue(state.isSaved(item))
+        XCTAssertEqual(articles.status(for: item), .notDownloaded)
+
+        articles.download(item)
         XCTAssertEqual(articles.status(for: item), .downloading)
         try await waitUntil { articles.status(for: item) == .available }
 
@@ -110,6 +113,7 @@ final class OfflineArticleTests: XCTestCase {
         let articles = makeStore()
         state.offlineArticles = articles
         state.toggleSaved(item)
+        articles.download(item)
 
         // Relaunch during a pending transfer or after failure should offer the same retry.
         XCTAssertEqual(makeStore().status(for: item), .failed)
@@ -190,6 +194,7 @@ final class OfflineArticleTests: XCTestCase {
         state.offlineArticles = articles
 
         state.toggleSaved(item)
+        articles.download(item)
         for await _ in stream { break }
 
         state.toggleSaved(item)
@@ -197,6 +202,8 @@ final class OfflineArticleTests: XCTestCase {
         XCTAssertEqual(articles.status(for: item), .notDownloaded)
 
         state.toggleSaved(item)
+        XCTAssertEqual(articles.status(for: item), .notDownloaded)
+        articles.download(item)
         await fulfillment(of: [cancelled], timeout: 2)
         try await waitUntil { articles.status(for: item) == .available }
 

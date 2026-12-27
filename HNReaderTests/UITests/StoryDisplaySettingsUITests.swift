@@ -34,8 +34,11 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         capture("Retry")
         retry.tap()
 
-        let progress = bar.descendants(matching: .any)["Downloading for offline reading"]
+        let indicators = bar.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Downloading for offline reading"))
+        let progress = indicators.firstMatch
         XCTAssertTrue(progress.waitForExistence(timeout: 3))
+        XCTAssertEqual(indicators.count, 1)
         capture("Downloading")
         try await Task.sleep(for: .milliseconds(220))
         capture("Downloading, second frame")
@@ -113,7 +116,14 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         story.tap()
         app.buttons["Save Story"].tap()
 
-        let menu = app.navigationBars.buttons["Offline Article"]
+        let bar = app.navigationBars.firstMatch
+        let download = bar.buttons["Download for Offline Reading"]
+        XCTAssertTrue(download.waitForExistence(timeout: 5))
+        XCTAssertFalse(bar.descendants(matching: .any)["Downloading for offline reading"].exists)
+        XCTAssertTrue(bar.buttons["Remove from Saved"].exists)
+        download.tap()
+
+        let menu = bar.buttons["Offline Article"]
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
 
         app.buttons["Saved"].tap()

@@ -97,17 +97,13 @@ private struct DownloadProgressRing: View {
 
     var body: some View {
         Circle()
-            .stroke(.tertiary, lineWidth: 2)
-            .overlay {
-                Circle()
-                    .trim(from: 0, to: 0.7)
-                    .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees(spinning ? 360 : 0))
-                    .animation(
-                        reduceMotion ? nil : .linear(duration: 0.9).repeatForever(autoreverses: false),
-                        value: spinning
-                    )
-            }
+            .trim(from: 0, to: 0.7)
+            .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .rotationEffect(.degrees(spinning ? 360 : 0))
+            .animation(
+                reduceMotion ? nil : .linear(duration: 0.9).repeatForever(autoreverses: false),
+                value: spinning
+            )
             .frame(width: 20, height: 20)
             // Match the optical padding of the circled toolbar symbols.
             .padding(3)

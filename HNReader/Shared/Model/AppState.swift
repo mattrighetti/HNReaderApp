@@ -63,7 +63,7 @@ final class AppState {
         savedItems.contains { $0.id == item.id }
     }
 
-    /// Saves the bookmark independently of download success. On iOS, removing the bookmark
+    /// Saving leaves offline downloads up to the reader. On iOS, removing the bookmark
     /// also cancels any pending transfer and discards the offline copy.
     func toggleSaved(_ item: Item) {
         if isSaved(item) {
@@ -74,10 +74,6 @@ final class AppState {
             #endif
         } else {
             savedItems.insert(item, at: 0)
-
-            #if os(iOS)
-                offlineArticles?.download(item)
-            #endif
         }
 
         if let data = try? JSONEncoder().encode(savedItems) {
