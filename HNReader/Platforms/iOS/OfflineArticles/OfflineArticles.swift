@@ -16,47 +16,25 @@ final class OfflineArticles {
     private var statuses: [Int: Status] = [:]
     @ObservationIgnored private var tasks: [Int: Task<Void, Never>] = [:]
 
-    private static let retryKey = "offlineArticlesNeedingRetry"
-    private let defaults: UserDefaults?
     private let files: ArticleFiles
     private let fetch: @Sendable (URL) async throws -> OfflineArticle
 
     init(
         directory: URL = URL.applicationSupportDirectory.appending(path: "OfflineArticles"),
-        defaults: UserDefaults? = nil,
         fetch: @escaping @Sendable (URL) async throws -> OfflineArticle = {
             try await ArticleDownloader.shared.download($0)
         }
     ) {
         files = ArticleFiles(directory: directory)
-        self.defaults = defaults
         self.fetch = fetch
 
-        // Index only filenames. Article bodies are read on demand.
+        // Only completed files survive a relaunch. Article bodies are read on demand.
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
         for name in names where name.hasSuffix(".article") {
             if let id = Int(name.dropLast(".article".count)) {
                 statuses[id] = .available
             }
         }
-
-        // A task interrupted by termination won't resume on its own.
-        for id in defaults?.array(forKey: Self.retryKey) as? [Int] ?? [] {
-            statuses[id] = .failed
-        }
-    }
-
-    /// Persists pending and failed IDs so both offer a retry after relaunch.
-    /// The files on disk tell us which other downloads completed.
-    private func setStatus(_ status: Status?, id: Int) {
-        statuses[id] = status
-
-        defaults?.set(
-            statuses.compactMap { id, status in
-                status == .downloading || status == .failed ? id : nil
-            },
-            forKey: Self.retryKey
-        )
     }
 
     /// Returns `nil` when the UI should hide download controls and `.notDownloaded`
@@ -76,7 +54,7 @@ final class OfflineArticles {
         else { return }
 
         let id = item.id
-        setStatus(.downloading, id: id)
+        statuses[id] = .downloading
 
         // A rapid re-save must wait for the previous copy to be removed.
         let removal = tasks[id]
@@ -91,10 +69,10 @@ final class OfflineArticles {
                 // An unsave may have replaced this task while the write was in progress.
                 // Leave the replacement task and its status alone.
                 guard !Task.isCancelled else { return }
-                self?.setStatus(.available, id: id)
+                self?.statuses[id] = .available
             } catch {
                 guard !Task.isCancelled else { return }
-                self?.setStatus(.failed, id: id)
+                self?.statuses[id] = .failed
             }
 
             self?.tasks[id] = nil
@@ -112,7 +90,7 @@ final class OfflineArticles {
     func remove(id: Int) {
         guard statuses[id] != nil else { return }
 
-        setStatus(nil, id: id)
+        statuses[id] = nil
         tasks[id]?.cancel()
 
         tasks[id] = Task { [weak self, files] in
@@ -123,7 +101,7 @@ final class OfflineArticles {
 
     /// Only mark an available copy as failed so a late read error cannot interrupt a retry.
     func markUnavailable(id: Int) {
-        if statuses[id] == .available { setStatus(.failed, id: id) }
+        if statuses[id] == .available { statuses[id] = .failed }
     }
 
     /// Reads only from disk. A missing or corrupt copy can be downloaded again from the saved item.

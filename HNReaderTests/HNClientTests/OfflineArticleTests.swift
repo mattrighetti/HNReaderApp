@@ -76,7 +76,7 @@ final class OfflineArticleTests: XCTestCase {
         defaults.set(try JSONEncoder().encode([kept]), forKey: "savedStories")
 
         let state = AppState(defaults: defaults)
-        let restored = OfflineArticles(directory: directory, defaults: defaults)
+        let restored = OfflineArticles(directory: directory)
         state.offlineArticles = restored
 
         XCTAssertEqual(restored.status(for: removed), .notDownloaded)
@@ -103,48 +103,28 @@ final class OfflineArticleTests: XCTestCase {
         let item = PreviewData.stories[0]
         let attempts = Attempts()
 
-        func makeStore() -> OfflineArticles {
-            OfflineArticles(directory: directory, defaults: defaults) { _ in
-                if await attempts.next() == 1 { throw URLError(.notConnectedToInternet) }
-                return .html("Recovered")
-            }
+        let articles = OfflineArticles(directory: directory) { _ in
+            if await attempts.next() == 1 { throw URLError(.notConnectedToInternet) }
+            return .html("Recovered")
         }
 
-        let articles = makeStore()
         state.offlineArticles = articles
         state.toggleSaved(item)
         articles.download(item)
 
-        // Relaunch during a pending transfer or after failure should offer the same retry.
-        XCTAssertEqual(makeStore().status(for: item), .failed)
+        // Neither an interrupted transfer nor a failed one leaves a file to restore.
+        XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
         try await waitUntil { articles.status(for: item) == .failed }
         XCTAssertTrue(state.isSaved(item))
+        XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
 
-        let restored = makeStore()
-        XCTAssertEqual(restored.status(for: item), .failed)
-
-        restored.download(item)
-        restored.download(item)
-        try await waitUntil { restored.status(for: item) == .available }
-        XCTAssertEqual(makeStore().status(for: item), .available)
+        articles.download(item)
+        articles.download(item)
+        try await waitUntil { articles.status(for: item) == .available }
+        XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .available)
 
         let count = await attempts.count
         XCTAssertEqual(count, 2)
-    }
-
-    func testUnsavingClearsRetryIndicatorAcrossRelaunch() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let item = PreviewData.stories[0]
-        let articles = OfflineArticles(directory: directory, defaults: defaults) { _ in
-            throw URLError(.notConnectedToInternet)
-        }
-
-        articles.download(item)
-        try await waitUntil { articles.status(for: item) == .failed }
-
-        articles.remove(id: item.id)
-        let restored = OfflineArticles(directory: directory, defaults: defaults)
-        XCTAssertEqual(restored.status(for: item), .notDownloaded)
     }
 
     func testOlderBookmarkCanDownloadAndRecoverFromMissingFile() async throws {

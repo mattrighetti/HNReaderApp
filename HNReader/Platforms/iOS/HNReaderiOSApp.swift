@@ -7,7 +7,7 @@ struct HNReaderiOSApp: App {
 
     init() {
         let appState = AppState()
-        appState.offlineArticles = OfflineArticles(defaults: .standard)
+        appState.offlineArticles = OfflineArticles()
         _appState = State(initialValue: appState)
         AppDependencyManager.shared.add(dependency: appState)
     }
