@@ -105,19 +105,13 @@ final class OfflineArticles {
         }
     }
 
-    /// Only mark an available copy as failed so a late read error cannot interrupt a retry.
-    func markUnavailable(id: Int) {
-        if statuses[id] == .available { statuses[id] = .failed }
-    }
-
-    /// Reads only from disk. A missing or corrupt copy can be downloaded again from the saved item.
+    /// Only a missing or corrupt file requires a new download.
     func read(id: Int) async throws -> OfflineArticle {
-        do {
-            return try await files.read(id: id)
-        } catch {
-            markUnavailable(id: id)
-            throw error
+        guard let article = try await files.read(id: id) else {
+            if statuses[id] == .available { statuses[id] = .failed }
+            throw URLError(.cannotDecodeContentData)
         }
+        return article
     }
 }
 
@@ -151,8 +145,17 @@ private actor ArticleFiles {
         try data.write(to: file(id), options: .atomic)
     }
 
-    func read(id: Int) throws -> OfflineArticle {
-        try PropertyListDecoder().decode(OfflineArticle.self, from: Data(contentsOf: file(id)))
+    func read(id: Int) throws -> OfflineArticle? {
+        do {
+            let data = try Data(contentsOf: file(id))
+            return try PropertyListDecoder().decode(OfflineArticle.self, from: data)
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        } catch is DecodingError {
+            // Don't index an unreadable copy as available on the next launch.
+            _ = remove(id: id)
+            return nil
+        }
     }
 
     func remove(id: Int) -> Bool {

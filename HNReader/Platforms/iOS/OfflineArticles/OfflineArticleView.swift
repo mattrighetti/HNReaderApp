@@ -127,7 +127,9 @@ struct OfflineArticleView: View {
                 if phase == .failed {
                     ContentUnavailableView(
                         "Couldn’t open the offline copy", systemImage: "doc.badge.ellipsis",
-                        description: Text("Close the reader and try downloading the article again.")
+                        description: articles.status(for: item) == .failed
+                            ? Text("Close the reader and try downloading the article again.")
+                            : Text("Close the reader and try opening the article again.")
                     )
                 } else {
                     WebView(page)
@@ -159,7 +161,6 @@ struct OfflineArticleView: View {
                 } catch {
                     guard !Task.isCancelled else { return }
 
-                    articles.markUnavailable(id: item.id)
                     phase = .failed
                 }
             }

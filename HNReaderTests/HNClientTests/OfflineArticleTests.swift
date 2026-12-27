@@ -166,6 +166,21 @@ final class OfflineArticleTests: XCTestCase {
         XCTAssertTrue(state.isSaved(saved))
     }
 
+    func testCorruptCopyIsNotRestoredAfterFailedRead() async throws {
+        let item = PreviewData.stories[0]
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("invalid".utf8).write(to: directory.appending(path: "\(item.id).article"))
+        let articles = OfflineArticles(directory: directory)
+
+        do {
+            _ = try await articles.read(id: item.id)
+            XCTFail("The copy is corrupt")
+        } catch {
+            XCTAssertEqual(articles.status(for: item), .failed)
+            XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
+        }
+    }
+
     func testUnsaveCancelsDownloadAndDoesNotOverwriteANewSave() async throws {
         let state = try AppState(defaults: XCTUnwrap(UserDefaults(suiteName: suite)))
         let item = PreviewData.stories[0]
