@@ -77,8 +77,9 @@ struct StoryHeading<Submitter: View>: View {
     }
 
     /// The detail toolbar already shows the saved state.
-    private var showsBookmark: Bool {
-        style != .detail && appState.isSaved(item)
+    private var savedItem: Item? {
+        guard style != .detail else { return nil }
+        return appState.savedItems.first { $0.id == item.id }
     }
 
     private var titleColor: Color {
@@ -106,7 +107,12 @@ struct StoryHeading<Submitter: View>: View {
                         .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if showsBookmark {
+                    if let savedItem {
+                        #if os(iOS)
+                            if let articles = appState.offlineArticles {
+                                OfflineArticleBadge(item: savedItem, articles: articles)
+                            }
+                        #endif
                         Image(systemName: "bookmark.fill")
                             .accessibilityLabel("Saved")
                     }

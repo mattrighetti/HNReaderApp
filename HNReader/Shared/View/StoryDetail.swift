@@ -43,6 +43,7 @@ struct StoryDetail: View {
         @State private var incomingComments: [Item?] = []
         @State private var profile: String?
         @State private var imageExport: CommentImageSnapshot?
+        @State private var offlineItem: Item?
     #else
         @State private var advanceAfterLoading = false
         @State private var commentFrames: [Int: CGRect] = [:]
@@ -155,6 +156,18 @@ struct StoryDetail: View {
             .background(PlatformColors.textBackground)
             .toolbar {
                 #if os(iOS)
+                    if let articles = appState.offlineArticles,
+                       let saved = appState.savedItems.first(where: { $0.id == item.id }),
+                       let status = articles.status(for: saved)
+                    {
+                        OfflineArticleToolbarButton(
+                            status: status,
+                            download: { articles.download(saved) },
+                            read: { offlineItem = saved },
+                            deleteDownload: { articles.remove(id: saved.id) }
+                        )
+                    }
+
                     if let articleURL = item.articleURL {
                         Link(destination: articleURL) {
                             Label("Open Article", systemImage: "safari")
@@ -234,6 +247,11 @@ struct StoryDetail: View {
             .ignoresSafeArea(.container, edges: .bottom)
             .navigationDestination(item: $profile) { UserDetailView(username: $0) }
             .sheet(item: $imageExport) { CommentImageExportView(snapshot: $0) }
+            .sheet(item: $offlineItem) { saved in
+                if let articles = appState.offlineArticles {
+                    OfflineArticleView(item: saved, articles: articles)
+                }
+            }
             .task(id: loadsAutomatically ? [] : rows.compactMap { $0?.id }) {
                 // Preview and test fixtures bypass the normal page preparation.
                 if !loadsAutomatically { await threads.prepare(rows.compactMap { $0?.item }) }

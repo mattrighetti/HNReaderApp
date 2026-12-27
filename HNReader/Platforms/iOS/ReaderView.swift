@@ -185,7 +185,13 @@ private struct ReaderTabBar: View {
     /// Full iOS home experience with local story data and working navigation.
     @MainActor
     struct HomeMockCanvas: View {
-        @State private var appState = PreviewData.appState()
+        @State private var appState: AppState
+
+        init() {
+            let state = PreviewData.appState()
+            state.offlineArticles = .preview()
+            _appState = State(initialValue: state)
+        }
 
         var body: some View {
             ReaderView(

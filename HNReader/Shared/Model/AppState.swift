@@ -22,6 +22,15 @@ final class AppState {
         }
 
         var incomingStoryLink: StoryLink?
+        private let restoredSavedItems: Bool
+        var offlineArticles: OfflineArticles? {
+            didSet {
+                // Never treat unreadable bookmark data as an intentionally empty list.
+                if restoredSavedItems {
+                    offlineArticles?.removeUnsaved(keeping: Set(savedItems.map(\.id)))
+                }
+            }
+        }
     #endif
 
     private let defaults: UserDefaults
@@ -38,9 +47,12 @@ final class AppState {
         showsStoryPoints = defaults.object(forKey: "showsStoryPoints") as? Bool ?? true
 
         // Keep the existing key for compatibility; Item stores stories and comments.
-        savedItems =
-            defaults.data(forKey: "savedStories")
-                .flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
+        let restored = defaults.data(forKey: "savedStories")
+            .flatMap { try? JSONDecoder().decode([Item].self, from: $0) }
+        savedItems = restored ?? []
+        #if os(iOS)
+            restoredSavedItems = restored != nil
+        #endif
         readIDs = Set(defaults.array(forKey: "readStories") as? [Int] ?? [])
     }
 
@@ -51,8 +63,14 @@ final class AppState {
     func toggleSaved(_ item: Item) {
         if isSaved(item) {
             savedItems.removeAll { $0.id == item.id }
+            #if os(iOS)
+                offlineArticles?.remove(id: item.id)
+            #endif
         } else {
             savedItems.insert(item, at: 0)
+            #if os(iOS)
+                offlineArticles?.download(item)
+            #endif
         }
 
         if let data = try? JSONEncoder().encode(savedItems) {
