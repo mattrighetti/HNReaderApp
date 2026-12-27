@@ -15,6 +15,7 @@ struct OfflineArticleBadge: View {
                     Image(systemName: "checkmark.circle.fill").accessibilityHidden(true)
                     Text("Offline")
                 }
+
             case .downloading:
                 Text("Downloading…")
                     .padding(.leading, 18)
@@ -23,12 +24,15 @@ struct OfflineArticleBadge: View {
                             .controlSize(.mini)
                             .accessibilityHidden(true)
                     }
+
             case .failed:
                 downloadButton("Retry Download", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
                     .accessibilityValue("Download failed")
+
             case .notDownloaded:
                 downloadButton("Download", systemImage: "arrow.down.circle")
+
             case nil:
                 EmptyView()
             }
@@ -141,6 +145,7 @@ struct OfflineArticleView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
                 }
+
                 ToolbarItemGroup(placement: .primaryAction) {
                     if let url = item.articleURL {
                         Link(destination: url) {
@@ -157,6 +162,7 @@ struct OfflineArticleView: View {
                     phase = .loaded
                 } catch {
                     guard !Task.isCancelled else { return }
+
                     articles.markUnavailable(id: item.id)
                     phase = .failed
                 }
@@ -176,9 +182,11 @@ struct OfflineArticleView: View {
                     hasFailed = true
                     throw URLError(.notConnectedToInternet)
                 }
+
                 // Leave the in-progress state visible for the row layout check.
                 try await Task.sleep(for: .seconds(4))
             }
+
             return .html("<h1>Reading offline</h1><p>This article is saved on your device.</p>")
         }
     }
@@ -195,6 +203,7 @@ struct OfflineArticleView: View {
     #Preview("Offline reader") {
         @Previewable @State var articles = OfflineArticles.preview()
         let story = PreviewData.stories[0]
+
         Group {
             if articles.status(for: story) == .available {
                 OfflineArticleView(item: story, articles: articles)
@@ -212,6 +221,7 @@ enum OfflineReader {
         var config = WebPage.Configuration()
         config.websiteDataStore = .nonPersistent()
         config.defaultNavigationPreferences.allowsContentJavaScript = false
+
         return WebPage(configuration: config, navigationDecider: NavigationPolicy())
     }
 
@@ -222,9 +232,11 @@ enum OfflineReader {
         ) async -> WKNavigationActionPolicy {
             guard let url = action.request.url else { return .cancel }
             if url.absoluteString == "about:blank" { return .allow }
+
             if action.navigationType == .linkActivated, ["http", "https"].contains(url.scheme) {
                 await UIApplication.shared.open(url)
             }
+
             return .cancel
         }
     }
@@ -236,6 +248,7 @@ enum OfflineReader {
                 data, mimeType: "application/pdf", characterEncoding: .utf8,
                 baseURL: URL(string: "about:blank")!
             ) {}
+
         case let .html(body):
             for try await _ in page.load(html: """
                 <!doctype html>

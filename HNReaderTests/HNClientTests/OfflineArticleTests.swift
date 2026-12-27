@@ -30,6 +30,7 @@ final class OfflineArticleTests: XCTestCase {
             return .html("<p>Stored locally</p>")
         }
         state.offlineArticles = articles
+
         state.toggleSaved(item)
         XCTAssertTrue(state.isSaved(item))
         XCTAssertEqual(articles.status(for: item), .downloading)
@@ -43,6 +44,7 @@ final class OfflineArticleTests: XCTestCase {
         restored.offlineArticles = offline
         XCTAssertEqual(restored.savedItems, [item])
         XCTAssertEqual(offline.status(for: item), .available)
+
         guard case let .html(body) = try await offline.read(id: item.id) else {
             return XCTFail("Expected HTML")
         }
@@ -60,6 +62,7 @@ final class OfflineArticleTests: XCTestCase {
         let removed = PreviewData.stories[0]
         let kept = PreviewData.stories[1]
         let articles = OfflineArticles(directory: directory) { _ in .html("Saved copy") }
+
         articles.download(removed)
         articles.download(kept)
         try await waitUntil {
@@ -68,9 +71,11 @@ final class OfflineArticleTests: XCTestCase {
 
         // Simulate termination after saving the updated list but before deleting the file.
         defaults.set(try JSONEncoder().encode([kept]), forKey: "savedStories")
+
         let state = AppState(defaults: defaults)
         let restored = OfflineArticles(directory: directory, defaults: defaults)
         state.offlineArticles = restored
+
         XCTAssertEqual(restored.status(for: removed), .notDownloaded)
         try await waitUntil {
             (try? FileManager.default.contentsOfDirectory(atPath: self.directory.path)) == ["\(kept.id).article"]
@@ -94,25 +99,31 @@ final class OfflineArticleTests: XCTestCase {
         let state = AppState(defaults: defaults)
         let item = PreviewData.stories[0]
         let attempts = Attempts()
+
         func makeStore() -> OfflineArticles {
             OfflineArticles(directory: directory, defaults: defaults) { _ in
                 if await attempts.next() == 1 { throw URLError(.notConnectedToInternet) }
                 return .html("Recovered")
             }
         }
+
         let articles = makeStore()
         state.offlineArticles = articles
         state.toggleSaved(item)
+
         // Relaunch during a pending transfer or after failure should offer the same retry.
         XCTAssertEqual(makeStore().status(for: item), .failed)
         try await waitUntil { articles.status(for: item) == .failed }
         XCTAssertTrue(state.isSaved(item))
+
         let restored = makeStore()
         XCTAssertEqual(restored.status(for: item), .failed)
+
         restored.download(item)
         restored.download(item)
         try await waitUntil { restored.status(for: item) == .available }
         XCTAssertEqual(makeStore().status(for: item), .available)
+
         let count = await attempts.count
         XCTAssertEqual(count, 2)
     }
@@ -123,8 +134,10 @@ final class OfflineArticleTests: XCTestCase {
         let articles = OfflineArticles(directory: directory, defaults: defaults) { _ in
             throw URLError(.notConnectedToInternet)
         }
+
         articles.download(item)
         try await waitUntil { articles.status(for: item) == .failed }
+
         articles.remove(id: item.id)
         let restored = OfflineArticles(directory: directory, defaults: defaults)
         XCTAssertEqual(restored.status(for: item), .notDownloaded)
@@ -134,13 +147,17 @@ final class OfflineArticleTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let item = PreviewData.stories[0]
         defaults.set(try JSONEncoder().encode([item]), forKey: "savedStories")
+
         let state = AppState(defaults: defaults)
         let articles = OfflineArticles(directory: directory) { _ in .html("Recovered") }
         state.offlineArticles = articles
+
         let saved = try XCTUnwrap(state.savedItems.first)
         XCTAssertEqual(articles.status(for: saved), .notDownloaded)
+
         articles.download(saved)
         try await waitUntil { articles.status(for: saved) == .available }
+
         try FileManager.default.removeItem(at: directory)
         do {
             _ = try await articles.read(id: saved.id)
@@ -148,6 +165,7 @@ final class OfflineArticleTests: XCTestCase {
         } catch {
             XCTAssertEqual(articles.status(for: saved), .failed)
         }
+
         articles.download(saved)
         try await waitUntil { articles.status(for: saved) == .available }
         XCTAssertTrue(state.isSaved(saved))
@@ -159,23 +177,29 @@ final class OfflineArticleTests: XCTestCase {
         let attempts = Attempts()
         let (stream, continuation) = AsyncStream<Void>.makeStream()
         let cancelled = expectation(description: "Previous task was cancelled")
+
         let articles = OfflineArticles(directory: directory) { _ in
             if await attempts.next() == 1 {
                 continuation.yield()
                 do { try await Task.sleep(for: .seconds(10)) } catch { cancelled.fulfill() }
                 return .html("Old")
             }
+
             return .html("New")
         }
         state.offlineArticles = articles
+
         state.toggleSaved(item)
         for await _ in stream { break }
+
         state.toggleSaved(item)
         XCTAssertFalse(state.isSaved(item))
         XCTAssertEqual(articles.status(for: item), .notDownloaded)
+
         state.toggleSaved(item)
         await fulfillment(of: [cancelled], timeout: 2)
         try await waitUntil { articles.status(for: item) == .available }
+
         guard case let .html(body) = try await articles.read(id: item.id) else {
             return XCTFail("Expected HTML")
         }
@@ -187,6 +211,7 @@ final class OfflineArticleTests: XCTestCase {
             XCTFail("No article to download")
             throw URLError(.badURL)
         }
+
         for json in [
             #"{"id":11,"type":"comment","url":"https://example.org"}"#,
             #"{"id":12,"type":"story","text":"Ask HN"}"#,
@@ -203,6 +228,7 @@ final class OfflineArticleTests: XCTestCase {
         config.protocolClasses = [OfflineArticleProtocol.self]
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
+
         return try await ArticleDownloader(session: session).download(
             XCTUnwrap(URL(string: "https://article.test/\(path)"))
         )
@@ -211,19 +237,23 @@ final class OfflineArticleTests: XCTestCase {
     func testExtractsReadableArticleWithInlineImageAndLoadsItLocally() async throws {
         let article = try await download("story")
         guard case let .html(body) = article else { return XCTFail("Expected HTML") }
+
         XCTAssertTrue(body.contains("<strong>Offline</strong>"))
         XCTAssertTrue(body.contains("https://article.test/more"))
         XCTAssertTrue(body.contains("data:image/png;base64,"))
         XCTAssertTrue(body.contains("Missing figure"))
+
         for removed in ["onsubmit", "onclick", "javascript:", "script", "iframe", "Navigation", "tracking"] {
             XCTAssertFalse(body.contains(removed), body)
         }
 
         let page = OfflineReader.makePage()
         try await OfflineReader.load(article, in: page)
+
         let text = try await page.callJavaScript("return document.body.innerText", contentWorld: .defaultClient)
         XCTAssertTrue(try XCTUnwrap(text as? String).contains("Offline reading"))
-        let width = try await page.callJavaScript("return document.images[0].naturalWidth", contentWorld: .defaultClient)
+        let width = try await page.callJavaScript(
+            "return document.images[0].naturalWidth", contentWorld: .defaultClient)
         XCTAssertEqual(width as? Int, 1)
     }
 
@@ -235,6 +265,7 @@ final class OfflineArticleTests: XCTestCase {
     func testPDFLoadsFromLocalBytes() async throws {
         let article = try await download("pdf")
         guard case .pdf = article else { return XCTFail("Expected a PDF") }
+
         let page = OfflineReader.makePage()
         try await OfflineReader.load(article, in: page)
         XCTAssertEqual(page.url?.absoluteString, "about:blank")
@@ -252,6 +283,7 @@ final class OfflineArticleTests: XCTestCase {
 
 private actor Attempts {
     private(set) var count = 0
+
     func next() -> Int {
         count += 1
         return count
@@ -268,6 +300,7 @@ private final class OfflineArticleProtocol: URLProtocol {
         let path = url.path
         var headers = ["Content-Type": "text/html; charset=utf-8"]
         var data = Data()
+
         switch path {
         case "/story":
             data = Data("""
@@ -305,10 +338,12 @@ private final class OfflineArticleProtocol: URLProtocol {
         default:
             data = Data("not found".utf8)
         }
+
         let response = HTTPURLResponse(
             url: url, statusCode: path == "/missing" ? 404 : 200,
             httpVersion: nil, headerFields: headers
         )!
+
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: data)
         client?.urlProtocolDidFinishLoading(self)

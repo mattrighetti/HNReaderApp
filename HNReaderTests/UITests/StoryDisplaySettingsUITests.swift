@@ -7,11 +7,13 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--reader-tabs-fixture", "--fail-first-download"]
         app.launch()
+
         let story = app.cells["story.1"]
         XCTAssertTrue(story.waitForExistence(timeout: 5))
         story.tap()
 
         let bar = app.navigationBars.firstMatch
+
         func capture(_ state: String) {
             let attachment = XCTAttachment(screenshot: bar.screenshot())
             attachment.name = "Offline toolbar — \(state)"
@@ -31,22 +33,26 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
         capture("Retry")
         retry.tap()
+
         let progress = bar.descendants(matching: .any)["Downloading for offline reading"]
         XCTAssertTrue(progress.waitForExistence(timeout: 3))
         capture("Downloading")
         try await Task.sleep(for: .milliseconds(220))
         capture("Downloading, second frame")
         XCTAssertEqual(progress.frame.midX, iconX, accuracy: 2)
+
         let menu = bar.buttons["Offline Article"]
         XCTAssertTrue(menu.waitForExistence(timeout: 6))
         XCTAssertFalse(progress.exists)
         XCTAssertEqual(menu.frame.midX, iconX, accuracy: 2)
         capture("Ready")
+
         menu.tap()
         XCTAssertTrue(app.buttons["Read Offline"].waitForExistence(timeout: 3))
         app.buttons["Delete Download"].tap()
         XCTAssertTrue(download.waitForExistence(timeout: 5))
         XCTAssertTrue(bar.buttons["Remove from Saved"].exists)
+
         download.tap()
         XCTAssertTrue(menu.waitForExistence(timeout: 6))
         menu.tap()
@@ -63,6 +69,7 @@ final class StoryDisplaySettingsUITests: XCTestCase {
 
         let story = app.cells["story.1"]
         let source = story.staticTexts["movq.de"]
+
         func capture(_ name: String) {
             let attachment = XCTAttachment(screenshot: story.screenshot())
             attachment.name = name
@@ -82,11 +89,13 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         XCTAssertEqual(story.frame.height, height, accuracy: 3)
         capture("Retry download")
         retry.tap()
+
         let progress = story.staticTexts["Downloading…"]
         XCTAssertTrue(progress.waitForExistence(timeout: 3))
         XCTAssertEqual(progress.frame.midY, source.frame.midY, accuracy: 3)
         XCTAssertEqual(story.frame.height, height, accuracy: 3)
         capture("Downloading")
+
         XCTAssertTrue(story.staticTexts["Offline"].waitForExistence(timeout: 5))
         XCTAssertEqual(story.frame.height, height, accuracy: 3)
         capture("Available offline")
@@ -103,21 +112,26 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         XCTAssertTrue(story.waitForExistence(timeout: 5))
         story.tap()
         app.buttons["Save Story"].tap()
+
         let menu = app.navigationBars.buttons["Offline Article"]
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
 
         app.buttons["Saved"].tap()
         let offline = story.staticTexts["Offline"]
         XCTAssertTrue(offline.waitForExistence(timeout: 5))
+
         let source = story.staticTexts["example.com"]
-        let title = story.staticTexts["A surprisingly small compiler, built from first principles and a little curiosity"]
+        let title = story.staticTexts[
+            "A surprisingly small compiler, built from first principles and a little curiosity"]
         XCTAssertEqual(offline.frame.midY, source.frame.midY, accuracy: 3)
         XCTAssertLessThan(title.frame.minY - source.frame.maxY, source.frame.height)
+
         story.tap()
         menu.tap()
         app.buttons["Read Offline"].tap()
         XCTAssertTrue(app.webViews.staticTexts["This article is saved on your device."].waitForExistence(timeout: 8))
         app.buttons["Done"].tap()
+
         app.buttons["Remove from Saved"].tap()
         XCTAssertTrue(menu.waitForNonExistence(timeout: 3))
     }

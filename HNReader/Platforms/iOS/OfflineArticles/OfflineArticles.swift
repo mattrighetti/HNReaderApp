@@ -15,6 +15,7 @@ final class OfflineArticles {
 
     private var statuses: [Int: Status] = [:]
     @ObservationIgnored private var tasks: [Int: Task<Void, Never>] = [:]
+
     private static let retryKey = "offlineArticlesNeedingRetry"
     private let defaults: UserDefaults?
     private let files: ArticleFiles
@@ -47,6 +48,7 @@ final class OfflineArticles {
 
     private func setStatus(_ status: Status?, id: Int) {
         statuses[id] = status
+
         defaults?.set(
             statuses.compactMap { id, status in
                 status == .downloading || status == .failed ? id : nil
@@ -57,32 +59,37 @@ final class OfflineArticles {
 
     func status(for item: Item) -> Status? {
         guard item.type != .comment, item.type != .pollopt, let url = item.articleURL,
-              url.user == nil, url.password == nil, url.host?.isEmpty == false
+            url.user == nil, url.password == nil, url.host?.isEmpty == false
         else { return nil }
+
         return statuses[item.id] ?? .notDownloaded
     }
 
     func download(_ item: Item) {
         guard let status = status(for: item), status == .notDownloaded || status == .failed,
-              let url = item.articleURL
+            let url = item.articleURL
         else { return }
 
         let id = item.id
         setStatus(.downloading, id: id)
+
         // A rapid re-save must wait for the previous copy to be removed.
         let removal = tasks[id]
         tasks[id] = Task { [weak self, files, fetch] in
             await removal?.value
+
             do {
                 try Task.checkCancellation()
                 let article = try await fetch(url)
                 try await files.write(article, id: id)
+
                 guard !Task.isCancelled else { return }
                 self?.setStatus(.available, id: id)
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.setStatus(.failed, id: id)
             }
+
             self?.tasks[id] = nil
         }
     }
@@ -96,8 +103,10 @@ final class OfflineArticles {
 
     func remove(id: Int) {
         guard statuses[id] != nil else { return }
+
         setStatus(nil, id: id)
         tasks[id]?.cancel()
+
         tasks[id] = Task { [weak self, files] in
             await files.remove(id: id)
             if self?.statuses[id] == nil { self?.tasks[id] = nil }
@@ -132,13 +141,16 @@ private actor ArticleFiles {
 
     func write(_ article: OfflineArticle, id: Int) throws {
         try Task.checkCancellation()
+
         var folder = directory
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
 
         let data = try PropertyListEncoder().encode(article)
+
         try Task.checkCancellation()
         try data.write(to: file(id), options: .atomic)
     }

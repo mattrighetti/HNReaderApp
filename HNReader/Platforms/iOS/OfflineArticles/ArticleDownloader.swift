@@ -9,6 +9,7 @@ struct ArticleDownloader: Sendable {
         config.urlCredentialStorage = nil
         config.urlCache = nil
         config.timeoutIntervalForResource = 30
+
         return ArticleDownloader(session: URLSession(configuration: config))
     }()
 
@@ -16,15 +17,18 @@ struct ArticleDownloader: Sendable {
 
     func download(_ url: URL) async throws -> OfflineArticle {
         let (data, response) = try await request(
-            url, limits: [
+            url,
+            limits: [
                 "text/html": 4_000_000, "application/xhtml+xml": 4_000_000,
                 "text/plain": 4_000_000, "application/pdf": 12_000_000,
             ]
         )
+
         if response.mimeType == "application/pdf" {
             guard let provider = CGDataProvider(data: data as CFData),
-                  let pdf = CGPDFDocument(provider), pdf.isUnlocked, pdf.numberOfPages > 0
+                let pdf = CGPDFDocument(provider), pdf.isUnlocked, pdf.numberOfPages > 0
             else { throw URLError(.cannotDecodeContentData) }
+
             return .pdf(data)
         }
 
@@ -35,6 +39,7 @@ struct ArticleDownloader: Sendable {
                 charset = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding))
             }
         }
+
         guard let source = String(data: data, encoding: charset) ?? String(data: data, encoding: .windowsCP1252)
         else { throw URLError(.cannotDecodeContentData) }
 
@@ -52,10 +57,12 @@ struct ArticleDownloader: Sendable {
             if components?.port == 80 { components?.port = nil }
         }
         guard let secureURL = components?.url else { throw URLError(.badURL) }
+
         let (bytes, response) = try await session.bytes(from: secureURL)
         defer { bytes.task.cancel() }
+
         guard let response = response as? HTTPURLResponse, response.statusCode == 200,
-              let limit = limits[response.mimeType ?? ""], response.expectedContentLength <= limit
+            let limit = limits[response.mimeType ?? ""], response.expectedContentLength <= limit
         else { throw URLError(.badServerResponse) }
 
         var data = Data()
@@ -63,6 +70,7 @@ struct ArticleDownloader: Sendable {
             guard data.count < limit else { throw URLError(.dataLengthExceedsMaximum) }
             data.append(byte)
         }
+
         guard !data.isEmpty else { throw URLError(.zeroByteResource) }
         return (data, response)
     }
@@ -72,8 +80,11 @@ struct ArticleDownloader: Sendable {
             "image/jpeg": 1_000_000, "image/png": 1_000_000, "image/webp": 1_000_000,
             "image/gif": 1_000_000, "image/avif": 1_000_000,
         ]
+
         guard let (data, response) = try? await request(url, limits: limits),
-              let type = response.mimeType else { return "" }
+            let type = response.mimeType
+        else { return "" }
+
         return "data:\(type);base64,\(data.base64EncodedString())"
     }
 
@@ -84,14 +95,17 @@ struct ArticleDownloader: Sendable {
         config.websiteDataStore = .nonPersistent()
         config.loadsSubresources = false
         config.defaultNavigationPreferences.allowsContentJavaScript = false
+
         let page = WebPage(configuration: config)
         for try await _ in page.load(html: "<!doctype html><body></body>") {}
         try Task.checkCancellation()
+
         let result = try await page.callJavaScript(
             Self.extractArticle,
             arguments: ["source": source, "base": baseURL.absoluteString, "plainText": plainText],
             contentWorld: .defaultClient
         )
+
         guard let urls = result as? [String] else { throw URLError(.cannotDecodeContentData) }
 
         // Images are optional. A broken illustration should never cost the reader the text.
@@ -101,9 +115,11 @@ struct ArticleDownloader: Sendable {
                 guard let url = URL(string: string) else { continue }
                 group.addTask { (index, await image(url)) }
             }
+
             for await (index, image) in group { images[index] = image }
         }
         try Task.checkCancellation()
+
         let body = try await page.callJavaScript(
             """
             document.querySelectorAll("img").forEach((img, i) => {
@@ -113,6 +129,7 @@ struct ArticleDownloader: Sendable {
             return document.body.innerHTML;
             """, arguments: ["images": images], contentWorld: .defaultClient
         )
+
         guard let html = body as? String else { throw URLError(.cannotDecodeContentData) }
         return .html(html)
     }

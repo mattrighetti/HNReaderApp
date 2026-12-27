@@ -22,6 +22,7 @@ final class AppState {
         }
 
         var incomingStoryLink: StoryLink?
+
         private let restoredSavedItems: Bool
         var offlineArticles: OfflineArticles? {
             didSet {
@@ -43,6 +44,7 @@ final class AppState {
     ) {
         self.defaults = defaults
         self.isNewAuthor = isNewAuthor
+
         showsStoryUsername = defaults.object(forKey: "showsStoryUsername") as? Bool ?? true
         showsStoryPoints = defaults.object(forKey: "showsStoryPoints") as? Bool ?? true
 
@@ -53,6 +55,7 @@ final class AppState {
         #if os(iOS)
             restoredSavedItems = restored != nil
         #endif
+
         readIDs = Set(defaults.array(forKey: "readStories") as? [Int] ?? [])
     }
 
@@ -63,11 +66,13 @@ final class AppState {
     func toggleSaved(_ item: Item) {
         if isSaved(item) {
             savedItems.removeAll { $0.id == item.id }
+
             #if os(iOS)
                 offlineArticles?.remove(id: item.id)
             #endif
         } else {
             savedItems.insert(item, at: 0)
+
             #if os(iOS)
                 offlineArticles?.download(item)
             #endif
