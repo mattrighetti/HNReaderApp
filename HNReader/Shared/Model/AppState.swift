@@ -22,6 +22,16 @@ final class AppState {
         }
 
         var incomingStoryLink: StoryLink?
+
+        private let restoredSavedItems: Bool
+        var offlineArticles: OfflineArticles? {
+            didSet {
+                // Never treat unreadable bookmark data as an intentionally empty list.
+                if restoredSavedItems {
+                    offlineArticles?.removeUnsaved(keeping: Set(savedItems.map(\.id)))
+                }
+            }
+        }
     #endif
 
     private let defaults: UserDefaults
@@ -34,13 +44,18 @@ final class AppState {
     ) {
         self.defaults = defaults
         self.isNewAuthor = isNewAuthor
+
         showsStoryUsername = defaults.object(forKey: "showsStoryUsername") as? Bool ?? true
         showsStoryPoints = defaults.object(forKey: "showsStoryPoints") as? Bool ?? true
 
         // Keep the existing key for compatibility; Item stores stories and comments.
-        savedItems =
-            defaults.data(forKey: "savedStories")
-                .flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
+        let restored = defaults.data(forKey: "savedStories")
+            .flatMap { try? JSONDecoder().decode([Item].self, from: $0) }
+        savedItems = restored ?? []
+        #if os(iOS)
+            restoredSavedItems = restored != nil
+        #endif
+
         readIDs = Set(defaults.array(forKey: "readStories") as? [Int] ?? [])
     }
 
@@ -48,9 +63,15 @@ final class AppState {
         savedItems.contains { $0.id == item.id }
     }
 
+    /// Saving leaves offline downloads up to the reader. On iOS, removing the bookmark
+    /// also cancels any pending transfer and discards the offline copy.
     func toggleSaved(_ item: Item) {
         if isSaved(item) {
             savedItems.removeAll { $0.id == item.id }
+
+            #if os(iOS)
+                offlineArticles?.remove(id: item.id)
+            #endif
         } else {
             savedItems.insert(item, at: 0)
         }

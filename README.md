@@ -30,7 +30,8 @@ The iOS app targets iOS 18 or later and supports iPhone and iPad. Run the
 
 - Browse feeds with search, unread filtering, pull-to-refresh, and automatic pagination.
 - Read discussions, expand replies, and open author profiles and their comments.
-- Save stories and comments for later, including an offline snapshot of saved comments.
+- Save stories and comments for later. Choose which linked articles to
+  download for offline reading. Saved comments include a local snapshot.
 - Long-press a comment and choose **Share as Image…** to preview a PNG with
   background presets, optional username and article title, and an
   optional HNReader watermark. Share it through the system share sheet. Comments too long
@@ -46,6 +47,32 @@ Hacker News story or comment link to open its discussion in HNReader.
 Both apps are version 2.6.0. Views own their presentation and loading state;
 shared services return complete pages, while `HNClient/FeedRepository.swift`
 retains the feed cache. Saved items and read status live in the shared `AppState` store.
+
+### Reading saved articles offline
+
+Save a story, then tap the down arrow in the story toolbar to download
+the article. A spinner appears in the toolbar during the download. Once it's
+ready, a down arrow appears beside the bookmark in story lists.
+To read the copy, tap the checkmark in the story toolbar and choose
+**Read Offline**.
+
+Choose **Delete Download** from the same menu to free up space and keep
+the bookmark. Removing the bookmark also deletes its download.
+
+If a download fails, tap the red exclamation mark to see why. **Retry
+Download** appears for temporary problems such as a lost connection.
+Only completed copies survive a relaunch. If the app closes during a
+download, tap the down arrow to start again. Your bookmarks stay in **Saved**.
+
+HNReader saves simplified HTML and plain text up to 4 MB, and unencrypted
+PDFs up to 12 MB. These limits also apply after decompression. For HTML,
+HNReader gives up to eight images (1 MB each) three seconds in total to
+download. Missing or slow images are replaced by their alt text when available.
+
+Pages that require JavaScript, a login, or a subscription may be incomplete
+or unavailable. If HNReader detects a sign-in or subscription prompt, or
+finds no readable text, use the browser button in the story toolbar.
+Discussions and external links still need a connection.
 
 ### App preview
 

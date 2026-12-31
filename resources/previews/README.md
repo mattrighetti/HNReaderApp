@@ -23,6 +23,7 @@ If a shared file shows no previews, check whether its declarations are guarded b
 | [HomeView.swift](../../HNReader/Shared/View/HomeView.swift) | Both | Mac reader in light/dark, no selection, sidebar; iOS reader |
 | [IOSHomeView.swift](../../HNReader/Platforms/iOS/IOSHomeView.swift) | iOS | Saved stories and comments in light/dark; live article |
 | [StoryFeedView.swift](../../HNReader/Platforms/iOS/StoryFeedView.swift) | iOS | Story feed and mixed saved items |
+| [ReaderView.swift](../../HNReader/Platforms/iOS/ReaderView.swift) | iOS | Home · Interactive Mock, including offline downloads and reading |
 | [StoryRowView.swift](../../HNReader/Platforms/iOS/StoryList/StoryRowView.swift) | iOS | Story rows with short and long titles |
 | [StoryDetail.swift](../../HNReader/Shared/View/StoryDetail.swift) | Both | Discussion with local fixtures |
 | [HNAccountView.swift](../../HNReader/Shared/View/HNAccountView.swift) | Both | Signed-out form; target-aware mock profile |

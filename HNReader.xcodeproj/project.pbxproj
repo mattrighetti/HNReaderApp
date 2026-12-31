@@ -106,6 +106,7 @@
 		CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF3000000000000000000002 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift */; };
 		CF4000000000000000000001 /* HNReaderTests/UITests/CommentImageExportUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4000000000000000000002 /* HNReaderTests/UITests/CommentImageExportUITests.swift */; };
 		CF5000000000000000000001 /* HNReaderTests/UITests/StoryDisplaySettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5000000000000000000002 /* HNReaderTests/UITests/StoryDisplaySettingsUITests.swift */; };
+		D51000000000000000000002 /* OfflineArticleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D51000000000000000000003 /* OfflineArticleTests.swift */; };
 		D10000000000000000000021 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
 		D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
 		D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
@@ -204,12 +205,14 @@
 		CF4000000000000000000003 /* HNReaderiOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HNReaderiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D20000000000000000000021 /* SpaceGrotesk.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SpaceGrotesk.ttf; sourceTree = "<group>"; };
 		D20000000000000000000022 /* SpaceGrotesk-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SpaceGrotesk-OFL.txt"; sourceTree = "<group>"; };
+		D51000000000000000000003 /* OfflineArticleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineArticleTests.swift; sourceTree = "<group>"; };
 		E20000000000000000000001 /* StoryTitleFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryTitleFont.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BFA600000000000000000001 /* StoryList */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = StoryList; sourceTree = "<group>"; };
 		CF1000000000000000000006 /* CommentImageExport */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = CommentImageExport; sourceTree = "<group>"; };
+		D51000000000000000000001 /* OfflineArticles */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = OfflineArticles; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -273,6 +276,7 @@
 			isa = PBXGroup;
 			children = (
 				BAA100000000000000000005 /* HNAuthenticationClientTests.swift */,
+				D51000000000000000000003 /* OfflineArticleTests.swift */,
 				AB3000000000000000000004 /* CommentNavigationTests.swift */,
 				AB1000000000000000000002 /* FeedLoadingTests.swift */,
 				33071291447141A6D31E671B /* HackerNewsTests.swift */,
@@ -330,6 +334,7 @@
 			isa = PBXGroup;
 			children = (
 				CF1000000000000000000006 /* CommentImageExport */,
+				D51000000000000000000001 /* OfflineArticles */,
 				BFA600000000000000000001 /* StoryList */,
 				B10000000000000000000009 /* HNReaderiOSApp.swift */,
 				B10000000000000000000010 /* ReaderView.swift */,
@@ -478,6 +483,7 @@
 			fileSystemSynchronizedGroups = (
 				BFA600000000000000000001 /* StoryList */,
 				CF1000000000000000000006 /* CommentImageExport */,
+				D51000000000000000000001 /* OfflineArticles */,
 			);
 			name = "HNReader iOS";
 			packageProductDependencies = (
@@ -768,6 +774,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF3000000000000000000001 /* HNReaderTests/RendererTests/CommentImageRendererTests.swift in Sources */,
+				D51000000000000000000002 /* OfflineArticleTests.swift in Sources */,
 				BFA900000000000000000004 /* HNReaderTests/UITests/StoryListViewControllerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
