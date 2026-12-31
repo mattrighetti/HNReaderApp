@@ -63,46 +63,38 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         XCTAssertTrue(app.webViews.staticTexts["This article is saved on your device."].waitForExistence(timeout: 8))
     }
 
-    func testRetryDownloadInlineKeepsSavedRowCompact() {
+    func testStoryRowsOnlyIndicateCompletedDownloads() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--reader-tabs-fixture", "--fail-first-download"]
         app.launch()
-        app.buttons["Saved"].tap()
 
         let story = app.cells["story.1"]
-        let source = story.staticTexts["movq.de"]
+        let arrow = story.images["Available offline"]
+        XCTAssertTrue(story.waitForExistence(timeout: 5))
+        XCTAssertFalse(story.buttons["Download"].exists)
+        XCTAssertFalse(arrow.exists)
+        story.tap()
 
-        func capture(_ name: String) {
-            let attachment = XCTAttachment(screenshot: story.screenshot())
-            attachment.name = name
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
-
-        let download = story.buttons["Download"]
-        XCTAssertTrue(download.waitForExistence(timeout: 5))
-        let height = story.frame.height
-        XCTAssertLessThan(story.staticTexts["Novellas with Groff"].frame.minY - source.frame.maxY, source.frame.height)
-        download.tap()
-
-        let retry = story.buttons["Retry Download"]
+        let bar = app.navigationBars.firstMatch
+        bar.buttons["Download for Offline Reading"].tap()
+        let retry = bar.buttons["Retry Download"]
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
-        XCTAssertEqual(retry.frame.midY, source.frame.midY, accuracy: 3)
-        XCTAssertEqual(story.frame.height, height, accuracy: 3)
-        capture("Retry download")
+        app.buttons["Saved"].tap()
+        XCTAssertTrue(story.waitForExistence(timeout: 5))
+        XCTAssertFalse(story.buttons["Retry Download"].exists)
+        XCTAssertFalse(arrow.exists)
+        let height = story.frame.height
+
+        app.buttons["Stories"].tap()
         retry.tap()
-
-        let progress = story.staticTexts["Downloading…"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 3))
-        XCTAssertEqual(progress.frame.midY, source.frame.midY, accuracy: 3)
+        app.buttons["Saved"].tap()
+        XCTAssertTrue(story.waitForExistence(timeout: 5))
+        XCTAssertFalse(story.staticTexts["Downloading…"].exists)
+        XCTAssertTrue(arrow.waitForExistence(timeout: 6))
+        XCTAssertFalse(story.buttons["Available offline"].exists)
+        XCTAssertFalse(story.staticTexts["Offline"].exists)
         XCTAssertEqual(story.frame.height, height, accuracy: 3)
-        capture("Downloading")
-
-        XCTAssertTrue(story.staticTexts["Offline"].waitForExistence(timeout: 5))
-        XCTAssertEqual(story.frame.height, height, accuracy: 3)
-        capture("Available offline")
-        XCTAssertFalse(app.collectionViews["discussion.list"].exists)
     }
 
     func testReadDownloadedArticleFromSaved() {
@@ -127,7 +119,7 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
 
         app.buttons["Saved"].tap()
-        let offline = story.staticTexts["Offline"]
+        let offline = story.images["Available offline"]
         XCTAssertTrue(offline.waitForExistence(timeout: 5))
 
         let source = story.staticTexts["example.com"]

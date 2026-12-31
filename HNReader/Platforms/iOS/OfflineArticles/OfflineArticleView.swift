@@ -1,62 +1,6 @@
 import SwiftUI
 import WebKit
 
-struct OfflineArticleBadge: View {
-    let item: Item
-    let articles: OfflineArticles
-
-    var body: some View {
-        // A Label inherits the hosted table cell's list style, which can
-        // reserve an entire row for the icon. Keep this on the source line.
-        Group {
-            switch articles.status(for: item) {
-            case .available:
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Image(systemName: "checkmark.circle.fill").accessibilityHidden(true)
-                    Text("Offline")
-                }
-
-            case .downloading:
-                Text("Downloading…")
-                    .padding(.leading, 18)
-                    .overlay(alignment: .leading) {
-                        ProgressView()
-                            .controlSize(.mini)
-                            .accessibilityHidden(true)
-                    }
-
-            case .failed:
-                downloadButton("Retry Download", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                    .accessibilityValue("Download failed")
-
-            case .notDownloaded:
-                downloadButton("Download", systemImage: "arrow.down.circle")
-
-            case nil:
-                EmptyView()
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .layoutPriority(1)
-    }
-
-    private func downloadButton(_ title: LocalizedStringKey, systemImage: String) -> some View {
-        Button {
-            articles.download(item)
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Image(systemName: systemImage).accessibilityHidden(true)
-                Text(title).underline()
-            }
-            .contentShape(Rectangle().inset(by: -6))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-    }
-}
-
 struct OfflineArticleToolbarButton: View {
     let status: OfflineArticles.Status
     let download: () -> Void
@@ -180,7 +124,7 @@ struct OfflineArticleView: View {
                     throw URLError(.notConnectedToInternet)
                 }
 
-                // Leave the in-progress state visible for the row layout check.
+                // Leave the toolbar progress indicator visible for UI tests.
                 try await Task.sleep(for: .seconds(4))
             }
 

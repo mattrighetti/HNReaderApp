@@ -50,17 +50,18 @@ retains the feed cache. Saved items and read status live in the shared `AppState
 
 ### Reading saved articles offline
 
-Saving a story creates a bookmark. To download the article, tap the down
-arrow in the story toolbar or **Download** on its row in **Saved**.
-A ring spins during the download. When the row shows **Offline**, tap the
-checkmark in the story toolbar and choose **Read Offline**.
+Save a story, then tap the down arrow in the story toolbar to download
+the article. A ring spins in the toolbar during the download. Once it's
+ready, a down arrow appears beside the bookmark in story lists.
+To read the copy, tap the checkmark in the story toolbar and choose
+**Read Offline**.
 
 Choose **Delete Download** from the same menu to free up space and keep
 the bookmark. Removing the bookmark also deletes its download.
 
-If a download fails, tap the red retry arrow or **Retry Download** on the
-row. After you relaunch the app, failed or interrupted downloads show
-**Download** again. Your bookmarks stay in **Saved**.
+If a download fails, tap the red retry arrow in the story toolbar.
+After relaunching the app, use the toolbar's down arrow to restart a
+failed or interrupted download. Your bookmarks stay in **Saved**.
 
 HNReader saves a simplified copy of HTML pages with up to eight images (1 MB
 each). It also supports plain text and PDFs. The download limit is 4 MB for

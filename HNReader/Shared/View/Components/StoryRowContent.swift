@@ -109,8 +109,10 @@ struct StoryHeading<Submitter: View>: View {
 
                     if let savedItem {
                         #if os(iOS)
-                            if let articles = appState.offlineArticles {
-                                OfflineArticleBadge(item: savedItem, articles: articles)
+                            if appState.offlineArticles?.status(for: savedItem) == .available {
+                                Image(systemName: "arrow.down.circle.fill")
+                                    .accessibilityLabel("Available offline")
+                                    .allowsHitTesting(false)
                             }
                         #endif
                         Image(systemName: "bookmark.fill")
