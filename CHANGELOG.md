@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## 2.7.0 - 2026-12-31
+#### Features
+- read saved articles offline
+
+- - -
+
 ## 2.6.0 - 2026-12-26
 #### Features
 - let readers hide story usernames and points
