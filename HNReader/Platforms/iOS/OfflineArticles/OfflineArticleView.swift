@@ -73,23 +73,24 @@ struct OfflineArticleView: View {
     let item: Item
     let articles: OfflineArticles
     @Environment(\.dismiss) private var dismiss
-    @State private var page = OfflineReader.makePage()
     @State private var phase = Phase.loading
 
-    private enum Phase: Equatable { case loading, loaded, failed(String) }
+    private enum Phase { case loading, loaded(WebPage), failed(String) }
 
     var body: some View {
         NavigationStack {
             Group {
-                if case .failed(let message) = phase {
+                switch phase {
+                case .loading:
+                    ProgressView()
+                case .loaded(let page):
+                    WebView(page)
+                        .webViewLinkPreviews(.disabled)
+                case .failed(let message):
                     ContentUnavailableView(
                         "Couldn’t open the offline copy", systemImage: "doc.badge.ellipsis",
                         description: Text(message)
                     )
-                } else {
-                    WebView(page)
-                        .webViewLinkPreviews(.disabled)
-                        .overlay { if phase == .loading { ProgressView() } }
                 }
             }
             .navigationTitle(item.urlHost ?? "Offline Article")
@@ -109,10 +110,14 @@ struct OfflineArticleView: View {
                 }
             }
             .task {
+                guard case .loading = phase else { return }
                 do {
                     let article = try await articles.read(id: item.id)
+                    try Task.checkCancellation()
+                    let page = OfflineReader.makePage()
                     try await OfflineReader.load(article, in: page)
-                    phase = .loaded
+                    try Task.checkCancellation()
+                    phase = .loaded(page)
                 } catch {
                     guard !Task.isCancelled else { return }
 
