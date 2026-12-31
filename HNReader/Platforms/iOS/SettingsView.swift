@@ -27,6 +27,17 @@ struct SettingsView: View {
                     Toggle("Show points", isOn: $appState.showsStoryPoints)
                 }
 
+                Section("Appearance") {
+                    Picker("Appearance", selection: $appState.appearance) {
+                        appearanceOption("System", choice: .system)
+                        appearanceOption("White", choice: .white)
+                        appearanceOption("Black", choice: .black)
+                        appearanceOption("Charcoal", choice: .charcoal)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.inline)
+                }
+
                 Section {
                     NavigationLink {
                         AppIconSettingsView()
@@ -64,6 +75,32 @@ struct SettingsView: View {
             }
             .onAppear { selectedName = UIApplication.shared.alternateIconName }
         }
+        .preferredColorScheme(appState.appearance.colorScheme)
+    }
+
+    private func appearanceOption(_ title: LocalizedStringKey, choice: AppState.Appearance) -> some View {
+        HStack(spacing: 12) {
+            Group {
+                if choice == .system {
+                    Image(systemName: "circle.lefthalf.filled")
+                        .foregroundStyle(.primary)
+                } else {
+                    Text("Aa")
+                        .font(.storyTitle(size: 17))
+                        .foregroundStyle(choice == .white ? Color.black : Color.white)
+                }
+            }
+            .frame(width: 44, height: 32)
+            .background(choice.background, in: .rect(cornerRadius: 7))
+            .overlay {
+                RoundedRectangle(cornerRadius: 7)
+                    .strokeBorder(.primary.opacity(0.18))
+            }
+            .accessibilityHidden(true)
+
+            Text(title)
+        }
+        .tag(choice)
     }
 
     private var currentIcon: AppIconChoice {

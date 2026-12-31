@@ -29,6 +29,8 @@ The iOS app targets iOS 18 or later and supports iPhone and iPad. Run the
 `HNReader iOS` scheme on an iOS device or simulator.
 
 - Browse feeds with search, unread filtering, pull-to-refresh, and automatic pagination.
+- In **Settings → Appearance**, choose **System** (the default) to follow your device,
+  or keep the reader **White**, **Black**, or **Charcoal**. Your choice is saved on this device.
 - Read discussions, expand replies, and open author profiles and their comments.
 - Save stories and comments for later. Choose which linked articles to
   download for offline reading. Saved comments include a local snapshot.

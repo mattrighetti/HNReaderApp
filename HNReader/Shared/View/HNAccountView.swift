@@ -25,6 +25,7 @@ struct HNAccountView: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(AppState.self) private var appState
     @State private var account: HNAuthenticatedAccount?
     @State private var username = ""
     @State private var password = ""
@@ -64,7 +65,7 @@ struct HNAccountView: View {
                 signInForm
             }
         }
-        .background(PlatformColors.textBackground)
+        .background(appState.readerBackground)
         .navigationTitle(account == nil ? "Hacker News Account" : "Profile")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -130,15 +131,11 @@ struct HNAccountView: View {
             .scrollIndicators(.hidden)
         }
         .background {
-            ZStack {
-                PlatformColors.textBackground
-
-                LinearGradient(
-                    colors: [Color.orange.opacity(0.09), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
+            LinearGradient(
+                colors: [Color.orange.opacity(0.09), .clear],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
             .ignoresSafeArea()
         }
     }
@@ -382,6 +379,7 @@ struct HNAccountView: View {
 struct HNCommentContextView: View {
     let comment: Item
 
+    @Environment(AppState.self) private var appState
     @State private var story: Item?
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -415,7 +413,7 @@ struct HNCommentContextView: View {
                 }
             }
         }
-        .background(PlatformColors.textBackground)
+        .background(appState.readerBackground)
         .navigationTitle("Context")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

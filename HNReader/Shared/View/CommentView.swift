@@ -819,7 +819,7 @@ struct ThreadLines: Shape, Equatable {
                 }
             }
             .padding(20)
-            .background(PlatformColors.textBackground)
+            .background(appState.readerBackground)
             .environment(appState)
         }
     }

@@ -348,7 +348,8 @@ final class OfflineArticleTests: XCTestCase {
         let text = try await page.callJavaScript("return document.body.innerText", contentWorld: .defaultClient)
         XCTAssertTrue(try XCTUnwrap(text as? String).contains("Offline reading"))
         let width = try await page.callJavaScript(
-            "return document.images[0].naturalWidth", contentWorld: .defaultClient)
+            "return document.images[0].naturalWidth", contentWorld: .defaultClient
+        )
         XCTAssertEqual(width as? Int, 1)
     }
 
@@ -423,7 +424,7 @@ private final class OfflineArticleProtocol: URLProtocol {
         "/redirect-https": "https://article.test/target",
     ]
 
-    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canInit(with _: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
 
@@ -449,7 +450,7 @@ private final class OfflineArticleProtocol: URLProtocol {
             let response = try XCTUnwrap(HTTPURLResponse(
                 url: url, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: ["Location": location]
             ))
-            let redirect = URLRequest(url: try XCTUnwrap(URL(string: location)))
+            let redirect = try URLRequest(url: XCTUnwrap(URL(string: location)))
             client?.urlProtocol(self, wasRedirectedTo: redirect, redirectResponse: response)
             // A declined redirect leaves the client waiting for the original 302.
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -462,18 +463,18 @@ private final class OfflineArticleProtocol: URLProtocol {
             data = Data("<p>Redirect target</p>".utf8)
         case "/story":
             data = Data("""
-                <nav>Navigation</nav><main><article>
-                <p onclick="tracking()"><strong>Offline</strong> reading</p>
-                <a href="/more">More</a><a href="javascript:tracking()">Blocked</a>
-                <script>tracking()</script><iframe src="/tracking"></iframe>
-                <img src="/image"><img src="/missing" alt="Missing figure">
-                </article></main>
-                """.utf8)
+            <nav>Navigation</nav><main><article>
+            <p onclick="tracking()"><strong>Offline</strong> reading</p>
+            <a href="/more">More</a><a href="javascript:tracking()">Blocked</a>
+            <script>tracking()</script><iframe src="/tracking"></iframe>
+            <img src="/image"><img src="/missing" alt="Missing figure">
+            </article></main>
+            """.utf8)
         case "/one-card":
             data = Data("""
-                <main><p>The full story is here, outside the single article element.</p>
-                <article>Related card</article></main>
-                """.utf8)
+            <main><p>The full story is here, outside the single article element.</p>
+            <article>Related card</article></main>
+            """.utf8)
         case "/comments":
             let comments = String(repeating: "Long comment outside the article. ", count: 40)
             data = Data("<article><p>Full story</p></article><div>\(comments)</div>".utf8)
@@ -481,39 +482,39 @@ private final class OfflineArticleProtocol: URLProtocol {
             data = Data("<p>Reading list</p><article><a href='/related'>More</a></article>".utf8)
         case "/nested":
             data = Data("""
-                <main>
-                <p>Introduction to a series of dispatches, with some extra context about how they were collected.</p>
-                <article><p>Full story with details from the first dispatch.</p></article>
-                <article><div itemprop="articleBody"><p>Nested conclusion to the series of dispatches.</p></div></article>
-                <article><p>Related</p></article>
-                </main>
-                """.utf8)
+            <main>
+            <p>Introduction to a series of dispatches, with some extra context about how they were collected.</p>
+            <article><p>Full story with details from the first dispatch.</p></article>
+            <article><div itemprop="articleBody"><p>Nested conclusion to the series of dispatches.</p></div></article>
+            <article><p>Related</p></article>
+            </main>
+            """.utf8)
         case "/multiple-cards":
             data = Data("""
-                <main><article><a href="/more">Related card</a></article>
-                <article><p>The full story is in the middle article.</p></article>
-                <article><h2>Related links</h2><p>Another card</p></article></main>
-                """.utf8)
+            <main><article><a href="/more">Related card</a></article>
+            <article><p>The full story is in the middle article.</p></article>
+            <article><h2>Related links</h2><p>Another card</p></article></main>
+            """.utf8)
         case "/with-login-widget":
             data = Data("""
-                <header><form><input type="password"></form></header>
-                <article><p>The full story is public.</p></article>
-                """.utf8)
+            <header><form><input type="password"></form></header>
+            <article><p>The full story is public.</p></article>
+            """.utf8)
         case "/responsive":
             data = Data("""
-                <p>Illustrations</p>
-                <img src="/missing" srcset="/missing 320w, /image 1200w, /missing 3000w" alt="Width">
-                <img data-srcset="data:image/png;base64,abc 1x, /image 2x" alt="Density">
-                <picture><source type="image/svg+xml" srcset="/missing">
-                    <source srcset="/missing 1x, /image 2x"><img src="/missing" alt="Picture"></picture>
-                <noscript><picture><source srcset="/image 2x"><img src="/missing" alt="Lazy"></picture></noscript>
-                <img src="data:image/gif;base64,abc" alt="placeholder">
-                <noscript><img src="/image" alt="Fallback" onerror="tracking()"><script>tracking()</script></noscript>
-                <a href="https://user:pass@article.test">Blocked</a>
-                <img srcset="javascript:tracking() 2x, https://user:pass@article.test/image 1x" alt="Unsafe image">
-                """.utf8)
+            <p>Illustrations</p>
+            <img src="/missing" srcset="/missing 320w, /image 1200w, /missing 3000w" alt="Width">
+            <img data-srcset="data:image/png;base64,abc 1x, /image 2x" alt="Density">
+            <picture><source type="image/svg+xml" srcset="/missing">
+                <source srcset="/missing 1x, /image 2x"><img src="/missing" alt="Picture"></picture>
+            <noscript><picture><source srcset="/image 2x"><img src="/missing" alt="Lazy"></picture></noscript>
+            <img src="data:image/gif;base64,abc" alt="placeholder">
+            <noscript><img src="/image" alt="Fallback" onerror="tracking()"><script>tracking()</script></noscript>
+            <a href="https://user:pass@article.test">Blocked</a>
+            <img srcset="javascript:tracking() 2x, https://user:pass@article.test/image 1x" alt="Unsafe image">
+            """.utf8)
         case "/many-images":
-            let images = (1...9).map { "<img src='/image' alt='Figure \($0)'>" }.joined()
+            let images = (1 ... 9).map { "<img src='/image' alt='Figure \($0)'>" }.joined()
             data = Data("<p>Figures \(images)</p>".utf8)
         case "/slow-image":
             data = Data("<p>Readable immediately</p><img src='/image'><img src='/stall' alt='Stalled figure'>".utf8)

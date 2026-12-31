@@ -18,7 +18,7 @@ struct OfflineArticleToolbarButton: View {
                 Label("Offline Article", systemImage: "checkmark.circle.fill")
                     .labelStyle(.iconOnly)
             }
-        case .failed(let reason):
+        case let .failed(reason):
             Button("Download Failed", systemImage: "exclamationmark.circle") { showsFailure = true }
                 .labelStyle(.iconOnly)
                 .accessibilityValue(reason.message)
@@ -52,6 +52,7 @@ struct OfflineArticleToolbarButton: View {
 struct OfflineArticleView: View {
     let item: Item
     let articles: OfflineArticles
+    @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @State private var phase = Phase.loading
 
@@ -63,10 +64,10 @@ struct OfflineArticleView: View {
                 switch phase {
                 case .loading:
                     ProgressView()
-                case .loaded(let page):
+                case let .loaded(page):
                     WebView(page)
                         .webViewLinkPreviews(.disabled)
-                case .failed(let message):
+                case let .failed(message):
                     ContentUnavailableView(
                         "Couldn’t open the offline copy", systemImage: "doc.badge.ellipsis",
                         description: Text(message)
@@ -95,13 +96,13 @@ struct OfflineArticleView: View {
                     let article = try await articles.read(id: item.id)
                     try Task.checkCancellation()
                     let page = OfflineReader.makePage()
-                    try await OfflineReader.load(article, in: page)
+                    try await OfflineReader.load(article, in: page, appearance: appState.appearance)
                     try Task.checkCancellation()
                     phase = .loaded(page)
                 } catch {
                     guard !Task.isCancelled else { return }
 
-                    if case .failed(let reason) = articles.status(for: item) {
+                    if case let .failed(reason) = articles.status(for: item) {
                         phase = .failed(reason.message)
                     } else {
                         phase = .failed("Close the reader and try opening the article again.")
@@ -159,14 +160,15 @@ enum OfflineReader {
     /// Keep the local document in place. Only an explicit link tap can open the browser.
     private struct NavigationPolicy: WebPage.NavigationDeciding {
         func decidePolicy(
-            for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences
+            for action: WebPage.NavigationAction, preferences _: inout WebPage.NavigationPreferences
         ) async -> WKNavigationActionPolicy {
             guard let url = action.request.url else { return .cancel }
             // WebKit uses about:blank for the document we supply from memory.
             if url.absoluteString == "about:blank" { return .allow }
 
             if action.navigationType == .linkActivated, ["http", "https"].contains(url.scheme),
-               url.user == nil, url.password == nil {
+               url.user == nil, url.password == nil
+            {
                 await UIApplication.shared.open(url)
             }
 
@@ -176,7 +178,9 @@ enum OfflineReader {
 
     /// Loads the stored bytes directly. The HTML wrapper allows embedded images and inline
     /// styles while blocking remote resources. Wait for WebKit to finish before showing the page.
-    static func load(_ article: OfflineArticle, in page: WebPage) async throws {
+    static func load(
+        _ article: OfflineArticle, in page: WebPage, appearance: AppState.Appearance = .system
+    ) async throws {
         switch article {
         case let .pdf(data):
             for try await _ in page.load(
@@ -185,13 +189,17 @@ enum OfflineReader {
             ) {}
 
         case let .html(body):
-            for try await _ in page.load(html: """
+            let background = appearance.rgb.map {
+                "background-color: rgb(\($0.red), \($0.green), \($0.blue));"
+            } ?? ""
+            for try await _ in page.load(
+                html: """
                 <!doctype html>
                 <meta charset="utf-8">
                 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
                 <meta name="viewport" content="width=device-width, initial-scale=1">
                 <style>
-                    :root { color-scheme: light dark; font: -apple-system-body; }
+                    :root { color-scheme: light dark; font: -apple-system-body; \(background) }
                     body { max-width: 38em; padding: 0 1.15em 3em; margin: auto;
                            font: 1.1rem/1.6 Georgia, serif; overflow-wrap: anywhere; }
                     h1,h2,h3,h4,h5,h6 { font-family: system-ui; line-height: 1.2; }
@@ -205,7 +213,8 @@ enum OfflineReader {
                     table { display: block; overflow: auto; }
                 </style>
                 <body>\(body)</body>
-                """) {}
+                """
+            ) {}
         }
     }
 }

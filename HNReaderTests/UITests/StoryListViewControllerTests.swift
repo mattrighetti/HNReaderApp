@@ -5,6 +5,33 @@ import XCTest
 
 @MainActor
 final class StoryListViewControllerTests: XCTestCase {
+    func testAppearancePersistsAndDefaultsToSystem() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertEqual(AppState(defaults: defaults).appearance, .system)
+        defaults.set("charcoal", forKey: "darkBackground")
+        let state = AppState(defaults: defaults)
+        XCTAssertEqual(state.appearance, .charcoal)
+        for choice in AppState.Appearance.allCases {
+            state.appearance = choice
+            XCTAssertEqual(AppState(defaults: defaults).appearance, choice)
+        }
+        defaults.set("unknown", forKey: "appearance")
+        XCTAssertEqual(AppState(defaults: defaults).appearance, .system)
+    }
+
+    func testAppearanceMatchesBackgroundAndTextScheme() {
+        typealias Appearance = AppState.Appearance
+        XCTAssertNil(Appearance.system.colorScheme)
+        XCTAssertEqual(Appearance.system.background, PlatformColors.textBackground)
+        XCTAssertEqual(Appearance.white.colorScheme, .light)
+        XCTAssertEqual(Appearance.black.colorScheme, .dark)
+        XCTAssertEqual(Appearance.charcoal.colorScheme, .dark)
+        XCTAssertNotEqual(Appearance.charcoal.background, Appearance.black.background)
+    }
+
     private func show(_ controller: UIViewController) throws -> UIWindow {
         let scene = try XCTUnwrap(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first

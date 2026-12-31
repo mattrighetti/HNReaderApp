@@ -10,6 +10,7 @@ struct UserDetailView: View {
     private let service = NewsService.shared
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
     private let loadsAutomatically: Bool
     private let initialComments: [Item]
@@ -70,7 +71,7 @@ struct UserDetailView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background { profileBackground.ignoresSafeArea() }
+        .background(appState.readerBackground)
         .navigationTitle("Profile")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -99,10 +100,6 @@ struct UserDetailView: View {
             .task(id: retryRequest) {
                 if loadsAutomatically { await loadUser() }
             }
-    }
-
-    private var profileBackground: some View {
-        PlatformColors.textBackground
     }
 
     @MainActor
@@ -197,7 +194,7 @@ struct UserDetailView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .solidCard(cornerRadius: 26)
+            .solidCard(appState.readerBackground, cornerRadius: 26)
         }
         .frame(maxWidth: .infinity)
     }
@@ -246,7 +243,7 @@ struct UserDetailView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
-        .solidCard(cornerRadius: 22)
+        .solidCard(appState.readerBackground, cornerRadius: 22)
     }
 
     private func profileOptionLabel(
@@ -321,9 +318,9 @@ struct UserDetailView: View {
 }
 
 private extension View {
-    func solidCard(cornerRadius: CGFloat) -> some View {
+    func solidCard(_ color: Color, cornerRadius: CGFloat) -> some View {
         background(
-            PlatformColors.textBackground,
+            color,
             in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         )
         .overlay {

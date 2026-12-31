@@ -2,6 +2,54 @@ import XCTest
 
 @MainActor
 final class StoryDisplaySettingsUITests: XCTestCase {
+    func testChangingReaderAppearance() {
+        continueAfterFailure = false
+        let appearance = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = appearance }
+        XCUIDevice.shared.appearance = .dark
+        let app = XCUIApplication()
+        app.launchArguments = ["--reader-tabs-fixture"]
+        app.launch()
+
+        func capture(_ name: String) {
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+
+        func select(_ choice: String, from previous: String) {
+            app.buttons["Settings"].tap()
+            XCTAssertTrue(app.buttons[previous].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons[previous].isSelected)
+            app.buttons[choice].tap()
+            XCTAssertTrue(app.buttons[choice].isSelected)
+            if choice == "Charcoal" { capture("Appearance settings") }
+            app.buttons["Done"].tap()
+            XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
+            capture("\(choice) feed")
+        }
+
+        XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
+        capture("System dark")
+        select("White", from: "System")
+
+        XCUIDevice.shared.appearance = .light
+        select("Black", from: "White")
+        select("Charcoal", from: "Black")
+        app.cells["story.1"].tap()
+        XCTAssertTrue(app.collectionViews["discussion.list"].waitForExistence(timeout: 5))
+        capture("Charcoal discussion")
+
+        app.buttons["Saved"].tap()
+        XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
+        select("System", from: "Charcoal")
+        XCUIDevice.shared.appearance = .dark
+        app.buttons["Stories"].tap()
+        XCTAssertTrue(app.collectionViews["discussion.list"].waitForExistence(timeout: 5))
+        capture("System dark discussion")
+    }
+
     func testDownloadAndRetryFromDetailToolbar() async throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -153,7 +201,8 @@ final class StoryDisplaySettingsUITests: XCTestCase {
 
         let source = story.staticTexts["example.com"]
         let title = story.staticTexts[
-            "A surprisingly small compiler, built from first principles and a little curiosity"]
+            "A surprisingly small compiler, built from first principles and a little curiosity"
+        ]
         XCTAssertEqual(offline.frame.midY, source.frame.midY, accuracy: 3)
         XCTAssertLessThan(title.frame.minY - source.frame.maxY, source.frame.height)
 

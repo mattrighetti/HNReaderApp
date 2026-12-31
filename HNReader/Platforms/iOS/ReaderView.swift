@@ -68,6 +68,8 @@ struct ReaderView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, ReaderTabBar.bottomPadding)
         }
+        .background(appState.readerBackground)
+        .preferredColorScheme(appState.appearance.colorScheme)
         .onChange(of: appState.incomingStoryLink, initial: true) { _, link in
             guard let link else { return }
             selectedTab = .stories
@@ -221,6 +223,7 @@ private struct ReaderTabBar: View {
                 previewThreads: PreviewData.threads
             )
             .environment(appState)
+            .preferredColorScheme(appState.appearance.colorScheme)
         }
     }
 

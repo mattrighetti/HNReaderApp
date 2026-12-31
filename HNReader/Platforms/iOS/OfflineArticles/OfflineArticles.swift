@@ -61,7 +61,7 @@ final class OfflineArticles {
             switch self {
             case .notDownloaded: true
             case .downloading, .available: false
-            case .failed(let reason): reason.canRetry
+            case let .failed(reason): reason.canRetry
             }
         }
     }
@@ -95,7 +95,7 @@ final class OfflineArticles {
     /// when the reader can start a download.
     func status(for item: Item) -> Status? {
         guard item.type != .comment, item.type != .pollopt, let url = item.articleURL,
-            url.user == nil, url.password == nil, url.host?.isEmpty == false
+              url.user == nil, url.password == nil, url.host?.isEmpty == false
         else { return nil }
 
         return statuses[item.id] ?? .notDownloaded

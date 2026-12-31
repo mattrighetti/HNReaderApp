@@ -137,7 +137,7 @@ struct StoryFeedView: View {
         )
         .frame(maxWidth: listMaxWidth)
         .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground).ignoresSafeArea())
+        .background(appState.readerBackground)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
