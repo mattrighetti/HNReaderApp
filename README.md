@@ -51,7 +51,7 @@ retains the feed cache. Saved items and read status live in the shared `AppState
 ### Reading saved articles offline
 
 Save a story, then tap the down arrow in the story toolbar to download
-the article. A ring spins in the toolbar during the download. Once it's
+the article. A spinner appears in the toolbar during the download. Once it's
 ready, a down arrow appears beside the bookmark in story lists.
 To read the copy, tap the checkmark in the story toolbar and choose
 **Read Offline**.

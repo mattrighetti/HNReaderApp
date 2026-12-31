@@ -102,23 +102,14 @@ struct ArticleDownloader: Sendable {
         }
     }
 
-    /// Returns a data URL for an inline image. An empty string tells the parser to use the alt text.
-    private func image(_ url: URL) async -> String {
+    /// Keep results in document order, with one shared deadline for optional images.
+    private func images(for urls: [String]) async -> [String] {
+        guard !urls.isEmpty else { return [] }
         let limits = [
             "image/jpeg": 1_000_000, "image/png": 1_000_000, "image/webp": 1_000_000,
             "image/gif": 1_000_000, "image/avif": 1_000_000,
         ]
 
-        guard let (data, response) = try? await request(url, limits: limits),
-            let type = response.mimeType
-        else { return "" }
-
-        return "data:\(type);base64,\(data.base64EncodedString())"
-    }
-
-    /// Keep results in document order, with one shared deadline for optional images.
-    private func images(for urls: [String]) async -> [String] {
-        guard !urls.isEmpty else { return [] }
         return await withTaskGroup(of: (Int, String)?.self) { group in
             group.addTask {
                 try? await Task.sleep(for: .seconds(3))
@@ -127,8 +118,11 @@ struct ArticleDownloader: Sendable {
             defer { group.cancelAll() }
             for (index, string) in urls.enumerated() {
                 group.addTask {
-                    guard let url = URL(string: string) else { return (index, "") }
-                    return (index, await image(url))
+                    guard let url = URL(string: string),
+                        let (data, response) = try? await request(url, limits: limits),
+                        let type = response.mimeType
+                    else { return (index, "") }
+                    return (index, "data:\(type);base64,\(data.base64EncodedString())")
                 }
             }
 

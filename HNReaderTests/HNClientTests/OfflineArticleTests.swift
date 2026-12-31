@@ -14,6 +14,12 @@ final class OfflineArticleTests: XCTestCase {
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
+    private func makeState(savedStories: Data? = nil) throws -> AppState {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        if let savedStories { defaults.set(savedStories, forKey: "savedStories") }
+        return AppState(defaults: defaults)
+    }
+
     private func waitUntil(_ condition: @escaping @MainActor () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(5)
         while !condition() {
@@ -23,9 +29,8 @@ final class OfflineArticleTests: XCTestCase {
     }
 
     func testDeletingRestoredDownloadKeepsBookmark() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let item = PreviewData.stories[0]
-        let state = AppState(defaults: defaults)
+        let state = try makeState()
         let articles = OfflineArticles(directory: directory) { url in
             XCTAssertEqual(url, item.articleURL)
             return .html("<p>Stored locally</p>")
@@ -40,7 +45,7 @@ final class OfflineArticleTests: XCTestCase {
         XCTAssertEqual(articles.status(for: item), .downloading)
         try await waitUntil { articles.status(for: item) == .available }
 
-        let restored = AppState(defaults: defaults)
+        let restored = try makeState()
         let offline = OfflineArticles(directory: directory) { _ in
             XCTFail("Opening Saved must not require a connection")
             throw URLError(.notConnectedToInternet)
@@ -58,12 +63,11 @@ final class OfflineArticleTests: XCTestCase {
         // The checkmark stays until the file is gone.
         XCTAssertEqual(offline.status(for: item), .available)
         try await waitUntil { offline.status(for: item) == .notDownloaded }
-        XCTAssertTrue(AppState(defaults: defaults).isSaved(item))
+        XCTAssertTrue(try makeState().isSaved(item))
         XCTAssertEqual(OfflineArticles(directory: directory).status(for: item), .notDownloaded)
     }
 
     func testRelaunchFinishesInterruptedUnsaveAndKeepsOtherDownloads() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let removed = PreviewData.stories[0]
         let kept = PreviewData.stories[1]
         let articles = OfflineArticles(directory: directory) { _ in .html("Saved copy") }
@@ -76,13 +80,11 @@ final class OfflineArticleTests: XCTestCase {
 
         let restored = OfflineArticles(directory: directory)
         // A corrupt saved list must never schedule deletion of either copy.
-        defaults.set(Data("invalid".utf8), forKey: "savedStories")
-        let invalid = AppState(defaults: defaults)
+        let invalid = try makeState(savedStories: Data("invalid".utf8))
         invalid.offlineArticles = restored
 
         // Simulate termination after saving the updated list but before deleting the file.
-        defaults.set(try JSONEncoder().encode([kept]), forKey: "savedStories")
-        let state = AppState(defaults: defaults)
+        let state = try makeState(savedStories: JSONEncoder().encode([kept]))
         state.offlineArticles = restored
 
         try await waitUntil { restored.status(for: removed) == .notDownloaded }
@@ -95,8 +97,7 @@ final class OfflineArticleTests: XCTestCase {
     }
 
     func testFailedDownloadKeepsBookmarkAndCanRetry() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        let state = AppState(defaults: defaults)
+        let state = try makeState()
         let item = PreviewData.stories[0]
         let attempts = Attempts()
 
@@ -123,7 +124,7 @@ final class OfflineArticleTests: XCTestCase {
     }
 
     func testPermanentFailureKeepsBookmarkAndDoesNotRetry() async throws {
-        let state = try AppState(defaults: XCTUnwrap(UserDefaults(suiteName: suite)))
+        let state = try makeState()
         let item = PreviewData.stories[0]
         let attempts = Attempts()
         let articles = OfflineArticles(directory: directory) { _ in
@@ -142,11 +143,8 @@ final class OfflineArticleTests: XCTestCase {
     }
 
     func testOlderBookmarkCanDownloadAndRecoverFromMissingFile() async throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let item = PreviewData.stories[0]
-        defaults.set(try JSONEncoder().encode([item]), forKey: "savedStories")
-
-        let state = AppState(defaults: defaults)
+        let state = try makeState(savedStories: JSONEncoder().encode([item]))
         let articles = OfflineArticles(directory: directory) { _ in .html("Recovered") }
         state.offlineArticles = articles
 
@@ -187,7 +185,7 @@ final class OfflineArticleTests: XCTestCase {
     }
 
     func testUnsaveCancelsDownloadAndDoesNotOverwriteANewSave() async throws {
-        let state = try AppState(defaults: XCTUnwrap(UserDefaults(suiteName: suite)))
+        let state = try makeState()
         let item = PreviewData.stories[0]
         let attempts = Attempts()
         let (stream, continuation) = AsyncStream<Void>.makeStream()

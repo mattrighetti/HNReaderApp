@@ -36,7 +36,8 @@ struct OfflineArticleToolbarButton: View {
         case .notDownloaded, .downloading:
             Button(action: download) {
                 if status == .downloading {
-                    DownloadProgressRing()
+                    ProgressView()
+                        .frame(width: 26, height: 26)
                         .accessibilityLabel("Downloading for offline reading")
                 } else {
                     Label("Download for Offline Reading", systemImage: "arrow.down.circle")
@@ -45,27 +46,6 @@ struct OfflineArticleToolbarButton: View {
             .labelStyle(.iconOnly)
             .disabled(status == .downloading)
         }
-    }
-}
-
-private struct DownloadProgressRing: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var spinning = false
-
-    var body: some View {
-        Circle()
-            .trim(from: 0, to: 0.7)
-            .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
-            .rotationEffect(.degrees(spinning ? 360 : 0))
-            .animation(
-                reduceMotion ? nil : .linear(duration: 0.9).repeatForever(autoreverses: false),
-                value: spinning
-            )
-            .frame(width: 20, height: 20)
-            // Match the optical padding of the circled toolbar symbols.
-            .padding(3)
-            .onAppear { spinning = true }
-            .accessibilityElement(children: .ignore)
     }
 }
 
@@ -162,20 +142,6 @@ struct OfflineArticleView: View {
                 try await request.fetch()
             }
         }
-    }
-
-    #Preview("Offline reader") {
-        @Previewable @State var articles = OfflineArticles.preview()
-        let story = PreviewData.stories[0]
-
-        Group {
-            if articles.status(for: story) == .available {
-                OfflineArticleView(item: story, articles: articles)
-            } else {
-                ProgressView()
-            }
-        }
-        .task { articles.download(story) }
     }
 #endif
 
