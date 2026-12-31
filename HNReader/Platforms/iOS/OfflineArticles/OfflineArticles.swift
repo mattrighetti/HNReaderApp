@@ -6,11 +6,64 @@ enum OfflineArticle: Codable, Sendable {
     case pdf(Data)
 }
 
+enum OfflineArticleFailure: Error, Equatable, Sendable {
+    case offline, network, server, storage, missingCopy, unexpected
+    case unavailable, restricted, unsupportedType, tooLarge, noReadableContent, invalidPDF
+
+    init(_ error: Error) {
+        switch error {
+        case let failure as Self: self = failure
+        case URLError.notConnectedToInternet: self = .offline
+        case URLError.badURL, URLError.unsupportedURL, URLError.appTransportSecurityRequiresSecureConnection,
+             URLError.httpTooManyRedirects, URLError.resourceUnavailable:
+            self = .unavailable
+        case URLError.userAuthenticationRequired: self = .restricted
+        case URLError.zeroByteResource: self = .noReadableContent
+        case URLError.dataLengthExceedsMaximum: self = .tooLarge
+        case is URLError: self = .network
+        case is CocoaError: self = .storage
+        default: self = .unexpected
+        }
+    }
+
+    var canRetry: Bool {
+        switch self {
+        case .offline, .network, .server, .storage, .missingCopy, .unexpected: true
+        case .unavailable, .restricted, .unsupportedType, .tooLarge, .noReadableContent, .invalidPDF: false
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .offline: "You’re offline. Reconnect to the internet and try again."
+        case .network: "Couldn’t connect to the site. Check your connection and try again."
+        case .server: "The site is temporarily unavailable. Try again later."
+        case .storage: "Couldn’t save the article. Check the available space on your device."
+        case .missingCopy: "The offline copy is missing or damaged. Download the article again."
+        case .unexpected: "Couldn’t finish preparing the offline copy. Try again."
+        case .unavailable: "This article isn’t available for download."
+        case .restricted: "This site may require a login or subscription. Open the article in your browser."
+        case .unsupportedType: "Only web pages, plain text and PDFs can be saved offline."
+        case .tooLarge: "This file exceeds the download limit of 4 MB for text or web pages and 12 MB for PDFs."
+        case .noReadableContent: "No readable text was found. Open the article in your browser."
+        case .invalidPDF: "This PDF is damaged, empty or encrypted."
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class OfflineArticles {
-    enum Status {
-        case notDownloaded, downloading, available, failed
+    enum Status: Equatable {
+        case notDownloaded, downloading, available, failed(OfflineArticleFailure)
+
+        var canDownload: Bool {
+            switch self {
+            case .notDownloaded: true
+            case .downloading, .available: false
+            case .failed(let reason): reason.canRetry
+            }
+        }
     }
 
     private var statuses: [Int: Status] = [:]
@@ -48,11 +101,9 @@ final class OfflineArticles {
         return statuses[item.id] ?? .notDownloaded
     }
 
-    /// Starts a new download or retries a failure. Repeated taps during a transfer have no effect.
+    /// Only start a fresh download or retry a temporary failure.
     func download(_ item: Item) {
-        guard let status = status(for: item), status == .notDownloaded || status == .failed,
-            let url = item.articleURL
-        else { return }
+        guard status(for: item)?.canDownload == true, let url = item.articleURL else { return }
 
         let id = item.id
         statuses[id] = .downloading
@@ -73,7 +124,7 @@ final class OfflineArticles {
                 self?.statuses[id] = .available
             } catch {
                 guard !Task.isCancelled else { return }
-                self?.statuses[id] = .failed
+                self?.statuses[id] = .failed(OfflineArticleFailure(error))
             }
 
             self?.downloads[id] = nil
@@ -108,8 +159,8 @@ final class OfflineArticles {
     /// Only a missing or corrupt file requires a new download.
     func read(id: Int) async throws -> OfflineArticle {
         guard let article = try await files.read(id: id) else {
-            if statuses[id] == .available { statuses[id] = .failed }
-            throw URLError(.cannotDecodeContentData)
+            if statuses[id] == .available { statuses[id] = .failed(.missingCopy) }
+            throw OfflineArticleFailure.missingCopy
         }
         return article
     }

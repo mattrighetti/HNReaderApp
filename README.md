@@ -59,15 +59,20 @@ To read the copy, tap the checkmark in the story toolbar and choose
 Choose **Delete Download** from the same menu to free up space and keep
 the bookmark. Removing the bookmark also deletes its download.
 
-If a download fails, tap the red retry arrow in the story toolbar.
-After relaunching the app, use the toolbar's down arrow to restart a
-failed or interrupted download. Your bookmarks stay in **Saved**.
+If a download fails, tap the red exclamation mark to see why. **Retry
+Download** appears for temporary problems such as a lost connection.
+Only completed copies survive a relaunch. If the app closes during a
+download, tap the down arrow to start again. Your bookmarks stay in **Saved**.
 
-HNReader saves a simplified copy of HTML pages with up to eight images (1 MB
-each). It also supports plain text and PDFs. The download limit is 4 MB for
-HTML or text and 12 MB for PDFs. Pages that require JavaScript, a login, or a
-subscription may be incomplete or unavailable. Discussions and external links
-still need a connection.
+HNReader saves simplified HTML and plain text up to 4 MB, and unencrypted
+PDFs up to 12 MB. These limits also apply after decompression. For HTML,
+HNReader gives up to eight images (1 MB each) three seconds in total to
+download. Missing or slow images are replaced by their alt text when available.
+
+Pages that require JavaScript, a login, or a subscription may be incomplete
+or unavailable. If HNReader detects a sign-in or subscription prompt, or
+finds no readable text, use the browser button in the story toolbar.
+Discussions and external links still need a connection.
 
 ### App preview
 

@@ -29,10 +29,14 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         capture("Download")
         download.tap()
 
-        let retry = bar.buttons["Retry Download"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 5))
-        capture("Retry")
-        retry.tap()
+        let failed = bar.buttons["Download Failed"]
+        XCTAssertTrue(failed.waitForExistence(timeout: 5))
+        capture("Failed")
+        failed.tap()
+        let alert = app.alerts["Download Failed"]
+        XCTAssertTrue(alert.staticTexts["You’re offline. Reconnect to the internet and try again."]
+            .waitForExistence(timeout: 3))
+        alert.buttons["Retry Download"].tap()
 
         let indicators = bar.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "Downloading for offline reading"))
@@ -63,6 +67,29 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         XCTAssertTrue(app.webViews.staticTexts["This article is saved on your device."].waitForExistence(timeout: 8))
     }
 
+    func testUnsupportedDownloadExplainsFailureWithoutRetry() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reader-tabs-fixture", "--unsupported-download"]
+        app.launch()
+
+        let story = app.cells["story.1"]
+        XCTAssertTrue(story.waitForExistence(timeout: 5))
+        story.tap()
+        let bar = app.navigationBars.firstMatch
+        bar.buttons["Download for Offline Reading"].tap()
+        let failed = bar.buttons["Download Failed"]
+        XCTAssertTrue(failed.waitForExistence(timeout: 5))
+        failed.tap()
+        let alert = app.alerts["Download Failed"]
+        XCTAssertTrue(alert.staticTexts["Only web pages, plain text and PDFs can be saved offline."]
+            .waitForExistence(timeout: 3))
+        XCTAssertFalse(alert.buttons["Retry Download"].exists)
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(bar.buttons["Remove from Saved"].exists)
+        XCTAssertTrue(failed.exists)
+    }
+
     func testStoryRowsOnlyIndicateCompletedDownloads() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -78,16 +105,18 @@ final class StoryDisplaySettingsUITests: XCTestCase {
 
         let bar = app.navigationBars.firstMatch
         bar.buttons["Download for Offline Reading"].tap()
-        let retry = bar.buttons["Retry Download"]
-        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        let failed = bar.buttons["Download Failed"]
+        XCTAssertTrue(failed.waitForExistence(timeout: 5))
         app.buttons["Saved"].tap()
         XCTAssertTrue(story.waitForExistence(timeout: 5))
         XCTAssertFalse(story.buttons["Retry Download"].exists)
+        XCTAssertFalse(story.buttons["Download Failed"].exists)
         XCTAssertFalse(arrow.exists)
         let height = story.frame.height
 
         app.buttons["Stories"].tap()
-        retry.tap()
+        failed.tap()
+        app.alerts["Download Failed"].buttons["Retry Download"].tap()
         app.buttons["Saved"].tap()
         XCTAssertTrue(story.waitForExistence(timeout: 5))
         XCTAssertFalse(story.staticTexts["Downloading…"].exists)

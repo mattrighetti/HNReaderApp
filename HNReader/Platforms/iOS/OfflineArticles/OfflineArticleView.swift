@@ -6,9 +6,11 @@ struct OfflineArticleToolbarButton: View {
     let download: () -> Void
     let read: () -> Void
     let deleteDownload: () -> Void
+    @State private var showsFailure = false
 
     var body: some View {
-        if status == .available {
+        switch status {
+        case .available:
             Menu {
                 Button("Read Offline", systemImage: "book", action: read)
                 Button("Delete Download", systemImage: "trash", role: .destructive, action: deleteDownload)
@@ -16,20 +18,31 @@ struct OfflineArticleToolbarButton: View {
                 Label("Offline Article", systemImage: "checkmark.circle.fill")
                     .labelStyle(.iconOnly)
             }
-        } else {
+        case .failed(let reason):
+            Button("Download Failed", systemImage: "exclamationmark.circle") { showsFailure = true }
+                .labelStyle(.iconOnly)
+                .accessibilityValue(reason.message)
+                .tint(.red)
+                .alert("Download Failed", isPresented: $showsFailure) {
+                    if reason.canRetry {
+                        Button("Retry Download", action: download)
+                        Button("Cancel", role: .cancel) {}
+                    } else {
+                        Button("OK", role: .cancel) {}
+                    }
+                } message: {
+                    Text(reason.message)
+                }
+        case .notDownloaded, .downloading:
             Button(action: download) {
                 if status == .downloading {
                     DownloadProgressRing()
                         .accessibilityLabel("Downloading for offline reading")
-                } else if status == .failed {
-                    Label("Retry Download", systemImage: "arrow.clockwise.circle")
-                        .accessibilityValue("Download failed")
                 } else {
                     Label("Download for Offline Reading", systemImage: "arrow.down.circle")
                 }
             }
             .labelStyle(.iconOnly)
-            .tint(status == .failed ? .red : nil)
             .disabled(status == .downloading)
         }
     }
@@ -63,17 +76,15 @@ struct OfflineArticleView: View {
     @State private var page = OfflineReader.makePage()
     @State private var phase = Phase.loading
 
-    private enum Phase { case loading, loaded, failed }
+    private enum Phase: Equatable { case loading, loaded, failed(String) }
 
     var body: some View {
         NavigationStack {
             Group {
-                if phase == .failed {
+                if case .failed(let message) = phase {
                     ContentUnavailableView(
                         "Couldn’t open the offline copy", systemImage: "doc.badge.ellipsis",
-                        description: articles.status(for: item) == .failed
-                            ? Text("Close the reader and try downloading the article again.")
-                            : Text("Close the reader and try opening the article again.")
+                        description: Text(message)
                     )
                 } else {
                     WebView(page)
@@ -105,7 +116,11 @@ struct OfflineArticleView: View {
                 } catch {
                     guard !Task.isCancelled else { return }
 
-                    phase = .failed
+                    if case .failed(let reason) = articles.status(for: item) {
+                        phase = .failed(reason.message)
+                    } else {
+                        phase = .failed("Close the reader and try opening the article again.")
+                    }
                 }
             }
         }
@@ -118,6 +133,9 @@ struct OfflineArticleView: View {
         private var hasFailed = false
 
         func fetch() async throws -> OfflineArticle {
+            if ProcessInfo.processInfo.arguments.contains("--unsupported-download") {
+                throw OfflineArticleFailure.unsupportedType
+            }
             if simulateRetry {
                 if !hasFailed {
                     hasFailed = true
@@ -176,7 +194,8 @@ enum OfflineReader {
             // WebKit uses about:blank for the document we supply from memory.
             if url.absoluteString == "about:blank" { return .allow }
 
-            if action.navigationType == .linkActivated, ["http", "https"].contains(url.scheme) {
+            if action.navigationType == .linkActivated, ["http", "https"].contains(url.scheme),
+               url.user == nil, url.password == nil {
                 await UIApplication.shared.open(url)
             }
 
