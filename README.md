@@ -31,6 +31,10 @@ The iOS app targets iOS 18 or later and supports iPhone and iPad. Run the
 - Browse feeds with search, unread filtering, pull-to-refresh, and automatic pagination.
 - In **Settings → Appearance**, choose **System** (the default) to follow your device,
   or keep the reader **White**, **Black**, or **Charcoal**. Your choice is saved on this device.
+  Charcoal uses a dark gray background with lighter panels. It applies to the reader,
+  settings, account, and comment image editor. iOS draws navigation controls, menus,
+  alerts, and share sheets in the matching light or dark style. Exported images use
+  the background you select in the editor.
 - Read discussions, expand replies, and open author profiles and their comments.
 - Save stories and comments for later. Choose which linked articles to
   download for offline reading. Saved comments include a local snapshot.
@@ -51,6 +55,9 @@ shared services return complete pages, while `HNClient/FeedRepository.swift`
 retains the feed cache. Saved items and read status live in the shared `AppState` store.
 
 ### Reading saved articles offline
+
+Offline web pages, text, and the space around PDF pages use your reader appearance.
+PDF pages keep their original colors so diagrams and other content look as the author intended.
 
 Save a story, then tap the down arrow in the story toolbar to download
 the article. A spinner appears in the toolbar during the download. Once it's

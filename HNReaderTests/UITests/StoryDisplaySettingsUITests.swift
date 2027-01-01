@@ -1,24 +1,113 @@
+import UIKit
 import XCTest
 
 @MainActor
 final class StoryDisplaySettingsUITests: XCTestCase {
-    func testChangingReaderAppearance() {
+    // Sample in sRGB even when the simulator captures a Display P3 screenshot.
+    private func pixels(_ image: CGImage) throws -> [UInt8] {
+        let context = try XCTUnwrap(
+            CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+            )
+        )
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        return withExtendedLifetime(context) {
+            Array(UnsafeBufferPointer(start: bytes, count: image.width * image.height * 4))
+        }
+    }
+
+    private func assertBackground(
+        _ shot: XCUIScreenshot, rgb: [Int], at point: CGPoint = CGPoint(x: 0.5, y: 0.62),
+        file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let rect = CGRect(x: CGFloat(image.width) * point.x, y: CGFloat(image.height) * point.y, width: 2, height: 2)
+        let sample = try pixels(XCTUnwrap(image.cropping(to: rect)))
+        for channel in 0..<3 {
+            XCTAssertEqual(Int(sample[channel]), rgb[channel], accuracy: 2, file: file, line: line)
+        }
+    }
+
+    private func openOfflineArticle(_ app: XCUIApplication, appearance: String) {
+        app.launch()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
+        app.buttons["Settings"].tap()
+        app.buttons[appearance].tap()
+        app.buttons["Done"].tap()
+        app.cells["story.1"].tap()
+        let bar = app.navigationBars.firstMatch
+        bar.buttons["Download for Offline Reading"].tap()
+        let offline = bar.buttons["Offline Article"]
+        XCTAssertTrue(offline.waitForExistence(timeout: 5))
+        offline.tap()
+        app.buttons["Read Offline"].tap()
+    }
+
+    func testOfflineDocumentPresentation() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--reader-tabs-fixture", "--offline-pdf"]
+        openOfflineArticle(app, appearance: "Charcoal")
+        XCTAssertTrue(app.staticTexts["Reading an offline PDF"].waitForExistence(timeout: 8))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Charcoal PDF"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let viewer = app.descendants(matching: .any)["offline.pdf"].screenshot()
+        try assertBackground(viewer, rgb: [32, 33, 36], at: CGPoint(x: 0.5, y: 0.92))
+    }
+
+    func testOfflineReadingAgainstDeviceAppearance() throws {
+        continueAfterFailure = false
+        let device = XCUIDevice.shared
+        let original = device.appearance
+        defer { device.appearance = original }
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--reader-tabs-fixture"]
+        let cases = [("White", [255, 255, 255]), ("Black", [0, 0, 0]), ("Charcoal", [32, 33, 36])]
+        for (choice, rgb) in cases {
+            device.appearance = choice == "White" ? .dark : .light
+            openOfflineArticle(app, appearance: choice)
+            let text = app.webViews.staticTexts["This article is saved on your device."]
+            XCTAssertTrue(text.waitForExistence(timeout: 8))
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "\(choice) offline"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            try assertBackground(app.webViews.firstMatch.screenshot(), rgb: rgb)
+            // The accessibility element still exists if the text is invisible.
+            let ink = try pixels(XCTUnwrap(text.screenshot().image.cgImage))
+            let red = stride(from: 0, to: ink.count, by: 4)
+            XCTAssertTrue(red.contains { choice == "White" ? ink[$0] < 80 : ink[$0] > 190 }, choice)
+            app.terminate()
+        }
+    }
+
+    func testChangingReaderAppearance() throws {
         continueAfterFailure = false
         let appearance = XCUIDevice.shared.appearance
         defer { XCUIDevice.shared.appearance = appearance }
         XCUIDevice.shared.appearance = .dark
         let app = XCUIApplication()
         app.launchArguments = ["--reader-tabs-fixture"]
+        app.launchEnvironment["HNREADER_FIXTURE_ID"] = UUID().uuidString
         app.launch()
 
-        func capture(_ name: String) {
-            let attachment = XCTAttachment(screenshot: app.screenshot())
+        @discardableResult
+        func capture(_ name: String) -> XCUIScreenshot {
+            let shot = app.screenshot()
+            let attachment = XCTAttachment(screenshot: shot)
             attachment.name = name
             attachment.lifetime = .keepAlways
             add(attachment)
+            return shot
         }
 
-        func select(_ choice: String, from previous: String) {
+        func select(_ choice: String, from previous: String, rgb: [Int]) throws {
             app.buttons["Settings"].tap()
             XCTAssertTrue(app.buttons[previous].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons[previous].isSelected)
@@ -27,23 +116,44 @@ final class StoryDisplaySettingsUITests: XCTestCase {
             if choice == "Charcoal" { capture("Appearance settings") }
             app.buttons["Done"].tap()
             XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
-            capture("\(choice) feed")
+            try assertBackground(capture("\(choice) feed"), rgb: rgb)
         }
 
         XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
-        capture("System dark")
-        select("White", from: "System")
+        try assertBackground(capture("System dark"), rgb: [0, 0, 0])
+        try select("White", from: "System", rgb: [255, 255, 255])
 
         XCUIDevice.shared.appearance = .light
-        select("Black", from: "White")
-        select("Charcoal", from: "Black")
+        try select("Black", from: "White", rgb: [0, 0, 0])
+        try select("Charcoal", from: "Black", rgb: [32, 33, 36])
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
+        let restored = capture("Restored Charcoal")
+        // Check the reader behind the status bar separately from the table.
+        try assertBackground(restored, rgb: [32, 33, 36], at: CGPoint(x: 0.35, y: 0.015))
+        try assertBackground(restored, rgb: [32, 33, 36])
+        app.buttons["Profile"].tap()
+        capture("Charcoal profile")
+        app.buttons["Stories"].tap()
         app.cells["story.1"].tap()
         XCTAssertTrue(app.collectionViews["discussion.list"].waitForExistence(timeout: 5))
         capture("Charcoal discussion")
 
+        app.cells["comment.400"].press(forDuration: 1)
+        let export = app.buttons["comment.image.export.400"]
+        XCTAssertTrue(export.waitForExistence(timeout: 5))
+        export.tap()
+        XCTAssertTrue(app.images["comment.image.preview"].waitForExistence(timeout: 10))
+        capture("Charcoal export")
+        // Check the sheet margin, independent of the exported image's own palette.
+        let form = app.collectionViews.firstMatch.screenshot()
+        try assertBackground(form, rgb: [32, 33, 36], at: CGPoint(x: 0.02, y: 0.5))
+        app.buttons["Close"].tap()
+
         app.buttons["Saved"].tap()
         XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
-        select("System", from: "Charcoal")
+        try select("System", from: "Charcoal", rgb: [255, 255, 255])
         XCUIDevice.shared.appearance = .dark
         app.buttons["Stories"].tap()
         XCTAssertTrue(app.collectionViews["discussion.list"].waitForExistence(timeout: 5))
@@ -201,8 +311,7 @@ final class StoryDisplaySettingsUITests: XCTestCase {
 
         let source = story.staticTexts["example.com"]
         let title = story.staticTexts[
-            "A surprisingly small compiler, built from first principles and a little curiosity"
-        ]
+            "A surprisingly small compiler, built from first principles and a little curiosity"]
         XCTAssertEqual(offline.frame.midY, source.frame.midY, accuracy: 3)
         XCTAssertLessThan(title.frame.minY - source.frame.maxY, source.frame.height)
 

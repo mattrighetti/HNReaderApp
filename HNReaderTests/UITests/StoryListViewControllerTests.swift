@@ -10,11 +10,9 @@ final class StoryListViewControllerTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        XCTAssertEqual(AppState(defaults: defaults).appearance, .system)
-        defaults.set("charcoal", forKey: "darkBackground")
         let state = AppState(defaults: defaults)
-        XCTAssertEqual(state.appearance, .charcoal)
-        for choice in AppState.Appearance.allCases {
+        XCTAssertEqual(state.appearance, .system)
+        for choice in [AppState.Appearance.white, .black, .charcoal, .system] {
             state.appearance = choice
             XCTAssertEqual(AppState(defaults: defaults).appearance, choice)
         }
@@ -29,7 +27,9 @@ final class StoryListViewControllerTests: XCTestCase {
         XCTAssertEqual(Appearance.white.colorScheme, .light)
         XCTAssertEqual(Appearance.black.colorScheme, .dark)
         XCTAssertEqual(Appearance.charcoal.colorScheme, .dark)
-        XCTAssertNotEqual(Appearance.charcoal.background, Appearance.black.background)
+        XCTAssertEqual(Appearance.white.background, Color(red: 1, green: 1, blue: 1))
+        XCTAssertEqual(Appearance.black.background, Color(red: 0, green: 0, blue: 0))
+        XCTAssertEqual(Appearance.charcoal.background, Color(red: 32 / 255, green: 33 / 255, blue: 36 / 255))
     }
 
     private func show(_ controller: UIViewController) throws -> UIWindow {

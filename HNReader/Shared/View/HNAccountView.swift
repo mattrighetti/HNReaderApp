@@ -264,7 +264,7 @@ struct HNAccountView: View {
         }
         .padding(22)
         .background(
-            colorScheme == .dark ? PlatformColors.controlBackground : PlatformColors.textBackground,
+            colorScheme == .dark ? appState.readerControlBackground : appState.readerBackground,
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
         .overlay {
@@ -301,8 +301,8 @@ struct HNAccountView: View {
             .frame(minHeight: 52)
             .background(
                 colorScheme == .dark
-                    ? PlatformColors.textBackground.opacity(0.6)
-                    : PlatformColors.controlBackground.opacity(0.65),
+                    ? appState.readerBackground.opacity(0.6)
+                    : appState.readerControlBackground.opacity(0.65),
                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
             .overlay {

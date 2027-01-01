@@ -151,7 +151,15 @@ private struct ReaderTabBar: View {
     static let inset = height + bottomPadding
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(AppState.self) private var appState
     @Binding var selectedTab: ReaderView.AppTab
+
+    private var tabGlass: Glass {
+        if appState.appearance == .charcoal {
+            return .clear.tint(appState.readerControlBackground.opacity(0.5))
+        }
+        return colorScheme == .dark ? .clear : .regular
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -161,7 +169,7 @@ private struct ReaderTabBar: View {
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: 420)
-        .glassEffect(colorScheme == .dark ? .clear : .regular, in: Capsule())
+        .glassEffect(tabGlass, in: Capsule())
     }
 
     private func tabButton(_ tab: ReaderView.AppTab) -> some View {
@@ -190,7 +198,8 @@ private struct ReaderTabBar: View {
         @State private var appState: AppState
 
         init() {
-            let state = PreviewData.appState()
+            let suiteID = ProcessInfo.processInfo.environment["HNREADER_FIXTURE_ID"].flatMap(UUID.init(uuidString:))
+            let state = PreviewData.appState(suiteID: suiteID)
             state.offlineArticles = .preview()
             _appState = State(initialValue: state)
         }

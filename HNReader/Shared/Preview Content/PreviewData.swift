@@ -159,11 +159,15 @@
 
         static func appState(
             includeSavedStories: Bool = true,
-            savedItems: [Item]? = nil
+            savedItems: [Item]? = nil,
+            suiteID: UUID? = nil
         ) -> AppState {
-            let suite = "HNReader.Canvas.\(UUID().uuidString)"
+            let suite = "HNReader.Canvas.\((suiteID ?? UUID()).uuidString)"
             let defaults = UserDefaults(suiteName: suite)!
             let state = AppState(defaults: defaults, isNewAuthor: { $0.by == "movq" || $0.by == "alex" })
+
+            // Only a relaunch test reuses a suite. Don't toggle its bookmarks a second time.
+            if suiteID != nil, defaults.object(forKey: "savedStories") != nil { return state }
 
             if let last = stories.last {
                 state.markRead(last)
@@ -179,7 +183,7 @@
                 }
             }
 
-            defaults.removePersistentDomain(forName: suite)
+            if suiteID == nil { defaults.removePersistentDomain(forName: suite) }
 
             return state
         }

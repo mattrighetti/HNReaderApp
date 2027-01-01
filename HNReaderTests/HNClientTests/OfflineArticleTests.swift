@@ -342,15 +342,37 @@ final class OfflineArticleTests: XCTestCase {
             XCTAssertFalse(body.contains(removed), body)
         }
 
-        let page = OfflineReader.makePage()
-        try await OfflineReader.load(article, in: page)
+        guard case let .html(page) = try await OfflineReader.load(article) else { return XCTFail("Expected HTML") }
 
         let text = try await page.callJavaScript("return document.body.innerText", contentWorld: .defaultClient)
         XCTAssertTrue(try XCTUnwrap(text as? String).contains("Offline reading"))
         let width = try await page.callJavaScript(
-            "return document.images[0].naturalWidth", contentWorld: .defaultClient
-        )
+            "return document.images[0].naturalWidth", contentWorld: .defaultClient)
         XCTAssertEqual(width as? Int, 1)
+    }
+
+    func testOfflineHTMLResolvesBackgroundTextAndLinksTogether() async throws {
+        let cases: [(AppState.Appearance, String, String, String, String)] = [
+            (.white, "light", "rgb(255, 255, 255)", "rgb(28, 28, 30)", "rgb(0, 91, 187)"),
+            (.black, "dark", "rgb(0, 0, 0)", "rgb(245, 245, 247)", "rgb(131, 191, 255)"),
+            (.charcoal, "dark", "rgb(32, 33, 36)", "rgb(245, 245, 247)", "rgb(131, 191, 255)"),
+        ]
+        let article = OfflineArticle.html("<p>Text <a href='https://example.com'>Link</a></p>")
+        for (appearance, scheme, background, text, link) in cases {
+            guard case let .html(page) = try await OfflineReader.load(article, appearance: appearance) else {
+                return XCTFail("Expected HTML")
+            }
+            let result = try await page.callJavaScript(
+                """
+                const root = getComputedStyle(document.documentElement);
+                return [root.colorScheme, root.backgroundColor,
+                        getComputedStyle(document.querySelector('p')).color,
+                        getComputedStyle(document.querySelector('a')).color];
+                """,
+                contentWorld: .defaultClient
+            )
+            XCTAssertEqual(result as? [String], [scheme, background, text, link], appearance.rawValue)
+        }
     }
 
     func testPlainTextCannotInjectMarkup() async throws {
@@ -360,16 +382,19 @@ final class OfflineArticleTests: XCTestCase {
 
     func testPDFLoadsFromLocalBytes() async throws {
         let article = try await download("pdf")
-        guard case let .pdf(data) = article else { return XCTFail("Expected a PDF") }
-        let document = try XCTUnwrap(PDFDocument(data: data))
+        guard case let .pdf(document) = try await OfflineReader.load(article, appearance: .charcoal) else {
+            return XCTFail("Expected a PDF")
+        }
+        XCTAssertNil(document.documentURL)
         XCTAssertEqual(document.pageCount, 1)
         XCTAssertEqual(document.page(at: 0)?.string, "Offline PDF")
+    }
 
-        let page = OfflineReader.makePage()
-        try await OfflineReader.load(article, in: page)
-        XCTAssertEqual(page.url?.absoluteString, "about:blank")
-        let type = try await page.callJavaScript("return document.contentType", contentWorld: .defaultClient)
-        XCTAssertEqual(type as? String, "application/pdf")
+    func testOfflineDocumentLinksOnlyOpenWebURLsWithoutCredentials() throws {
+        XCTAssertTrue(OfflineReader.canOpen(try XCTUnwrap(URL(string: "https://example.com"))))
+        for link in ["file:///tmp/document", "custom:action", "https://user:pass@example.com"] {
+            XCTAssertFalse(OfflineReader.canOpen(try XCTUnwrap(URL(string: link))))
+        }
     }
 
     private func assertFailure(_ path: String, _ expected: OfflineArticleFailure) async throws {
@@ -424,7 +449,7 @@ private final class OfflineArticleProtocol: URLProtocol {
         "/redirect-https": "https://article.test/target",
     ]
 
-    override class func canInit(with _: URLRequest) -> Bool { true }
+    override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func stopLoading() {}
 
@@ -450,7 +475,7 @@ private final class OfflineArticleProtocol: URLProtocol {
             let response = try XCTUnwrap(HTTPURLResponse(
                 url: url, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: ["Location": location]
             ))
-            let redirect = try URLRequest(url: XCTUnwrap(URL(string: location)))
+            let redirect = URLRequest(url: try XCTUnwrap(URL(string: location)))
             client?.urlProtocol(self, wasRedirectedTo: redirect, redirectResponse: response)
             // A declined redirect leaves the client waiting for the original 302.
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -463,18 +488,18 @@ private final class OfflineArticleProtocol: URLProtocol {
             data = Data("<p>Redirect target</p>".utf8)
         case "/story":
             data = Data("""
-            <nav>Navigation</nav><main><article>
-            <p onclick="tracking()"><strong>Offline</strong> reading</p>
-            <a href="/more">More</a><a href="javascript:tracking()">Blocked</a>
-            <script>tracking()</script><iframe src="/tracking"></iframe>
-            <img src="/image"><img src="/missing" alt="Missing figure">
-            </article></main>
-            """.utf8)
+                <nav>Navigation</nav><main><article>
+                <p onclick="tracking()"><strong>Offline</strong> reading</p>
+                <a href="/more">More</a><a href="javascript:tracking()">Blocked</a>
+                <script>tracking()</script><iframe src="/tracking"></iframe>
+                <img src="/image"><img src="/missing" alt="Missing figure">
+                </article></main>
+                """.utf8)
         case "/one-card":
             data = Data("""
-            <main><p>The full story is here, outside the single article element.</p>
-            <article>Related card</article></main>
-            """.utf8)
+                <main><p>The full story is here, outside the single article element.</p>
+                <article>Related card</article></main>
+                """.utf8)
         case "/comments":
             let comments = String(repeating: "Long comment outside the article. ", count: 40)
             data = Data("<article><p>Full story</p></article><div>\(comments)</div>".utf8)
@@ -482,39 +507,39 @@ private final class OfflineArticleProtocol: URLProtocol {
             data = Data("<p>Reading list</p><article><a href='/related'>More</a></article>".utf8)
         case "/nested":
             data = Data("""
-            <main>
-            <p>Introduction to a series of dispatches, with some extra context about how they were collected.</p>
-            <article><p>Full story with details from the first dispatch.</p></article>
-            <article><div itemprop="articleBody"><p>Nested conclusion to the series of dispatches.</p></div></article>
-            <article><p>Related</p></article>
-            </main>
-            """.utf8)
+                <main>
+                <p>Introduction to a series of dispatches, with some extra context about how they were collected.</p>
+                <article><p>Full story with details from the first dispatch.</p></article>
+                <article><div itemprop="articleBody"><p>Nested conclusion to the series of dispatches.</p></div></article>
+                <article><p>Related</p></article>
+                </main>
+                """.utf8)
         case "/multiple-cards":
             data = Data("""
-            <main><article><a href="/more">Related card</a></article>
-            <article><p>The full story is in the middle article.</p></article>
-            <article><h2>Related links</h2><p>Another card</p></article></main>
-            """.utf8)
+                <main><article><a href="/more">Related card</a></article>
+                <article><p>The full story is in the middle article.</p></article>
+                <article><h2>Related links</h2><p>Another card</p></article></main>
+                """.utf8)
         case "/with-login-widget":
             data = Data("""
-            <header><form><input type="password"></form></header>
-            <article><p>The full story is public.</p></article>
-            """.utf8)
+                <header><form><input type="password"></form></header>
+                <article><p>The full story is public.</p></article>
+                """.utf8)
         case "/responsive":
             data = Data("""
-            <p>Illustrations</p>
-            <img src="/missing" srcset="/missing 320w, /image 1200w, /missing 3000w" alt="Width">
-            <img data-srcset="data:image/png;base64,abc 1x, /image 2x" alt="Density">
-            <picture><source type="image/svg+xml" srcset="/missing">
-                <source srcset="/missing 1x, /image 2x"><img src="/missing" alt="Picture"></picture>
-            <noscript><picture><source srcset="/image 2x"><img src="/missing" alt="Lazy"></picture></noscript>
-            <img src="data:image/gif;base64,abc" alt="placeholder">
-            <noscript><img src="/image" alt="Fallback" onerror="tracking()"><script>tracking()</script></noscript>
-            <a href="https://user:pass@article.test">Blocked</a>
-            <img srcset="javascript:tracking() 2x, https://user:pass@article.test/image 1x" alt="Unsafe image">
-            """.utf8)
+                <p>Illustrations</p>
+                <img src="/missing" srcset="/missing 320w, /image 1200w, /missing 3000w" alt="Width">
+                <img data-srcset="data:image/png;base64,abc 1x, /image 2x" alt="Density">
+                <picture><source type="image/svg+xml" srcset="/missing">
+                    <source srcset="/missing 1x, /image 2x"><img src="/missing" alt="Picture"></picture>
+                <noscript><picture><source srcset="/image 2x"><img src="/missing" alt="Lazy"></picture></noscript>
+                <img src="data:image/gif;base64,abc" alt="placeholder">
+                <noscript><img src="/image" alt="Fallback" onerror="tracking()"><script>tracking()</script></noscript>
+                <a href="https://user:pass@article.test">Blocked</a>
+                <img srcset="javascript:tracking() 2x, https://user:pass@article.test/image 1x" alt="Unsafe image">
+                """.utf8)
         case "/many-images":
-            let images = (1 ... 9).map { "<img src='/image' alt='Figure \($0)'>" }.joined()
+            let images = (1...9).map { "<img src='/image' alt='Figure \($0)'>" }.joined()
             data = Data("<p>Figures \(images)</p>".utf8)
         case "/slow-image":
             data = Data("<p>Readable immediately</p><img src='/image'><img src='/stall' alt='Stalled figure'>".utf8)

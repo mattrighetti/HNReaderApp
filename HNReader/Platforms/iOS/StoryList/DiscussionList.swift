@@ -465,6 +465,9 @@ final class DiscussionListController: UIViewController, UICollectionViewDelegate
                 UIAction(title: "Share Comment", image: UIImage(systemName: "square.and.arrow.up")) {
                     [weak self] _ in
                     let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                    if list.appState.appearance != .system {
+                        sheet.overrideUserInterfaceStyle = collectionView.traitCollection.userInterfaceStyle
+                    }
 
                     // On iPad the share sheet needs an anchor in the collection view.
                     sheet.popoverPresentationController?.sourceView = collectionView

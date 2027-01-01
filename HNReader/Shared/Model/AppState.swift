@@ -16,7 +16,7 @@ final class AppState {
     }
 
     #if os(iOS)
-        enum Appearance: String, CaseIterable {
+        enum Appearance: String {
             case system, white, black, charcoal
         }
 
@@ -61,8 +61,7 @@ final class AppState {
             .flatMap { try? JSONDecoder().decode([Item].self, from: $0) }
         savedItems = restored ?? []
         #if os(iOS)
-            let savedAppearance = defaults.string(forKey: "appearance") ?? defaults.string(forKey: "darkBackground")
-            appearance = savedAppearance.flatMap(Appearance.init(rawValue:)) ?? .system
+            appearance = defaults.string(forKey: "appearance").flatMap(Appearance.init(rawValue:)) ?? .system
             restoredSavedItems = restored != nil
         #endif
 

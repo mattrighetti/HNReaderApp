@@ -26,6 +26,7 @@ struct SettingsView: View {
                     Toggle("Show submitter’s username", isOn: $appState.showsStoryUsername)
                     Toggle("Show points", isOn: $appState.showsStoryPoints)
                 }
+                .listRowBackground(appState.appearance.panelBackground)
 
                 Section("Appearance") {
                     Picker("Appearance", selection: $appState.appearance) {
@@ -37,6 +38,7 @@ struct SettingsView: View {
                     .labelsHidden()
                     .pickerStyle(.inline)
                 }
+                .listRowBackground(appState.appearance.panelBackground)
 
                 Section {
                     NavigationLink {
@@ -57,6 +59,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Choose how HNReader looks on your Home Screen.")
                 }
+                .listRowBackground(appState.appearance.panelBackground)
 
                 Section {
                     Link("GitHub repository", destination: AppInfo.repositoryURL)
@@ -64,7 +67,9 @@ struct SettingsView: View {
                 } header: {
                     Text("About")
                 }
+                .listRowBackground(appState.appearance.panelBackground)
             }
+            .readerFormBackground(appState.appearance)
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -82,16 +87,20 @@ struct SettingsView: View {
         HStack(spacing: 12) {
             Group {
                 if choice == .system {
-                    Image(systemName: "circle.lefthalf.filled")
-                        .foregroundStyle(.primary)
+                    HStack(spacing: 0) {
+                        Color.white
+                        Color.black
+                    }
                 } else {
                     Text("Aa")
                         .font(.storyTitle(size: 17))
                         .foregroundStyle(choice == .white ? Color.black : Color.white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(choice.background)
                 }
             }
             .frame(width: 44, height: 32)
-            .background(choice.background, in: .rect(cornerRadius: 7))
+            .clipShape(.rect(cornerRadius: 7))
             .overlay {
                 RoundedRectangle(cornerRadius: 7)
                     .strokeBorder(.primary.opacity(0.18))
@@ -109,6 +118,7 @@ struct SettingsView: View {
 }
 
 private struct AppIconSettingsView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedName = UIApplication.shared.alternateIconName
     @State private var pendingChoice: AppIconChoice?
@@ -154,7 +164,9 @@ private struct AppIconSettingsView: View {
                         : "Changing the app icon isn’t available on this device."
                 )
             }
+            .listRowBackground(appState.appearance.panelBackground)
         }
+        .readerFormBackground(appState.appearance)
         .navigationTitle("App icon")
         .onAppear { selectedName = UIApplication.shared.alternateIconName }
         .onChange(of: scenePhase) { _, phase in

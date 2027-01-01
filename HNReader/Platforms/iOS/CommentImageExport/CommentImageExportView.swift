@@ -4,6 +4,7 @@ struct CommentImageExportView: View {
     let snapshot: CommentImageSnapshot
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
     @State private var style = CommentImageStyle()
     @State private var formatted: NSAttributedString?
     @State private var output: CommentImageRenderer.Output?
@@ -38,18 +39,22 @@ struct CommentImageExportView: View {
                     .accessibilityIdentifier("comment.image.background")
                     Toggle("HNReader watermark", isOn: $style.watermark)
                 }
+                .listRowBackground(appState.appearance.panelBackground)
 
                 Section("Content") {
                     Toggle("Include username", isOn: $style.includeUsername)
                     Toggle("Include article title", isOn: $style.includeArticleTitle)
                 }
+                .listRowBackground(appState.appearance.panelBackground)
 
                 Section {
                     ShareLink("Share Comment Link", item: snapshot.url)
                 } footer: {
                     Text("Choose which details to include. Hacker News attribution stays visible.")
                 }
+                .listRowBackground(appState.appearance.panelBackground)
             }
+            .readerFormBackground(appState.appearance)
             .navigationTitle("Comment Image")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -64,6 +69,7 @@ struct CommentImageExportView: View {
             .task(id: Request(style: style, retry: retry)) { await render() }
             .sheet(item: $shareFile) { file in
                 CommentImageShareSheet(file: file)
+                    .preferredColorScheme(appState.appearance.colorScheme)
             }
             .alert(
                 "Unable to Share Image",
@@ -76,6 +82,7 @@ struct CommentImageExportView: View {
                 Text(shareError ?? "")
             }
         }
+        .preferredColorScheme(appState.appearance.colorScheme)
     }
 
     @ViewBuilder
@@ -186,30 +193,32 @@ struct CommentImageExportView: View {
     }
 }
 
-#Preview("Comment image · Rich text") {
-    CommentImageExportView(
-        snapshot: CommentImageSnapshot(
-            id: 8863, author: "dhouston",
-            html: """
-            <p>The best tools make sharing an idea feel effortless.</p>
-            <p>&gt; Make something people want.</p>
-            <p>Keep <i>the context</i>, credit the author, and link to the
-            <a href="https://news.ycombinator.com">conversation</a>.</p>
-            <pre><code>let idea = "Share the conversation"</code></pre>
-            """, articleTitle: "My YC app: Dropbox — Throw away your USB drive"
-        )
-    )
-}
-
-#Preview("Comment image · Too long") {
-    CommentImageExportView(
-        snapshot: CommentImageSnapshot(
-            id: 8863, author: "reader", html: String(repeating: "<p>A longer conversation.</p>", count: 100)
-        )
-    )
-}
-
 #if DEBUG
+    #Preview("Comment image · Rich text") {
+        CommentImageExportView(
+            snapshot: CommentImageSnapshot(
+                id: 8863, author: "dhouston",
+                html: """
+                <p>The best tools make sharing an idea feel effortless.</p>
+                <p>&gt; Make something people want.</p>
+                <p>Keep <i>the context</i>, credit the author, and link to the
+                <a href="https://news.ycombinator.com">conversation</a>.</p>
+                <pre><code>let idea = "Share the conversation"</code></pre>
+                """, articleTitle: "My YC app: Dropbox — Throw away your USB drive"
+            )
+        )
+        .environment(PreviewData.appState())
+    }
+
+    #Preview("Comment image · Too long") {
+        CommentImageExportView(
+            snapshot: CommentImageSnapshot(
+                id: 8863, author: "reader", html: String(repeating: "<p>A longer conversation.</p>", count: 100)
+            )
+        )
+        .environment(PreviewData.appState())
+    }
+
     /// Local fixtures for exercising the real long-press and sharing flow without
     /// network requests or changing the user's saved items.
     struct CommentImageExportTestScene: View {
