@@ -12,6 +12,17 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
     var previewName: String { "IconPreview\(rawValue)" }
 }
 
+private extension AppState.Appearance {
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "System"
+        case .white: "White"
+        case .black: "Black"
+        case .charcoal: "Charcoal"
+        }
+    }
+}
+
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var appState
@@ -30,10 +41,9 @@ struct SettingsView: View {
 
                 Section("Appearance") {
                     Picker("Appearance", selection: $appState.appearance) {
-                        appearanceOption("System", choice: .system)
-                        appearanceOption("White", choice: .white)
-                        appearanceOption("Black", choice: .black)
-                        appearanceOption("Charcoal", choice: .charcoal)
+                        ForEach(AppState.Appearance.allCases, id: \.self) { choice in
+                            appearanceOption(choice)
+                        }
                     }
                     .labelsHidden()
                     .pickerStyle(.inline)
@@ -83,7 +93,7 @@ struct SettingsView: View {
         .preferredColorScheme(appState.appearance.colorScheme)
     }
 
-    private func appearanceOption(_ title: LocalizedStringKey, choice: AppState.Appearance) -> some View {
+    private func appearanceOption(_ choice: AppState.Appearance) -> some View {
         HStack(spacing: 12) {
             Group {
                 if choice == .system {
@@ -107,7 +117,7 @@ struct SettingsView: View {
             }
             .accessibilityHidden(true)
 
-            Text(title)
+            Text(choice.title)
         }
         .tag(choice)
     }

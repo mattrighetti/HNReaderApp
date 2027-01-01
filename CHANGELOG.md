@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## Unreleased
+#### Features
+- choose System, White, Black, or Charcoal for reading on iPhone and iPad
+
+- - -
+
 ## 2.7.0 - 2026-12-31
 #### Features
 - read saved articles offline

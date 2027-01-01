@@ -196,6 +196,8 @@ private struct ReaderTabBar: View {
     @MainActor
     struct HomeMockCanvas: View {
         @State private var appState: AppState
+        private let profile = ProcessInfo.processInfo.arguments.contains("--signed-in-profile")
+            ? PreviewData.profileUser : nil
 
         init() {
             let suiteID = ProcessInfo.processInfo.environment["HNREADER_FIXTURE_ID"].flatMap(UUID.init(uuidString:))
@@ -209,7 +211,9 @@ private struct ReaderTabBar: View {
                 initialRows: PreviewData.rows,
                 loadsAutomatically: false,
                 previewComments: PreviewData.rootComments,
-                previewThreads: PreviewData.threads
+                previewThreads: PreviewData.threads,
+                profileAccount: profile.map { HNAuthenticatedAccount(username: $0.id) },
+                profileUser: profile
             )
             .environment(appState)
         }

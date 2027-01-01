@@ -12,8 +12,9 @@ final class StoryListViewControllerTests: XCTestCase {
 
         let state = AppState(defaults: defaults)
         XCTAssertEqual(state.appearance, .system)
-        for choice in [AppState.Appearance.white, .black, .charcoal, .system] {
+        for choice in AppState.Appearance.allCases {
             state.appearance = choice
+            XCTAssertEqual(defaults.string(forKey: "appearance"), choice.rawValue)
             XCTAssertEqual(AppState(defaults: defaults).appearance, choice)
         }
         defaults.set("unknown", forKey: "appearance")

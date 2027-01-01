@@ -167,6 +167,14 @@ struct UserDetailView: View {
         .help("Open profile on Hacker News")
     }
 
+    private var cardBackground: Color {
+        #if os(iOS)
+            appState.readerControlBackground
+        #else
+            appState.readerBackground
+        #endif
+    }
+
     private func profileHeader(_ user: User) -> some View {
         let isNew = User.isNew(created: user.created, at: Int(Date().timeIntervalSince1970))
         return VStack(spacing: 12) {
@@ -194,7 +202,7 @@ struct UserDetailView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .solidCard(appState.readerBackground, cornerRadius: 26)
+            .solidCard(cardBackground, cornerRadius: 26)
         }
         .frame(maxWidth: .infinity)
     }
@@ -243,7 +251,7 @@ struct UserDetailView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
-        .solidCard(appState.readerBackground, cornerRadius: 22)
+        .solidCard(cardBackground, cornerRadius: 22)
     }
 
     private func profileOptionLabel(

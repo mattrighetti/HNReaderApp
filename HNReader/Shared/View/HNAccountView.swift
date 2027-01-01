@@ -444,14 +444,8 @@ struct HNCommentContextView: View {
     private struct HNProfileMockCanvas: View {
         @State private var appState = PreviewData.appState()
 
-        private let account = HNAuthenticatedAccount(username: "mattrighetti")
-        private let user = User(
-            id: "mattrighetti",
-            created: 1_480_896_000,
-            karma: 2847,
-            about: "iOS developer, reader, and occasional Hacker News commenter.",
-            submitted: Array(1 ... 86)
-        )
+        private let user = PreviewData.profileUser
+        private var account: HNAuthenticatedAccount { HNAuthenticatedAccount(username: user.id) }
 
         var body: some View {
             #if os(iOS)

@@ -31,13 +31,60 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         }
     }
 
-    private func openOfflineArticle(_ app: XCUIApplication, appearance: String) {
+    private func openDiscussion(_ app: XCUIApplication, appearance: String) {
         app.launch()
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 5))
         app.buttons["Settings"].tap()
         app.buttons[appearance].tap()
         app.buttons["Done"].tap()
         app.cells["story.1"].tap()
+        XCTAssertTrue(app.collectionViews["discussion.list"].waitForExistence(timeout: 5))
+    }
+
+    func testSharingAgainstDeviceAppearance() throws {
+        continueAfterFailure = false
+        let device = XCUIDevice.shared
+        let original = device.appearance
+        defer { device.appearance = original }
+        let app = XCUIApplication()
+        app.launchArguments = ["--reader-tabs-fixture"]
+
+        func checkShareSheet(_ choice: String, open: () -> Void) throws {
+            device.appearance = choice == "White" ? .dark : .light
+            openDiscussion(app, appearance: choice)
+            open()
+            let copy = app.cells["Copy"]
+            XCTAssertTrue(copy.waitForExistence(timeout: 15))
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "\(choice) share sheet"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            // The native material varies by OS. Check the dominant light/dark tone of a system action.
+            let bytes = try pixels(XCTUnwrap(copy.screenshot().image.cgImage))
+            let pixelCount = bytes.count / 4
+            let light = stride(from: 1, to: bytes.count, by: 4).count { bytes[$0] > 127 }
+            XCTAssertEqual(light > pixelCount / 2, choice == "White", choice)
+            app.terminate()
+        }
+
+        try checkShareSheet("Black") {
+            let share = NSPredicate(format: "label BEGINSWITH 'Share'")
+            app.navigationBars.firstMatch.buttons.matching(share).firstMatch.tap()
+        }
+        try checkShareSheet("White") {
+            app.cells["comment.400"].press(forDuration: 1)
+            app.buttons["Share Comment"].tap()
+        }
+        try checkShareSheet("Charcoal") {
+            app.cells["comment.400"].press(forDuration: 1)
+            app.buttons["comment.image.export.400"].tap()
+            XCTAssertTrue(app.images["comment.image.preview"].waitForExistence(timeout: 10))
+            app.buttons["Share Image"].tap()
+        }
+    }
+
+    private func openOfflineArticle(_ app: XCUIApplication, appearance: String) {
+        openDiscussion(app, appearance: appearance)
         let bar = app.navigationBars.firstMatch
         bar.buttons["Download for Offline Reading"].tap()
         let offline = bar.buttons["Offline Article"]
@@ -113,7 +160,12 @@ final class StoryDisplaySettingsUITests: XCTestCase {
             XCTAssertTrue(app.buttons[previous].isSelected)
             app.buttons[choice].tap()
             XCTAssertTrue(app.buttons[choice].isSelected)
-            if choice == "Charcoal" { capture("Appearance settings") }
+            if choice == "Charcoal" {
+                capture("Appearance settings")
+                let form = app.collectionViews.firstMatch.screenshot()
+                try assertBackground(form, rgb: rgb, at: CGPoint(x: 0.02, y: 0.5))
+                try assertBackground(app.buttons[choice].screenshot(), rgb: [48, 49, 52])
+            }
             app.buttons["Done"].tap()
             XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
             try assertBackground(capture("\(choice) feed"), rgb: rgb)
@@ -126,7 +178,15 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         XCUIDevice.shared.appearance = .light
         try select("Black", from: "White", rgb: [0, 0, 0])
         try select("Charcoal", from: "Black", rgb: [32, 33, 36])
+        app.buttons["Profile"].tap()
+        let username = app.textFields["Username"]
+        XCTAssertTrue(username.waitForExistence(timeout: 5))
+        // The card extends past the field on both compact and regular layouts.
+        let card = CGPoint(x: (username.frame.maxX + 24) / app.frame.width, y: username.frame.midY / app.frame.height)
+        try assertBackground(capture("Charcoal sign in"), rgb: [48, 49, 52], at: card)
+
         app.terminate()
+        app.launchArguments.append("--signed-in-profile")
         app.launch()
         XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))
         let restored = capture("Restored Charcoal")
@@ -134,11 +194,18 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         try assertBackground(restored, rgb: [32, 33, 36], at: CGPoint(x: 0.35, y: 0.015))
         try assertBackground(restored, rgb: [32, 33, 36])
         app.buttons["Profile"].tap()
-        capture("Charcoal profile")
+        let upvotes = app.buttons["Upvotes"]
+        XCTAssertTrue(upvotes.waitForExistence(timeout: 5))
+        let profile = capture("Charcoal profile")
+        try assertBackground(profile, rgb: [32, 33, 36], at: CGPoint(x: 0.02, y: 0.5))
+        let karma = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Karma'")).firstMatch
+        let stats = CGPoint(x: 0.4, y: karma.frame.midY / app.frame.height)
+        try assertBackground(profile, rgb: [48, 49, 52], at: stats)
+        try assertBackground(upvotes.screenshot(), rgb: [48, 49, 52])
         app.buttons["Stories"].tap()
         app.cells["story.1"].tap()
         XCTAssertTrue(app.collectionViews["discussion.list"].waitForExistence(timeout: 5))
-        capture("Charcoal discussion")
+        try assertBackground(capture("Charcoal discussion"), rgb: [32, 33, 36], at: CGPoint(x: 0.5, y: 0.8))
 
         app.cells["comment.400"].press(forDuration: 1)
         let export = app.buttons["comment.image.export.400"]

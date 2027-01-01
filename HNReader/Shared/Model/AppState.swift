@@ -16,7 +16,7 @@ final class AppState {
     }
 
     #if os(iOS)
-        enum Appearance: String {
+        enum Appearance: String, CaseIterable {
             case system, white, black, charcoal
         }
 

@@ -4,6 +4,14 @@
     /// Shared local fixtures for Canvas. Preview state uses an isolated defaults suite.
     @MainActor
     enum PreviewData {
+        static let profileUser = User(
+            id: "mattrighetti",
+            created: 1_480_896_000,
+            karma: 2847,
+            about: "iOS developer, reader, and occasional Hacker News commenter.",
+            submitted: Array(1 ... 86)
+        )
+
         static let stories: [Item] = {
             let posted = Int(Date().addingTimeInterval(-7200).timeIntervalSince1970)
             let examples = """
