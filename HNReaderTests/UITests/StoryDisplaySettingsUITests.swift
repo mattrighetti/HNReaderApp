@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class StoryDisplaySettingsUITests: XCTestCase {
-    // Sample in sRGB even when the simulator captures a Display P3 screenshot.
+    /// Sample in sRGB even when the simulator captures a Display P3 screenshot.
     private func pixels(_ image: CGImage) throws -> [UInt8] {
         let context = try XCTUnwrap(
             CGContext(
@@ -26,7 +26,7 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         let image = try XCTUnwrap(shot.image.cgImage)
         let rect = CGRect(x: CGFloat(image.width) * point.x, y: CGFloat(image.height) * point.y, width: 2, height: 2)
         let sample = try pixels(XCTUnwrap(image.cropping(to: rect)))
-        for channel in 0..<3 {
+        for channel in 0 ..< 3 {
             XCTAssertEqual(Int(sample[channel]), rgb[channel], accuracy: 2, file: file, line: line)
         }
     }
@@ -378,7 +378,8 @@ final class StoryDisplaySettingsUITests: XCTestCase {
 
         let source = story.staticTexts["example.com"]
         let title = story.staticTexts[
-            "A surprisingly small compiler, built from first principles and a little curiosity"]
+            "A surprisingly small compiler, built from first principles and a little curiosity"
+        ]
         XCTAssertEqual(offline.frame.midY, source.frame.midY, accuracy: 3)
         XCTAssertLessThan(title.frame.minY - source.frame.maxY, source.frame.height)
 

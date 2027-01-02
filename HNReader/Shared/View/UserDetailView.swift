@@ -325,19 +325,6 @@ struct UserDetailView: View {
     }
 }
 
-private extension View {
-    func solidCard(_ color: Color, cornerRadius: CGFloat) -> some View {
-        background(
-            color,
-            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(PlatformColors.separator.opacity(0.55), lineWidth: 1)
-        }
-    }
-}
-
 private struct UserAvatar: View {
     let username: String
     var size: CGFloat = 58

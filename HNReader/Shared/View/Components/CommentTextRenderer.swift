@@ -6,10 +6,6 @@ import SwiftUI
     import AppKit
 #endif
 
-extension NSAttributedString.Key {
-    static let hackerNewsQuote = NSAttributedString.Key("HNReader.HackerNewsQuote")
-}
-
 @MainActor
 enum CommentTextFormatter {
     static func render(

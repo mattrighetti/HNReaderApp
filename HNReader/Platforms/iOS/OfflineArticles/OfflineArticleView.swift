@@ -19,7 +19,7 @@ struct OfflineArticleToolbarButton: View {
                 Label("Offline Article", systemImage: "checkmark.circle.fill")
                     .labelStyle(.iconOnly)
             }
-        case .failed(let reason):
+        case let .failed(reason):
             Button("Download Failed", systemImage: "exclamationmark.circle") { showsFailure = true }
                 .labelStyle(.iconOnly)
                 .accessibilityValue(reason.message)
@@ -69,13 +69,13 @@ struct OfflineArticleView: View {
                 switch phase {
                 case .loading:
                     ProgressView()
-                case .loaded(.html(let page)):
+                case let .loaded(.html(page)):
                     WebView(page)
                         .scrollContentBackground(.hidden)
                         .webViewLinkPreviews(.disabled)
-                case .loaded(.pdf(let document)):
+                case let .loaded(.pdf(document)):
                     OfflinePDFView(document: document, background: appState.readerBackground)
-                case .failed(let message):
+                case let .failed(message):
                     ContentUnavailableView(
                         "Couldn’t open the offline copy", systemImage: "doc.badge.ellipsis",
                         description: Text(message)
@@ -111,7 +111,7 @@ struct OfflineArticleView: View {
                 } catch {
                     guard !Task.isCancelled else { return }
 
-                    if case .failed(let reason) = articles.status(for: item) {
+                    if case let .failed(reason) = articles.status(for: item) {
                         phase = .failed(reason.message)
                     } else {
                         phase = .failed("Close the reader and try opening the article again.")
@@ -219,7 +219,7 @@ enum OfflineReader {
     /// Keep the local document in place. Only an explicit link tap can open the browser.
     private struct NavigationPolicy: WebPage.NavigationDeciding {
         func decidePolicy(
-            for action: WebPage.NavigationAction, preferences: inout WebPage.NavigationPreferences
+            for action: WebPage.NavigationAction, preferences _: inout WebPage.NavigationPreferences
         ) async -> WKNavigationActionPolicy {
             guard let url = action.request.url else { return .cancel }
             // WebKit uses about:blank for the document we supply from memory.
@@ -233,16 +233,16 @@ enum OfflineReader {
         }
     }
 
-    // WebKit can resolve the document before the sheet has inherited its appearance.
-    // Keep foreground, background and links together for each forced scheme.
+    /// WebKit can resolve the document before the sheet has inherited its appearance.
+    /// Keep foreground, background and links together for each forced scheme.
     private static func articleStyle(for appearance: AppState.Appearance) -> String {
         guard let (red, green, blue) = appearance.rgb else {
             return "color-scheme: light dark; background: Canvas; color: CanvasText; --link: -apple-system-blue;"
         }
         let colors =
             appearance.colorScheme == .dark
-            ? "color-scheme: dark; color: #f5f5f7; --link: #83bfff;"
-            : "color-scheme: light; color: #1c1c1e; --link: #005bbb;"
+                ? "color-scheme: dark; color: #f5f5f7; --link: #83bfff;"
+                : "color-scheme: light; color: #1c1c1e; --link: #005bbb;"
         return "\(colors) background-color: rgb(\(red), \(green), \(blue));"
     }
 
@@ -259,26 +259,26 @@ enum OfflineReader {
         case let .html(body):
             let page = makePage()
             for try await _ in page.load(html: """
-                <!doctype html>
-                <meta charset="utf-8">
-                <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-                <meta name="viewport" content="width=device-width, initial-scale=1">
-                <style>
-                    :root { font: -apple-system-body; \(articleStyle(for: appearance)) }
-                    body { max-width: 38em; padding: 0 1.15em 3em; margin: auto;
-                           font: 1.1rem/1.6 Georgia, serif; overflow-wrap: anywhere; }
-                    h1,h2,h3,h4,h5,h6 { font-family: system-ui; line-height: 1.2; }
-                    h1 { font-size: 1.65em; }
-                    a { color: var(--link); }
-                    img { max-width: 100%; height: auto; }
-                    figure { margin: 1em 0; }
-                    figcaption { font-size: 0.88em; }
-                    blockquote { margin: 1em 0; border-left: 3px solid gray; padding-left: 1em; }
-                    pre { white-space: pre-wrap; font-size: 0.9em; }
-                    table { display: block; overflow: auto; }
-                </style>
-                <body>\(body)</body>
-                """) {}
+            <!doctype html>
+            <meta charset="utf-8">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+                :root { font: -apple-system-body; \(articleStyle(for: appearance)) }
+                body { max-width: 38em; padding: 0 1.15em 3em; margin: auto;
+                       font: 1.1rem/1.6 Georgia, serif; overflow-wrap: anywhere; }
+                h1,h2,h3,h4,h5,h6 { font-family: system-ui; line-height: 1.2; }
+                h1 { font-size: 1.65em; }
+                a { color: var(--link); }
+                img { max-width: 100%; height: auto; }
+                figure { margin: 1em 0; }
+                figcaption { font-size: 0.88em; }
+                blockquote { margin: 1em 0; border-left: 3px solid gray; padding-left: 1em; }
+                pre { white-space: pre-wrap; font-size: 0.9em; }
+                table { display: block; overflow: auto; }
+            </style>
+            <body>\(body)</body>
+            """) {}
             return .html(page)
         }
     }

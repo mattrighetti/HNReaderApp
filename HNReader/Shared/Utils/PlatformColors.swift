@@ -85,11 +85,4 @@ extension AppState {
             }
         }
     }
-
-    extension View {
-        func readerFormBackground(_ appearance: AppState.Appearance) -> some View {
-            scrollContentBackground(appearance == .system ? .automatic : .hidden)
-                .background(appearance == .system ? Color.clear : appearance.background)
-        }
-    }
 #endif

@@ -31,7 +31,6 @@
 		AB5000000000000000000001 /* PreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5000000000000000000002 /* PreviewData.swift */; };
 		AB5000000000000000000003 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5000000000000000000004 /* SettingsView.swift */; };
 		AB6000000000000000000001 /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6000000000000000000002 /* AppInfo.swift */; };
-		AB7000000000000000000001 /* ClickableCursor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB7000000000000000000002 /* ClickableCursor.swift */; };
 		AB9000000000000000000001 /* ReaderPageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9000000000000000000002 /* ReaderPageService.swift */; };
 		AC1000000000000000000001 /* CommentTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000002 /* CommentTextView.swift */; };
 		AC1000000000000000000003 /* CommentTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1000000000000000000002 /* CommentTextView.swift */; };
@@ -58,7 +57,7 @@
 		B2000000000000000000000C /* CommentNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3000000000000000000002 /* CommentNavigator.swift */; };
 		B2000000000000000000000D /* CommentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000002 /* CommentView.swift */; };
 		B2000000000000000000000E /* BgButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCE20A82AF7B47B00BF4097 /* BgButton.swift */; };
-		B2000000000000000000000F /* ClickableCursor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB7000000000000000000002 /* ClickableCursor.swift */; };
+		B2000000000000000000000F /* +View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCE20AA2AF7B8EE00BF4097 /* +View.swift */; };
 		B20000000000000000000010 /* HTMLText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93F99B9267580CE0046F870 /* HTMLText.swift */; };
 		B20000000000000000000011 /* ConditionalRedactedModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F109D582AF6F50D00AE6AF3 /* ConditionalRedactedModifier.swift */; };
 		B20000000000000000000012 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D0937826741BBE002CC786 /* HomeView.swift */; };
@@ -111,8 +110,12 @@
 		D10000000000000000000022 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
 		D10000000000000000000031 /* SpaceGrotesk.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000021 /* SpaceGrotesk.ttf */; };
 		D10000000000000000000032 /* SpaceGrotesk-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000022 /* SpaceGrotesk-OFL.txt */; };
-		E10000000000000000000001 /* StoryTitleFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* StoryTitleFont.swift */; };
-		E10000000000000000000002 /* StoryTitleFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* StoryTitleFont.swift */; };
+		E10000000000000000000001 /* +Font.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* +Font.swift */; };
+		E10000000000000000000002 /* +Font.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* +Font.swift */; };
+		E10000000000000000000003 /* +NSAttributedString.Key.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000002 /* +NSAttributedString.Key.swift */; };
+		E10000000000000000000004 /* +NSAttributedString.Key.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000002 /* +NSAttributedString.Key.swift */; };
+		E10000000000000000000005 /* +EnvironmentValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000003 /* +EnvironmentValues.swift */; };
+		E10000000000000000000006 /* +UIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000004 /* +UIView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -157,7 +160,6 @@
 		AB5000000000000000000002 /* PreviewData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewData.swift; sourceTree = "<group>"; };
 		AB5000000000000000000004 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		AB6000000000000000000002 /* AppInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfo.swift; sourceTree = "<group>"; };
-		AB7000000000000000000002 /* ClickableCursor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickableCursor.swift; sourceTree = "<group>"; };
 		AB9000000000000000000002 /* ReaderPageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderPageService.swift; sourceTree = "<group>"; };
 		AC1000000000000000000002 /* CommentTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentTextView.swift; sourceTree = "<group>"; };
 		AD1000000000000000000003 /* UserDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDetailView.swift; sourceTree = "<group>"; };
@@ -206,7 +208,10 @@
 		D20000000000000000000021 /* SpaceGrotesk.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SpaceGrotesk.ttf; sourceTree = "<group>"; };
 		D20000000000000000000022 /* SpaceGrotesk-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SpaceGrotesk-OFL.txt"; sourceTree = "<group>"; };
 		D51000000000000000000003 /* OfflineArticleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineArticleTests.swift; sourceTree = "<group>"; };
-		E20000000000000000000001 /* StoryTitleFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryTitleFont.swift; sourceTree = "<group>"; };
+		E20000000000000000000001 /* +Font.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "+Font.swift"; sourceTree = "<group>"; };
+		E20000000000000000000002 /* +NSAttributedString.Key.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "+NSAttributedString.Key.swift"; sourceTree = "<group>"; };
+		E20000000000000000000003 /* +EnvironmentValues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "+EnvironmentValues.swift"; sourceTree = "<group>"; };
+		E20000000000000000000004 /* +UIView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "+UIView.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -258,6 +263,11 @@
 			isa = PBXGroup;
 			children = (
 				3307159309D438EFAA1259C7 /* +Date.swift */,
+				E20000000000000000000003 /* +EnvironmentValues.swift */,
+				E20000000000000000000001 /* +Font.swift */,
+				E20000000000000000000002 /* +NSAttributedString.Key.swift */,
+				E20000000000000000000004 /* +UIView.swift */,
+				5FCE20AA2AF7B8EE00BF4097 /* +View.swift */,
 				B1000000000000000000000F /* PlatformColors.swift */,
 			);
 			path = Utils;
@@ -325,7 +335,6 @@
 				BFA400000000000000000001 /* Sidebar.swift */,
 				C9D0937626741BBE002CC786 /* HNReaderApp.swift */,
 				AB5000000000000000000004 /* SettingsView.swift */,
-				5FCE20AA2AF7B8EE00BF4097 /* +View.swift */,
 			);
 			path = HNReader/Platforms/macOS;
 			sourceTree = "<group>";
@@ -348,10 +357,8 @@
 		C9926691267588B80035A88F /* Components */ = {
 			isa = PBXGroup;
 			children = (
-				AB7000000000000000000002 /* ClickableCursor.swift */,
 				BAA600000000000000000003 /* AuthorName.swift */,
 				BAA500000000000000000003 /* StoryRowContent.swift */,
-				E20000000000000000000001 /* StoryTitleFont.swift */,
 				AF4000000000000000000001 /* CommentTextRenderer.swift */,
 				AC1000000000000000000002 /* CommentTextView.swift */,
 				C93F99B9267580CE0046F870 /* HTMLText.swift */,
@@ -679,13 +686,16 @@
 				B20000000000000000000007 /* User.swift in Sources */,
 				B20000000000000000000009 /* PreviewData.swift in Sources */,
 				B2000000000000000000000A /* +Date.swift in Sources */,
+				E10000000000000000000005 /* +EnvironmentValues.swift in Sources */,
+				E10000000000000000000002 /* +Font.swift in Sources */,
+				E10000000000000000000004 /* +NSAttributedString.Key.swift in Sources */,
+				E10000000000000000000006 /* +UIView.swift in Sources */,
+				B2000000000000000000000F /* +View.swift in Sources */,
 				B2000000000000000000000B /* PlatformColors.swift in Sources */,
 				B2000000000000000000000C /* CommentNavigator.swift in Sources */,
 				B2000000000000000000000D /* CommentView.swift in Sources */,
 				B2000000000000000000000E /* BgButton.swift in Sources */,
-				B2000000000000000000000F /* ClickableCursor.swift in Sources */,
 				AF1000000000000000000003 /* StoryDetail.swift in Sources */,
-				E10000000000000000000002 /* StoryTitleFont.swift in Sources */,
 				AF2000000000000000000003 /* SavedCommentDetail.swift in Sources */,
 				AF3000000000000000000003 /* UserCommentsView.swift in Sources */,
 				AF4000000000000000000003 /* CommentTextRenderer.swift in Sources */,
@@ -719,7 +729,6 @@
 				AB6000000000000000000001 /* AppInfo.swift in Sources */,
 				AB5000000000000000000003 /* SettingsView.swift in Sources */,
 				AB5000000000000000000001 /* PreviewData.swift in Sources */,
-				AB7000000000000000000001 /* ClickableCursor.swift in Sources */,
 				AB3000000000000000000001 /* CommentNavigator.swift in Sources */,
 				AB9000000000000000000001 /* ReaderPageService.swift in Sources */,
 				AD1000000000000000000001 /* UserDetailView.swift in Sources */,
@@ -737,7 +746,6 @@
 				C9E9BCFD2674C80E001B4E19 /* AppState.swift in Sources */,
 				C9E9BD032674D095001B4E19 /* User.swift in Sources */,
 				AF1000000000000000000002 /* StoryDetail.swift in Sources */,
-				E10000000000000000000001 /* StoryTitleFont.swift in Sources */,
 				AF2000000000000000000002 /* SavedCommentDetail.swift in Sources */,
 				AF3000000000000000000002 /* UserCommentsView.swift in Sources */,
 				AF4000000000000000000002 /* CommentTextRenderer.swift in Sources */,
@@ -749,8 +757,10 @@
 				C9D0937726741BBE002CC786 /* HNReaderApp.swift in Sources */,
 				330713D3016ED410AFD53FDF /* ReaderPages.swift in Sources */,
 				330711A9216E762026AF98A0 /* +Date.swift in Sources */,
-				B20000000000000000000036 /* PlatformColors.swift in Sources */,
+				E10000000000000000000001 /* +Font.swift in Sources */,
+				E10000000000000000000003 /* +NSAttributedString.Key.swift in Sources */,
 				5FCE20AB2AF7B8EE00BF4097 /* +View.swift in Sources */,
+				B20000000000000000000036 /* PlatformColors.swift in Sources */,
 				3307147AB95F03650FC40B97 /* ItemCache.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
