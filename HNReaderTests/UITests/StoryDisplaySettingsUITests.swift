@@ -140,8 +140,15 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         defer { XCUIDevice.shared.appearance = appearance }
         XCUIDevice.shared.appearance = .dark
         let app = XCUIApplication()
-        app.launchArguments = ["--reader-tabs-fixture"]
-        app.launchEnvironment["HNREADER_FIXTURE_ID"] = UUID().uuidString
+        let fixture = "HNREADER_APPEARANCE_TEST"
+        app.launchEnvironment[fixture] = "start"
+        addTeardownBlock { @MainActor in
+            // Both launches need the same suite. Clear it even if an assertion fails.
+            app.launchEnvironment[fixture] = "cleanup"
+            app.launch()
+            defer { app.terminate() }
+            XCTAssertTrue(app.staticTexts["Reader fixture cleared"].waitForExistence(timeout: 5))
+        }
         app.launch()
 
         @discardableResult
@@ -186,6 +193,7 @@ final class StoryDisplaySettingsUITests: XCTestCase {
         try assertBackground(capture("Charcoal sign in"), rgb: [48, 49, 52], at: card)
 
         app.terminate()
+        app.launchEnvironment[fixture] = "restore"
         app.launchArguments.append("--signed-in-profile")
         app.launch()
         XCTAssertTrue(app.cells["story.1"].waitForExistence(timeout: 5))

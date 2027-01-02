@@ -194,9 +194,8 @@ private struct ReaderTabBar: View {
         private let profile = ProcessInfo.processInfo.arguments.contains("--signed-in-profile")
             ? PreviewData.profileUser : nil
 
-        init() {
-            let suiteID = ProcessInfo.processInfo.environment["HNREADER_FIXTURE_ID"].flatMap(UUID.init(uuidString:))
-            let state = PreviewData.appState(suiteID: suiteID)
+        init(suiteName: String? = nil) {
+            let state = PreviewData.appState(suiteName: suiteName)
             state.offlineArticles = .preview()
             _appState = State(initialValue: state)
         }
