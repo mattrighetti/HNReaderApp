@@ -1,6 +1,7 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// UIKit lists extend under the tabs and only need clearance at the end of the scroll.
+    /// Bottom inset reserved for the floating iOS tab bar.
+    /// Set by `ReaderView` and consumed by the iOS story and discussion lists.
     @Entry var readerTabBarInset: CGFloat = 0
 }
