@@ -27,8 +27,8 @@ struct ArticleDownloader: Sendable {
 
         if response.mimeType == "application/pdf" {
             guard let provider = CGDataProvider(data: data as CFData),
-                  let pdf = CGPDFDocument(provider), !pdf.isEncrypted, pdf.numberOfPages > 0,
-                  pdf.page(at: 1) != nil
+                let pdf = CGPDFDocument(provider), !pdf.isEncrypted, pdf.numberOfPages > 0,
+                pdf.page(at: 1) != nil
             else { throw OfflineArticleFailure.invalidPDF }
 
             return .pdf(data)
@@ -71,8 +71,8 @@ struct ArticleDownloader: Sendable {
         switch response.statusCode {
         case 200: break
         case 204: throw OfflineArticleFailure.noReadableContent
-        case 401 ... 403: throw OfflineArticleFailure.restricted
-        case 408, 425, 429, 500 ... 599: throw OfflineArticleFailure.server
+        case 401...403: throw OfflineArticleFailure.restricted
+        case 408, 425, 429, 500...599: throw OfflineArticleFailure.server
         default: throw OfflineArticleFailure.unavailable
         }
         guard let limit = limits[response.mimeType ?? ""] else { throw OfflineArticleFailure.unsupportedType }
@@ -94,7 +94,7 @@ struct ArticleDownloader: Sendable {
 
     private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
         func urlSession(
-            _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse,
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
             newRequest request: URLRequest
         ) async -> URLRequest? {
             guard let url = request.url, ArticleDownloader.canRequest(url) else { return nil }
@@ -119,8 +119,8 @@ struct ArticleDownloader: Sendable {
             for (index, string) in urls.enumerated() {
                 group.addTask {
                     guard let url = URL(string: string),
-                          let (data, response) = try? await request(url, limits: limits),
-                          let type = response.mimeType
+                        let (data, response) = try? await request(url, limits: limits),
+                        let type = response.mimeType
                     else { return (index, "") }
                     return (index, "data:\(type);base64,\(data.base64EncodedString())")
                 }
