@@ -16,6 +16,14 @@ final class AppState {
     }
 
     #if os(iOS)
+        enum Appearance: String, CaseIterable {
+            case system, white, black, charcoal
+        }
+
+        var appearance: Appearance {
+            didSet { defaults.set(appearance.rawValue, forKey: "appearance") }
+        }
+
         struct StoryLink: Equatable {
             let id = UUID()
             let itemID: Int
@@ -53,6 +61,7 @@ final class AppState {
             .flatMap { try? JSONDecoder().decode([Item].self, from: $0) }
         savedItems = restored ?? []
         #if os(iOS)
+            appearance = defaults.string(forKey: "appearance").flatMap(Appearance.init(rawValue:)) ?? .system
             restoredSavedItems = restored != nil
         #endif
 

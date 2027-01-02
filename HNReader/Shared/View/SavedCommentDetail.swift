@@ -26,7 +26,7 @@ struct SavedCommentDetail: View {
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background(PlatformColors.textBackground)
+        .background(appState.readerBackground)
         .toolbar {
             Button {
                 appState.toggleSaved(item)

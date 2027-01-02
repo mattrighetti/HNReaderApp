@@ -1,10 +1,5 @@
 import SwiftUI
 
-extension EnvironmentValues {
-    /// UIKit lists extend under the tabs and only need clearance at the end of the scroll.
-    @Entry var readerTabBarInset: CGFloat = 0
-}
-
 struct ReaderView: View {
     enum AppTab: CaseIterable, Hashable {
         case stories
@@ -68,6 +63,8 @@ struct ReaderView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, ReaderTabBar.bottomPadding)
         }
+        .background(appState.readerBackground)
+        .preferredColorScheme(appState.appearance.colorScheme)
         .onChange(of: appState.incomingStoryLink, initial: true) { _, link in
             guard let link else { return }
             selectedTab = .stories
@@ -149,7 +146,15 @@ private struct ReaderTabBar: View {
     static let inset = height + bottomPadding
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(AppState.self) private var appState
     @Binding var selectedTab: ReaderView.AppTab
+
+    private var tabGlass: Glass {
+        if appState.appearance == .charcoal {
+            return .clear.tint(appState.readerControlBackground.opacity(0.5))
+        }
+        return colorScheme == .dark ? .clear : .regular
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -159,7 +164,7 @@ private struct ReaderTabBar: View {
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: 420)
-        .glassEffect(colorScheme == .dark ? .clear : .regular, in: Capsule())
+        .glassEffect(tabGlass, in: Capsule())
     }
 
     private func tabButton(_ tab: ReaderView.AppTab) -> some View {
@@ -186,9 +191,11 @@ private struct ReaderTabBar: View {
     @MainActor
     struct HomeMockCanvas: View {
         @State private var appState: AppState
+        private let profile = ProcessInfo.processInfo.arguments.contains("--signed-in-profile")
+            ? PreviewData.profileUser : nil
 
-        init() {
-            let state = PreviewData.appState()
+        init(suiteName: String? = nil) {
+            let state = PreviewData.appState(suiteName: suiteName)
             state.offlineArticles = .preview()
             _appState = State(initialValue: state)
         }
@@ -198,7 +205,9 @@ private struct ReaderTabBar: View {
                 initialRows: PreviewData.rows,
                 loadsAutomatically: false,
                 previewComments: PreviewData.rootComments,
-                previewThreads: PreviewData.threads
+                previewThreads: PreviewData.threads,
+                profileAccount: profile.map { HNAuthenticatedAccount(username: $0.id) },
+                profileUser: profile
             )
             .environment(appState)
         }
@@ -221,6 +230,7 @@ private struct ReaderTabBar: View {
                 previewThreads: PreviewData.threads
             )
             .environment(appState)
+            .preferredColorScheme(appState.appearance.colorScheme)
         }
     }
 

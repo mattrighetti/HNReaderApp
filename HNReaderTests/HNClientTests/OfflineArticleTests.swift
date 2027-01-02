@@ -342,14 +342,70 @@ final class OfflineArticleTests: XCTestCase {
             XCTAssertFalse(body.contains(removed), body)
         }
 
-        let page = OfflineReader.makePage()
-        try await OfflineReader.load(article, in: page)
+        guard case let .html(page) = try await OfflineReader.load(article) else { return XCTFail("Expected HTML") }
 
         let text = try await page.callJavaScript("return document.body.innerText", contentWorld: .defaultClient)
         XCTAssertTrue(try XCTUnwrap(text as? String).contains("Offline reading"))
         let width = try await page.callJavaScript(
             "return document.images[0].naturalWidth", contentWorld: .defaultClient)
         XCTAssertEqual(width as? Int, 1)
+    }
+
+    func testSystemOfflineHTMLUsesWebKitColorsInBothSchemes() async throws {
+        let article = OfflineArticle.html("<p>Text <a href='https://example.com'>Link</a></p>")
+        guard case let .html(page) = try await OfflineReader.load(article, appearance: .system) else {
+            return XCTFail("Expected HTML")
+        }
+        let result = try await page.callJavaScript(
+            """
+            const root = document.documentElement;
+            const scheme = getComputedStyle(root).colorScheme;
+            const sample = document.body.appendChild(document.createElement('span'));
+            sample.style.cssText = 'background: Canvas; color: CanvasText; border-color: -apple-system-blue';
+            const expected = getComputedStyle(sample);
+            return ['light', 'dark'].map(mode => {
+                root.style.colorScheme = mode;
+                return [scheme, getComputedStyle(root).backgroundColor,
+                        getComputedStyle(document.querySelector('p')).color,
+                        getComputedStyle(document.querySelector('a')).color,
+                        expected.backgroundColor, expected.color, expected.borderTopColor];
+            });
+            """,
+            contentWorld: .defaultClient
+        )
+        let styles = try XCTUnwrap(result as? [[String]])
+        XCTAssertEqual(styles.count, 2)
+        for values in styles {
+            XCTAssertEqual(values.first, "light dark")
+            XCTAssertEqual(values.dropFirst().prefix(3), values.suffix(3))
+        }
+        XCTAssertNotEqual(styles.first, styles.last, "Canvas should follow the active scheme")
+    }
+
+    func testOfflineHTMLResolvesBackgroundTextAndLinksTogether() async throws {
+        let article = OfflineArticle.html("<p>Text <a href='https://example.com'>Link</a></p>")
+        for appearance in AppState.Appearance.allCases {
+            let expected: [String]
+            switch appearance {
+            case .system: continue // Covered in both schemes above.
+            case .white: expected = ["light", "rgb(255, 255, 255)", "rgb(28, 28, 30)", "rgb(0, 91, 187)"]
+            case .black: expected = ["dark", "rgb(0, 0, 0)", "rgb(245, 245, 247)", "rgb(131, 191, 255)"]
+            case .charcoal: expected = ["dark", "rgb(32, 33, 36)", "rgb(245, 245, 247)", "rgb(131, 191, 255)"]
+            }
+            guard case let .html(page) = try await OfflineReader.load(article, appearance: appearance) else {
+                return XCTFail("Expected HTML")
+            }
+            let result = try await page.callJavaScript(
+                """
+                const root = getComputedStyle(document.documentElement);
+                return [root.colorScheme, root.backgroundColor,
+                        getComputedStyle(document.querySelector('p')).color,
+                        getComputedStyle(document.querySelector('a')).color];
+                """,
+                contentWorld: .defaultClient
+            )
+            XCTAssertEqual(result as? [String], expected, appearance.rawValue)
+        }
     }
 
     func testPlainTextCannotInjectMarkup() async throws {
@@ -359,16 +415,19 @@ final class OfflineArticleTests: XCTestCase {
 
     func testPDFLoadsFromLocalBytes() async throws {
         let article = try await download("pdf")
-        guard case let .pdf(data) = article else { return XCTFail("Expected a PDF") }
-        let document = try XCTUnwrap(PDFDocument(data: data))
+        guard case let .pdf(document) = try await OfflineReader.load(article, appearance: .charcoal) else {
+            return XCTFail("Expected a PDF")
+        }
+        XCTAssertNil(document.documentURL)
         XCTAssertEqual(document.pageCount, 1)
         XCTAssertEqual(document.page(at: 0)?.string, "Offline PDF")
+    }
 
-        let page = OfflineReader.makePage()
-        try await OfflineReader.load(article, in: page)
-        XCTAssertEqual(page.url?.absoluteString, "about:blank")
-        let type = try await page.callJavaScript("return document.contentType", contentWorld: .defaultClient)
-        XCTAssertEqual(type as? String, "application/pdf")
+    func testOfflineDocumentLinksOnlyOpenWebURLsWithoutCredentials() throws {
+        XCTAssertTrue(OfflineReader.canOpen(try XCTUnwrap(URL(string: "https://example.com"))))
+        for link in ["file:///tmp/document", "custom:action", "https://user:pass@example.com"] {
+            XCTAssertFalse(OfflineReader.canOpen(try XCTUnwrap(URL(string: link))))
+        }
     }
 
     private func assertFailure(_ path: String, _ expected: OfflineArticleFailure) async throws {

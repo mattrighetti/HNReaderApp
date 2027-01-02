@@ -54,7 +54,9 @@ final class CommentImageExportUITests: XCTestCase {
         app.buttons["Share Image"].tap()
         // System share actions are collection cells, rather than buttons.
         XCTAssertTrue(app.cells["Copy"].waitForExistence(timeout: 15))
-        XCTAssertEqual(app.otherElements["LP.CaptionBar.TopCaption"].label, "hn-comment-8863")
+        // The system can show the filename in either caption, with or without the extension.
+        let filename = NSPredicate(format: "label IN %@", ["hn-comment-8863", "hn-comment-8863.png"])
+        XCTAssertTrue(app.otherElements.matching(filename).firstMatch.waitForExistence(timeout: 5))
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "PNG system share sheet"
         attachment.lifetime = .keepAlways

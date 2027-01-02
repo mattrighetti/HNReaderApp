@@ -4,6 +4,14 @@
     /// Shared local fixtures for Canvas. Preview state uses an isolated defaults suite.
     @MainActor
     enum PreviewData {
+        static let profileUser = User(
+            id: "mattrighetti",
+            created: 1_480_896_000,
+            karma: 2847,
+            about: "iOS developer, reader, and occasional Hacker News commenter.",
+            submitted: Array(1 ... 86)
+        )
+
         static let stories: [Item] = {
             let posted = Int(Date().addingTimeInterval(-7200).timeIntervalSince1970)
             let examples = """
@@ -159,11 +167,15 @@
 
         static func appState(
             includeSavedStories: Bool = true,
-            savedItems: [Item]? = nil
+            savedItems: [Item]? = nil,
+            suiteName: String? = nil
         ) -> AppState {
-            let suite = "HNReader.Canvas.\(UUID().uuidString)"
+            let suite = suiteName ?? "HNReader.Canvas.\(UUID().uuidString)"
             let defaults = UserDefaults(suiteName: suite)!
             let state = AppState(defaults: defaults, isNewAuthor: { $0.by == "movq" || $0.by == "alex" })
+
+            // Only a relaunch test reuses a suite. Don't toggle its bookmarks a second time.
+            if suiteName != nil, defaults.object(forKey: "savedStories") != nil { return state }
 
             if let last = stories.last {
                 state.markRead(last)
@@ -179,7 +191,7 @@
                 }
             }
 
-            defaults.removePersistentDomain(forName: suite)
+            if suiteName == nil { defaults.removePersistentDomain(forName: suite) }
 
             return state
         }

@@ -12,6 +12,17 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
     var previewName: String { "IconPreview\(rawValue)" }
 }
 
+private extension AppState.Appearance {
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "System"
+        case .white: "White"
+        case .black: "Black"
+        case .charcoal: "Charcoal"
+        }
+    }
+}
+
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var appState
@@ -26,6 +37,18 @@ struct SettingsView: View {
                     Toggle("Show submitter’s username", isOn: $appState.showsStoryUsername)
                     Toggle("Show points", isOn: $appState.showsStoryPoints)
                 }
+                .listRowBackground(appState.appearance.panelBackground)
+
+                Section("Appearance") {
+                    Picker("Appearance", selection: $appState.appearance) {
+                        ForEach(AppState.Appearance.allCases, id: \.self) { choice in
+                            appearanceOption(choice)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.inline)
+                }
+                .listRowBackground(appState.appearance.panelBackground)
 
                 Section {
                     NavigationLink {
@@ -46,6 +69,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Choose how HNReader looks on your Home Screen.")
                 }
+                .listRowBackground(appState.appearance.panelBackground)
 
                 Section {
                     Link("GitHub repository", destination: AppInfo.repositoryURL)
@@ -53,7 +77,9 @@ struct SettingsView: View {
                 } header: {
                     Text("About")
                 }
+                .listRowBackground(appState.appearance.panelBackground)
             }
+            .readerFormBackground(appState.appearance)
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -64,6 +90,36 @@ struct SettingsView: View {
             }
             .onAppear { selectedName = UIApplication.shared.alternateIconName }
         }
+        .preferredColorScheme(appState.appearance.colorScheme)
+    }
+
+    private func appearanceOption(_ choice: AppState.Appearance) -> some View {
+        HStack(spacing: 12) {
+            Group {
+                if choice == .system {
+                    HStack(spacing: 0) {
+                        Color.white
+                        Color.black
+                    }
+                } else {
+                    Text("Aa")
+                        .font(.storyTitle(size: 17))
+                        .foregroundStyle(choice == .white ? Color.black : Color.white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(choice.background)
+                }
+            }
+            .frame(width: 44, height: 32)
+            .clipShape(.rect(cornerRadius: 7))
+            .overlay {
+                RoundedRectangle(cornerRadius: 7)
+                    .strokeBorder(.primary.opacity(0.18))
+            }
+            .accessibilityHidden(true)
+
+            Text(choice.title)
+        }
+        .tag(choice)
     }
 
     private var currentIcon: AppIconChoice {
@@ -72,6 +128,7 @@ struct SettingsView: View {
 }
 
 private struct AppIconSettingsView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedName = UIApplication.shared.alternateIconName
     @State private var pendingChoice: AppIconChoice?
@@ -117,7 +174,9 @@ private struct AppIconSettingsView: View {
                         : "Changing the app icon isn’t available on this device."
                 )
             }
+            .listRowBackground(appState.appearance.panelBackground)
         }
+        .readerFormBackground(appState.appearance)
         .navigationTitle("App icon")
         .onAppear { selectedName = UIApplication.shared.alternateIconName }
         .onChange(of: scenePhase) { _, phase in

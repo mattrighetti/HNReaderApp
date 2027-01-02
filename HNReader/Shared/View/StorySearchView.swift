@@ -4,6 +4,7 @@ struct StorySearchView: View {
     #if os(macOS)
         @Binding var selectedItem: Item?
     #else
+        @Environment(AppState.self) private var appState
         @State private var selectedItem: Item?
     #endif
 
@@ -67,6 +68,7 @@ struct StorySearchView: View {
         }
         .navigationTitle("Search")
         #if os(iOS)
+            .background(appState.readerBackground)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
                 text: $query, placement: .navigationBarDrawer(displayMode: .always),

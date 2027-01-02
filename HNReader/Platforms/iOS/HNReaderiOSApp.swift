@@ -5,7 +5,24 @@ import SwiftUI
 struct HNReaderiOSApp: App {
     @State private var appState: AppState
 
+    #if DEBUG
+        // The UI test runner cannot clear preferences in the app's container.
+        private enum AppearanceFixture: String {
+            case start, restore, cleanup
+            static let suite = "HNReader.Canvas.ReaderAppearance"
+        }
+
+        private let fixture = ProcessInfo.processInfo.environment["HNREADER_APPEARANCE_TEST"]
+            .flatMap(AppearanceFixture.init(rawValue:))
+    #endif
+
     init() {
+        #if DEBUG
+            if fixture == .start || fixture == .cleanup {
+                UserDefaults.standard.removePersistentDomain(forName: AppearanceFixture.suite)
+            }
+        #endif
+
         let appState = AppState()
         appState.offlineArticles = OfflineArticles()
         _appState = State(initialValue: appState)
@@ -16,7 +33,12 @@ struct HNReaderiOSApp: App {
         WindowGroup {
             Group {
                 #if DEBUG
-                    if ProcessInfo.processInfo.arguments.contains("--comment-image-fixture") {
+                    if fixture == .cleanup {
+                        let values = UserDefaults.standard.persistentDomain(forName: AppearanceFixture.suite)
+                        Text(values?.isEmpty == false ? "Reader fixture cleanup failed" : "Reader fixture cleared")
+                    } else if fixture != nil {
+                        HomeMockCanvas(suiteName: AppearanceFixture.suite)
+                    } else if ProcessInfo.processInfo.arguments.contains("--comment-image-fixture") {
                         CommentImageExportTestScene()
                     } else if ProcessInfo.processInfo.arguments.contains("--reader-tabs-fixture") {
                         HomeMockCanvas()

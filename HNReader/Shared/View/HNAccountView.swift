@@ -25,6 +25,7 @@ struct HNAccountView: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(AppState.self) private var appState
     @State private var account: HNAuthenticatedAccount?
     @State private var username = ""
     @State private var password = ""
@@ -64,7 +65,7 @@ struct HNAccountView: View {
                 signInForm
             }
         }
-        .background(PlatformColors.textBackground)
+        .background(appState.readerBackground)
         .navigationTitle(account == nil ? "Hacker News Account" : "Profile")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -130,15 +131,11 @@ struct HNAccountView: View {
             .scrollIndicators(.hidden)
         }
         .background {
-            ZStack {
-                PlatformColors.textBackground
-
-                LinearGradient(
-                    colors: [Color.orange.opacity(0.09), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
+            LinearGradient(
+                colors: [Color.orange.opacity(0.09), .clear],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
             .ignoresSafeArea()
         }
     }
@@ -267,7 +264,7 @@ struct HNAccountView: View {
         }
         .padding(22)
         .background(
-            colorScheme == .dark ? PlatformColors.controlBackground : PlatformColors.textBackground,
+            colorScheme == .dark ? appState.readerControlBackground : appState.readerBackground,
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
         .overlay {
@@ -304,8 +301,8 @@ struct HNAccountView: View {
             .frame(minHeight: 52)
             .background(
                 colorScheme == .dark
-                    ? PlatformColors.textBackground.opacity(0.6)
-                    : PlatformColors.controlBackground.opacity(0.65),
+                    ? appState.readerBackground.opacity(0.6)
+                    : appState.readerControlBackground.opacity(0.65),
                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
             .overlay {
@@ -382,6 +379,7 @@ struct HNAccountView: View {
 struct HNCommentContextView: View {
     let comment: Item
 
+    @Environment(AppState.self) private var appState
     @State private var story: Item?
     @State private var isLoading = false
     @State private var errorMessage: String?
@@ -415,7 +413,7 @@ struct HNCommentContextView: View {
                 }
             }
         }
-        .background(PlatformColors.textBackground)
+        .background(appState.readerBackground)
         .navigationTitle("Context")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -446,14 +444,8 @@ struct HNCommentContextView: View {
     private struct HNProfileMockCanvas: View {
         @State private var appState = PreviewData.appState()
 
-        private let account = HNAuthenticatedAccount(username: "mattrighetti")
-        private let user = User(
-            id: "mattrighetti",
-            created: 1_480_896_000,
-            karma: 2847,
-            about: "iOS developer, reader, and occasional Hacker News commenter.",
-            submitted: Array(1 ... 86)
-        )
+        private let user = PreviewData.profileUser
+        private var account: HNAuthenticatedAccount { HNAuthenticatedAccount(username: user.id) }
 
         var body: some View {
             #if os(iOS)

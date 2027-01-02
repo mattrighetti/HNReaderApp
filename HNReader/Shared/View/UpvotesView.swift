@@ -14,6 +14,7 @@ struct UpvotesView: View {
 
     let username: String
 
+    @Environment(AppState.self) private var appState
     @State private var selection = HNUpvoteKind.submissions
     @State private var content: [HNUpvoteKind: Upvotes]
     @State private var isLoading = false
@@ -77,7 +78,7 @@ struct UpvotesView: View {
         }
         .frame(maxWidth: 680)
         .frame(maxWidth: .infinity)
-        .background(PlatformColors.textBackground)
+        .background(appState.readerBackground)
         .navigationTitle("Upvotes")
         .task(id: selection) {
             guard loadsAutomatically, selectedContent.items.isEmpty else { return }

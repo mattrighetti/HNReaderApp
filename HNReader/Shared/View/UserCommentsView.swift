@@ -15,6 +15,7 @@ struct UserCommentsView: View {
     private var hasMoreComments: Bool { nextOffset < submittedIDs.count }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
     private let loadsAutomatically: Bool
     private let previewThreads: [Int: [Item]]?
@@ -104,7 +105,7 @@ struct UserCommentsView: View {
             .padding(20)
             .frame(maxWidth: .infinity)
         }
-        .background(PlatformColors.textBackground)
+        .background(appState.readerBackground)
         .navigationTitle("Comments")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

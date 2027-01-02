@@ -5,6 +5,8 @@
 import Foundation
 
 public extension Date {
+    /// Returns a compact elapsed-time label such as `3h` or `2d`.
+    /// Used by `Item` when rendering story and comment ages.
     func timeElapsedStringRepresentation(since: Date) -> String {
         let elapsedTime = timeIntervalSince(since)
         let years = Int(floor(elapsedTime / 365 / 24 / 60 / 60))

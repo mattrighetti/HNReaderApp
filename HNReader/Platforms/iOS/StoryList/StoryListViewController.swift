@@ -55,7 +55,8 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
 
     private lazy var tableView: UITableView = {
         let tableView = UITableView(frame: .zero, style: .plain)
-        tableView.backgroundColor = .systemBackground
+        // The enclosing SwiftUI screen draws the background across the full width.
+        tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 88
@@ -89,7 +90,6 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .systemBackground
         configureTableView()
     }
 
@@ -116,6 +116,7 @@ final class StoryListViewController: UIViewController, UITableViewDelegate {
             else { return UITableViewCell() }
 
             cell.itemID = id.itemID
+            cell.backgroundColor = .clear
             cell.selectionStyle = id.selectionStyle
             cell.accessibilityIdentifier = id.accessibilityIdentifier
 

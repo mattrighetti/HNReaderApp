@@ -19,17 +19,6 @@ struct ConditionalRedactedModifier: ViewModifier {
     }
 }
 
-extension View {
-    func redactIfNull(_ obj: Any?) -> some View {
-        switch obj {
-        case .none:
-            return modifier(ConditionalRedactedModifier(isRedacted: true))
-        case .some:
-            return modifier(ConditionalRedactedModifier(isRedacted: false))
-        }
-    }
-}
-
 #Preview("Loading placeholders") {
     VStack(alignment: .leading, spacing: 16) {
         Text("A story ready to read")

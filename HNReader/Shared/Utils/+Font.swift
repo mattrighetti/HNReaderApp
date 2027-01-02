@@ -18,6 +18,8 @@ extension Font {
         return CTFontDescriptorCreateCopyWithVariation(storyFace, 0x7767_6874 as NSNumber, weight)
     }
 
+    /// Uses the bundled Space Grotesk face for story headlines, with a system fallback.
+    /// Used by `StoryRowContent` and the iOS settings preview.
     static func storyTitle(size: CGFloat) -> Font {
         guard let descriptor = storyTitleDescriptor else {
             return .system(size: size, weight: .medium)
@@ -25,6 +27,8 @@ extension Font {
         return Font(CTFontCreateWithFontDescriptor(descriptor, size, nil))
     }
 
+    /// Uses the bundled Space Grotesk face for story metadata, with a system fallback.
+    /// Used by `StoryRowContent` for author, score, and age labels.
     static func storyMetadata(size: CGFloat) -> Font {
         guard let descriptor = storyMetadataDescriptor else {
             return .system(size: size)

@@ -10,6 +10,7 @@ struct UserDetailView: View {
     private let service = NewsService.shared
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppState.self) private var appState
 
     private let loadsAutomatically: Bool
     private let initialComments: [Item]
@@ -70,7 +71,7 @@ struct UserDetailView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background { profileBackground.ignoresSafeArea() }
+        .background(appState.readerBackground)
         .navigationTitle("Profile")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -99,10 +100,6 @@ struct UserDetailView: View {
             .task(id: retryRequest) {
                 if loadsAutomatically { await loadUser() }
             }
-    }
-
-    private var profileBackground: some View {
-        PlatformColors.textBackground
     }
 
     @MainActor
@@ -170,6 +167,14 @@ struct UserDetailView: View {
         .help("Open profile on Hacker News")
     }
 
+    private var cardBackground: Color {
+        #if os(iOS)
+            appState.readerControlBackground
+        #else
+            appState.readerBackground
+        #endif
+    }
+
     private func profileHeader(_ user: User) -> some View {
         let isNew = User.isNew(created: user.created, at: Int(Date().timeIntervalSince1970))
         return VStack(spacing: 12) {
@@ -197,7 +202,7 @@ struct UserDetailView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .solidCard(cornerRadius: 26)
+            .solidCard(cardBackground, cornerRadius: 26)
         }
         .frame(maxWidth: .infinity)
     }
@@ -246,7 +251,7 @@ struct UserDetailView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
-        .solidCard(cornerRadius: 22)
+        .solidCard(cardBackground, cornerRadius: 22)
     }
 
     private func profileOptionLabel(
@@ -317,19 +322,6 @@ struct UserDetailView: View {
         var components = URLComponents(string: "https://news.ycombinator.com/\(path)")!
         components.queryItems = [URLQueryItem(name: "id", value: username)]
         return components.url!
-    }
-}
-
-private extension View {
-    func solidCard(cornerRadius: CGFloat) -> some View {
-        background(
-            PlatformColors.textBackground,
-            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(PlatformColors.separator.opacity(0.55), lineWidth: 1)
-        }
     }
 }
 

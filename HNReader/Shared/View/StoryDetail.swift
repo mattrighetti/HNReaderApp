@@ -153,7 +153,7 @@ struct StoryDetail: View {
 
     var body: some View {
         discussion
-            .background(PlatformColors.textBackground)
+            .background(appState.readerBackground)
             .toolbar {
                 #if os(iOS)
                     if let articles = appState.offlineArticles,
